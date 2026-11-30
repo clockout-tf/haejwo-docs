@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.0 |
+| 현재 버전 | 2.1 |
 | 갱신일 | 2026-11-30 |
 | 책임 | BL 작업 묶음·담당 팀·3일 실행 계획·요구사항/이슈/인수 연결 |
 | 상태 | 현행 설계 기준 |
@@ -13,6 +13,7 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.1 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제와 소속 조회 인수 작업 연결 |
 | 2.0 | 2026-11-30 | 기존 BL-001~042 유지·정리; 운영/상한/후속 확장 추가; GitHub 이슈 연결 |
 | 1.0 | 2026-11-30 | 직전 기준선 |
 
@@ -508,28 +509,30 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 
 **담당 팀:** BE/FE/인프라 · **스프린트 계획:** S6 · **선행:** BL-030,BL-026 · **우선:** P0
 
-**목표:** 각 서버 업무 데이터·버전 최초 UTC 저장+90×24h 접근 차단/삭제. 임시본 마지막 저장+24h 및 최초+90일 상한. 비식별 최소 감사 180일.
+**목표:** 각 서버 업무 데이터·버전 최초 UTC 저장+90×24h 접근 차단/삭제. 임시본 마지막 저장+24h 및 최초+90일 상한. 비식별 최소 감사 180일. 팀 데이터는 별도 `team_purge_tasks`로 계정 삭제와 독립 정리한다.
 
-**수용 기준:** 상위 만료에도 유효 하위 보존 및 최소 관계 행만 유지, 마지막 참조 종료 후 제거. 논리 참조별 접근/기한, 물리 참조 0 후 바이트 삭제. 7/3/1일·10분 경고, 두 저장소 확인 후 부재/미확인 구분. 검증 PDF는 PDF 경고만 종료; 복구 패키지 확보 또는 버전별 PDF 단독 보존+예정 삭제 수용 시 복구 경고 종료(즉시 삭제 아님). 무응답에도 기한 불변. 늦은 결과 재노출 차단, 삭제 실패 재처리/사고 기록.
+**수용 기준:** 상위 만료에도 유효 하위 보존 및 최소 관계 행만 유지, 마지막 참조 종료 후 제거. 논리 참조별 접근/기한, 물리 참조 0 후 바이트 삭제. 7/3/1일·10분 경고, 두 저장소 확인 후 부재/미확인 구분. 검증 PDF는 PDF 경고만 종료; 복구 패키지 확보 또는 버전별 PDF 단독 보존+예정 삭제 수용 시 복구 경고 종료(즉시 삭제 아님). 무응답에도 기한 불변. 늦은 결과 재노출 차단, 삭제 실패 재처리/사고 기록. 팀 삭제 작업은 기한·실행권·재시도·완료 상태를 유지하고 `usage_attribution='purged'`를 미귀속 집계에서 제외한다.
 
 - [ ] `BL-032-T01` 시계 이동·최소 관계·다중 참조·경고 테스트(2일).
 - [ ] `BL-032-T02` 저장소별 물리 정리/늦은 결과(1일).
+- [ ] `BL-032-T03` 팀 삭제 Worker·사용량 귀속 정리·계정 삭제 뒤 재시도(3일).
 
-**인수 연결:** AT-15, AT-17, AT-33 · **GitHub:** [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [FE #18](https://github.com/clockout-tf/haejwo-fe/issues/18), [BE #3](https://github.com/clockout-tf/haejwo-be/issues/3), [BE #19](https://github.com/clockout-tf/haejwo-be/issues/19)
+**인수 연결:** AT-15, AT-17, AT-20, AT-33, AT-39, AT-40 · **GitHub:** [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [FE #18](https://github.com/clockout-tf/haejwo-fe/issues/18), [BE #3](https://github.com/clockout-tf/haejwo-be/issues/3), [BE #19](https://github.com/clockout-tf/haejwo-be/issues/19)
 
 <a id="bl-033"></a>
 ### BL-033 | 삭제 범위 기억·연동 해제·탈퇴
 
 **담당 팀:** BE/FE/보안 · **스프린트 계획:** S6 · **선행:** BL-002,BL-032 · **우선:** P0
 
-**목표:** 연동 해제/원본 명시 삭제/자동 만료/탈퇴를 분리. 원본만 또는 파생 포함 삭제 및 기본값 기억, 항상 영향 조회와 명시 확인.
+**목표:** 연동 해제/원본 명시 삭제/자동 만료/탈퇴를 분리. 원본만 또는 파생 포함 삭제 및 기본값 기억, 항상 영향 조회와 명시 확인. 마지막 관리자 탈퇴에는 팀별 백업·삭제 시점 선택을 제공한다.
 
-**수용 기준:** 영향받은 보고서/버전·승인/발송/잔존 인용·변경된 범위 재검사. 원본만 삭제 시 독립 유효 승인본 유지, 첨부/근거 우회 금지·새 발송 차단, 필요한 검토만 재확보. 계정/토큰/공유/색인/캐시/큐/브라우저 정리, 미접속 기기 다음 접속 정리. 탈퇴자 개인 소유·관련 사본만 제거, 타인 독립 소유 유지·이관 금지. 외부 사본 임의 회수 없음.
+**수용 기준:** 영향받은 보고서/버전·승인/발송/잔존 인용·변경된 범위 재검사. 원본만 삭제 시 독립 유효 승인본 유지, 첨부/근거 우회 금지·새 발송 차단, 필요한 검토만 재확보. 계정/토큰/공유/색인/캐시/큐/브라우저 정리, 미접속 기기 다음 접속 정리. 탈퇴자 개인 소유·관련 사본만 제거, 타인 독립 소유 유지·이관 금지. 마지막 관리자는 탈퇴를 막지 않고 팀 접근 즉시 차단·팀 삭제 작업 등록을 계정 삭제와 같은 TX에서 확정한다. 백업 실패·건너뛰기는 탈퇴를 막지 않는다. 외부 사본 임의 회수 없음.
 
 - [ ] `BL-033-T01` 삭제 영향·범위 변경·탈퇴 교차 사용자(2일).
 - [ ] `BL-033-T02` 실제 토큰 회수·브라우저 정리(1일).
+- [ ] `BL-033-T03` 마지막 관리자 팀별 백업/보존 선택·revision 경합 검증(3일).
 
-**인수 연결:** AT-11, AT-17, AT-20, AT-31, AT-33 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #3](https://github.com/clockout-tf/haejwo-be/issues/3), [BE #4](https://github.com/clockout-tf/haejwo-be/issues/4), [BE #19](https://github.com/clockout-tf/haejwo-be/issues/19)
+**인수 연결:** AT-11, AT-17, AT-20, AT-31, AT-33, AT-38, AT-39 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #3](https://github.com/clockout-tf/haejwo-be/issues/3), [BE #4](https://github.com/clockout-tf/haejwo-be/issues/4), [BE #19](https://github.com/clockout-tf/haejwo-be/issues/19)
 
 <a id="bl-034"></a>
 ### BL-034 | 공통 API·스키마·DB 무결성·권한
@@ -665,14 +668,15 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 
 **담당 팀:** FE/BE/보안 · **스프린트 계획:** S2~S6 · **우선:** P0
 
-**목표:** 독립 운영 권한으로 팀 등록·제거·소속 관리 및 팀별 AI·저장량을 제공한다.
+**목표:** 독립 운영 권한으로 팀 등록·제거·소속 관리, 특정 팀의 소속 상태 조회, 정확한 이메일 가입자 조회 및 팀별 AI·저장량을 제공한다.
 
-**수용 기준:** OPS-01~06 및 UC-07-01~06 전수 검증. 개인 업무와 운영 집계 분리, 감사 실패 차단, 회수 시 캐시 정리.
+**수용 기준:** OPS-01~06 및 UC-07-01~06 전수 검증. 팀별 구성원 행과 현재 상태(`inactive/member/admin`)를 조회하고 `absent`는 행으로 만들지 않는다. 이메일은 POST 본문 완전 일치로만 조회하며 전역 목록·부분 검색·본문 로그를 금지한다. 개인 업무와 운영 집계 분리, 감사 실패 차단, 회수 시 캐시 정리.
 
 - [ ] `BL-043-T01` 독립 권한·ERD·API(3일)
 - [ ] `BL-043-T02` 팀 관리 UI·API(3일)
 - [ ] `BL-043-T03` AI/저장량 귀속 및 화면(3일)
 - [ ] `BL-043-T04` 감사·회수·경합 검증(3일)
+- [ ] `BL-043-T05` 팀 소속 목록·정확 이메일 가입자 조회 API/화면(2일)
 
 **인수 연결:** AT-37, AT-38, AT-39, AT-40, AT-41 · **GitHub:** [FE #5](https://github.com/clockout-tf/haejwo-fe/issues/5), [FE #6](https://github.com/clockout-tf/haejwo-fe/issues/6), [FE #8](https://github.com/clockout-tf/haejwo-fe/issues/8), [FE #9](https://github.com/clockout-tf/haejwo-fe/issues/9), [BE #11](https://github.com/clockout-tf/haejwo-be/issues/11), [BE #12](https://github.com/clockout-tf/haejwo-be/issues/12), [BE #13](https://github.com/clockout-tf/haejwo-be/issues/13), [BE #15](https://github.com/clockout-tf/haejwo-be/issues/15), [BE #16](https://github.com/clockout-tf/haejwo-be/issues/16)
 

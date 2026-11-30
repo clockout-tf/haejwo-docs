@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.7 |
+| 현재 버전 | 1.8 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
 | 상태 | 현행 설계 기준 |
@@ -13,12 +13,13 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.8 | 2026-11-30 | 마지막 관리자 탈퇴·팀 백업·독립 팀 삭제 및 소속 조회 책임 추가 |
 | 1.7 | 2026-11-30 | 기존 업무 클래스 유지; 서비스 운영 책임만 계약에 맞춰 수정 |
 | 1.6 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
 
 ---
 
-기준: 기능 요구사항 v3.1 · 유스케이스 v2.4 · 시스템 구조도 v2.8 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
+기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.9 · API v1.9 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -516,10 +517,17 @@ classDiagram
         +choose_pdf_only(command) BackupPreservationChoice
         +register_backup(command)
         +preview_deletion(command)
+        +export_team_backup(command) ZipStream
         +confirm_deletion(command)
         +expire_due(now)
         +purge(task_id, lease)
+        +purge_team(task_id, lease)
         +detach_expired_relations(target_id)
+    }
+    class TeamPurgeWorker {
+        +run_due(now)
+        +claim(task_id, lease)
+        +execute(task_id, lease)
     }
     class ManifestSigner {
         <<interface>>
@@ -539,6 +547,7 @@ classDiagram
     LifecycleService --> DeliveryService
     LifecycleService --> ReminderService
     LifecycleService --> AuthService
+    TeamPurgeWorker --> LifecycleService
 ```
 
 | 공개 기능 | 책임 |
@@ -547,8 +556,11 @@ classDiagram
 | `verify_backup` | PDF 보존과 복구 구성·무결성·복원 가능 여부 분리 검증 |
 | `choose_pdf_only` | 대상 버전의 PDF 단독 보존 선택과 복구 경고 종료 |
 | `register_backup` | 서명·해시·권한을 검증하고 재등록 |
-| `preview_deletion`, `confirm_deletion` | 영향 범위 조회와 재검사 후 논리 접근 차단 |
+| `preview_deletion` | 계정 탈퇴의 영향 범위와 마지막 관리자 팀을 미리보기 |
+| `export_team_backup` | 마지막 관리자의 요청을 재검사하고 허용된 팀 자료만 다운로드 응답으로 제공. 서버 장기 사본 없음. |
+| `confirm_deletion` | 영향 digest·팀 revision·마지막 관리자 여부를 다시 확인하고 계정·팀 접근 차단과 개인/팀 삭제 작업 등록을 같은 TX에서 확정 |
 | `expire_due`, `purge` | 독립 만료 확인 및 저장소별 물리 정리 |
+| `purge_team` | 계정·세션·개인 삭제 작업과 독립적으로 팀 데이터와 사용량 귀속을 정리하고 실패 단계를 재시도 |
 | `detach_expired_relations` | 유효한 하위 관계 확인 및 만료 콘텐츠·식별정보 제거 |
 | `ManifestSigner.sign`, `verify` | 복구용 목록 서명과 검증 |
 
@@ -667,6 +679,8 @@ classDiagram
   class OpsRouter
   class ServiceOpsService {
     +list_teams(actor, cursor, limit)
+    +list_team_members(actor, org_id, cursor, limit)
+    +lookup_user(actor, exact_email, org_id)
     +create_team(actor, command)
     +retire_team(actor, command)
     +set_membership(actor, command)
@@ -675,6 +689,8 @@ classDiagram
   class AuthService {
     +require_service_operator(actor)
     +list_ops_teams(query)
+    +list_team_members(org_id, cursor, limit)
+    +lookup_user_by_exact_email(email, org_id) UserLookup
     +create_team(command)
     +retire_team(command)
     +set_team_membership(command)
@@ -698,9 +714,9 @@ classDiagram
   StorageService --> AuthService : 귀속 고정
 ```
 
-`auth`가 팀과 독립 운영 grant를 소유하며 `service_ops`가 팀 변경·허용 집계·감사를 조율한다. `workflow`의 AI 사용량 책임과 공통 저장 기능은 각각 귀속·집계를 제공한다. 기존 모듈에 역의존을 추가하지 않는다. 감사 실패는 조회/변경을 중단한다.
+`auth`가 팀과 독립 운영 grant를 소유하며 `service_ops`가 팀 변경·소속 조회·정확 이메일 가입자 조회·허용 집계·감사를 조율한다. 소속 목록에는 UUID와 상태만 포함한다. 이메일 조회는 완전 일치이며 요청 본문·이메일을 로그나 감사 이벤트에 저장하지 않는다. `workflow`의 AI 사용량 책임과 공통 저장 기능은 각각 귀속·집계를 제공한다. `lifecycle`은 팀 백업과 계정 독립 `team_purge_tasks` 처리를 담당한다. 일반 팀 제거는 기본 90일 이내 삭제를 예약하고, 마지막 관리자 탈퇴는 `delete_now` 또는 `retain_90d`를 반영한다. 기존 모듈에 역의존을 추가하지 않는다. 감사 실패는 조회/변경을 중단한다.
 
-프런트엔드 `/ops`의 `OpsPage`, `useOpsTeams`, `createTeam`, `retireTeam`, `setTeamMembership`, `useOpsUsage`는 `features/service-ops`에 두고 OpenAPI 생성 타입을 사용한다. 기존 `/admin` 화면 및 업무 모듈은 유지한다. 운영 권한은 UI 추정으로 결정하지 않는다.
+프런트엔드 `/ops`의 `OpsPage`, `useOpsTeams`, `listTeamMembers`, `lookupUser`, `createTeam`, `retireTeam`, `setTeamMembership`, `useOpsUsage`는 `features/service-ops`에 두고 OpenAPI 생성 타입을 사용한다. 이메일로 조회한 가입 사용자 ID와 해당 팀의 소속 상태를 지정 동작에만 전달한다. 기존 `/admin` 화면 및 업무 모듈은 유지한다. 운영 권한은 UI 추정으로 결정하지 않는다.
 
 기존 클래스 다이어그램은 설계 책임과 공개 기능 수준에서 유지한다. 새 운영 클래스/메서드는 구현 대상 설계이며 현재 코드에 존재한다고 간주하지 않는다.
 

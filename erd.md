@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.6 |
+| 현재 버전 | 1.7 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
 | 상태 | 현행 설계 기준 |
@@ -13,12 +13,13 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.7 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 작업·사용량 귀속 상태 추가 |
 | 1.6 | 2026-11-30 | 운영 권한·감사, 팀 제거 상태와 사용량 귀속 제약 확정 |
 | 1.5 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
 
 ---
 
-기준: 기능 요구사항 v3.1 · 유스케이스 v2.4 · 시스템 구조도 v2.8 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
+기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.9 · API v1.9 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -137,6 +138,7 @@ PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이�
 - [버전별 PDF 단독 보존 선택 — `backup_preservation_choices`](#table-backup_preservation_choices)
 - [삭제 작업 — `deletion_tasks`](#table-deletion_tasks)
 - [삭제 대상별 처리 — `deletion_items`](#table-deletion_items)
+- [팀 데이터 삭제 작업 — `team_purge_tasks`](#table-team_purge_tasks)
 - [최소 비식별 감사 기록 — `minimum_audit_events`](#table-minimum_audit_events)
 - [서비스 운영 권한 — `service_operator_grants`](#table-service_operator_grants)
 - [서비스 운영 감사 — `service_operator_audit_events`](#table-service_operator_audit_events)
@@ -227,12 +229,13 @@ erDiagram
     organizations {
         uuid id PK "팀 식별자"
         text name "이름"
-        timestamptz retired_at "제거 시각 · NULL이면 활성"
+        timestamptz retired_at "팀 비활성화 시각 · NULL이면 활성"
+        timestamptz purge_due_at "남은 팀 데이터 삭제 기한 · NULL이면 활성"
         bigint revision "팀 변경 버전 · 기본 1"
     }
 ```
 
-- CHECK revision >= 1. 제거는 비활성화이며 개인 업무 소유권에 영향 없음.
+- CHECK revision >= 1. 활성 팀은 `retired_at`과 `purge_due_at`이 모두 NULL이다. 비활성화 시 팀 접근을 끊고 `purge_due_at`을 확정한다. 서비스 관리자 제거는 기본 90일, 마지막 관리자 탈퇴는 `delete_now` 또는 `retain_90d` 선택을 적용한다.
 - 팀 소속과 관리자 범위용이며 업무 데이터의 소유 주체는 아님.
 
 <a id="table-org_memberships"></a>
@@ -263,7 +266,7 @@ erDiagram
 - 소속 및 관리자 권한의 실제 변경 시각을 기록한다. 현재 소속은 유효한 기간 동안 유지하며 업무 소유권과 별개다.
 
 - UQ(org_id,user_id).
-- 팀 관리 권한만 제공하고 보고서 열람/결재를 부여하지 않음.
+- 팀 관리 권한만 제공하고 보고서 열람/결재를 부여하지 않는다. 활성 팀의 일반 소속 변경은 마지막 활성 관리자를 제거하거나 강등할 수 없다. 계정 탈퇴는 예외이며, 탈퇴 확정 시 팀을 비활성화하고 삭제 작업을 등록한다.
 
 <a id="table-integrations"></a>
 ### 외부 서비스 연동 — `integrations`
@@ -769,10 +772,11 @@ erDiagram
         timestamptz unknown_since "외부 결과 불명확 최초 시각 · NULL 허용"
         integer reconcile_count "현재 불명확 처리의 자동 조회 대조 횟수 0~3 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         timestamptz next_reconcile_at "다음 결과 조회 시각 · NULL 허용"
-        uuid usage_org_id FK "발생 시점 귀속 팀 · NULL은 미귀속"
+        uuid usage_org_id FK "발생 시점 팀 귀속 · NULL과 사용량 상태로 구분"
+        text usage_attribution "team/unassigned/purged"
     }
 ```
-- 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `owner_id`, `kind`, `target_id`, `effect_key`, `status`, `attempt_count`, `recovery_round`, `lease_epoch`, `input_ref`, `reconcile_count` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
+- 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 및 `usage_attribution='purged'`만 유지하고 나머지는 NULL. 접근 가능한 정상 행에서는 `owner_id`, `kind`, `target_id`, `effect_key`, `status`, `attempt_count`, `recovery_round`, `lease_epoch`, `input_ref`, `reconcile_count` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
@@ -793,7 +797,7 @@ erDiagram
 - error_info는 code/origin/stage/resolution_owner/retryable/message/request_id/external_result를 포함하고 error_code와 일치. 권한·만료·실행권 재검사 후 결과 확정.
 - 보존: [R90](#r90).
 
-- `usage_org_id`는 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. 개인 소유·인가에 사용하지 않는다.
+- `usage_org_id`와 `usage_attribution`은 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. NULL은 `unassigned`와 `purged`를 구분하지 못하므로 집계에서 `usage_attribution`을 반드시 검사한다. 개인 소유·인가에 사용하지 않는다.
 
 <a id="table-job_attempts"></a>
 ### 서버 작업 실행 시도 — `job_attempts`
@@ -827,7 +831,8 @@ erDiagram
         bigint actual_cost_microusd "확인된 실제 비용 마이크로 USD · NULL 허용"
         text usage_state "AI 사용량 확인 상태 reserved/confirmed/unknown/not_started · NULL 허용"
         jsonb pricing_snapshot "적용 모델·단가·계산 근거의 고정 기록 · NULL 허용"
-        uuid usage_org_id FK "발생 시점 귀속 팀 · NULL은 미귀속"
+        uuid usage_org_id FK "발생 시점 팀 귀속 · NULL과 사용량 상태로 구분"
+        text usage_attribution "team/unassigned/purged"
     }
 ```
 **외래 키 및 삭제**
@@ -848,7 +853,7 @@ erDiagram
 - 외부 접수/실패/불명확을 구분하며 민감 원문·토큰은 저장하지 않는다.
 - 보존: [R90](#r90).
 
-- `usage_org_id`는 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. 개인 소유·인가에 사용하지 않는다.
+- `usage_org_id`와 `usage_attribution`은 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. NULL은 `unassigned`와 `purged`를 구분하지 못하므로 집계에서 `usage_attribution`을 반드시 검사한다. 개인 소유·인가에 사용하지 않는다.
 
 <a id="table-pc_commands"></a>
 ### 브라우저 PC 파일 조작 요청 — `pc_commands`
@@ -990,7 +995,8 @@ erDiagram
         text access_state "접근 허용·차단 상태"
         timestamptz expires_at "해당 기록의 만료 시각"
         timestamptz created_at "최초 저장 UTC 시각"
-        uuid usage_org_id FK "발생 시점 귀속 팀 · NULL은 미귀속"
+        uuid usage_org_id FK "발생 시점 팀 귀속 · NULL과 사용량 상태로 구분"
+        text usage_attribution "team/unassigned/purged"
     }
 ```
 **외래 키 및 삭제**
@@ -1007,7 +1013,7 @@ erDiagram
 - 해시로 파일 다운로드를 허용하지 않음.
 - 보존: [R90](#r90).
 
-- `usage_org_id`는 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. 개인 소유·인가에 사용하지 않는다.
+- `usage_org_id`와 `usage_attribution`은 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. NULL은 `unassigned`와 `purged`를 구분하지 못하므로 집계에서 `usage_attribution`을 반드시 검사한다. 개인 소유·인가에 사용하지 않는다.
 
 <a id="table-resource_grants"></a>
 ### 자원 접근 권한 부여 — `resource_grants`
@@ -1091,7 +1097,8 @@ erDiagram
         text sha256 "실측 바이트 해시 · NULL 허용"
         uuid committed_file_ref_id FK "확정된 논리 참조 · NULL 허용"
         timestamptz created_at "용량 예약 생성 시각 UTC"
-        uuid usage_org_id FK "발생 시점 귀속 팀 · NULL은 미귀속"
+        uuid usage_org_id FK "발생 시점 팀 귀속 · NULL과 사용량 상태로 구분"
+        text usage_attribution "team/unassigned/purged"
     }
 ```
 **외래 키 및 삭제**
@@ -1111,7 +1118,7 @@ erDiagram
 - 업로드 전 용량 예약, 실측 크기 검증 후 참조 확정·사용량 반영, 실패/만료 시 해제.
 - CHECK 목적 enum(input,backup,pc_result), 신고/실측 0 이상, input 목적 run_id/input_id 필수 및 소유자 일치. 증빙 목적 없음. 사용자 용량 행 잠금 아래 예약→검증→참조·계량 확정과 예약 해제; committed_file_ref_id 재사용으로 중복 차감 금지. 임시 키와 확정 참조는 상태별 필수; 실패/만료 임시 객체 삭제.
 
-- `usage_org_id`는 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. 개인 소유·인가에 사용하지 않는다.
+- `usage_org_id`와 `usage_attribution`은 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. NULL은 `unassigned`와 `purged`를 구분하지 못하므로 집계에서 `usage_attribution`을 반드시 검사한다. 개인 소유·인가에 사용하지 않는다.
 
 <a id="table-documents"></a>
 ### 원본 문서 — `documents`
@@ -2529,6 +2536,37 @@ erDiagram
 - 완료 후 식별 내용은 보존 정책에 따라 정리.
 - 보존: [R90](#r90).
 
+<a id="table-team_purge_tasks"></a>
+### 팀 데이터 삭제 작업 — `team_purge_tasks`
+
+담당: `lifecycle`
+
+```mermaid
+erDiagram
+    team_purge_tasks {
+        uuid id PK "팀 삭제 작업 식별자"
+        uuid org_id "삭제 대상 팀 UUID · FK 없음"
+        text status "pending/running/failed/succeeded"
+        timestamptz purge_due_at "삭제 실행 기한 UTC"
+        text lease_owner "작업 실행권 소유 Worker · NULL 허용"
+        timestamptz lease_until "작업 실행권 만료 시각 · NULL 허용"
+        bigint lease_epoch "이전 Worker 결과 차단용 세대 번호"
+        integer attempt_count "실행 횟수"
+        text last_error_code "마지막 실패 코드 · NULL 허용"
+        timestamptz created_at "최초 등록 UTC 시각"
+        timestamptz updated_at "작업 상태 변경 시각 UTC"
+        timestamptz completed_at "성공 완료 UTC 시각 · NULL 허용"
+        timestamptz expires_at "완료 후 180일 기록 만료 · NULL 허용"
+    }
+```
+
+- `org_id`에는 FK를 두지 않는다. 작업은 `organizations` 행을 물리 삭제한 뒤에도 실행·재시도할 수 있어야 한다.
+- UQ(org_id). 반복 요청은 기존 작업을 재사용하며 `purge_due_at`을 뒤로 미루지 않는다. `purge_due_at`은 `organizations.purge_due_at`과 일치한다.
+- 실행권 만료 후 새 Worker가 같은 작업을 인수한다. 성공한 정리 단계는 건너뛰고 남은 팀 자료만 정리한다. 실패해도 팀 접근은 복구하지 않는다.
+- 요청자 계정, 세션, 개인 삭제 작업을 참조하지 않는다. 오류 필드에는 비밀·원문·이메일을 저장하지 않는다.
+- 팀 설정, 소속 관계, 팀 단어집·버전, 팀별 귀속 참조를 정리한 뒤 `organizations` 행을 삭제한다. 전사 결과는 유지하고 삭제된 단어집 버전 FK만 해제한다.
+- 성공 시 `completed_at`을 기록하고 `expires_at=completed_at+180×24h`로 설정한다. 성공 전에는 `expires_at=NULL`; 실패한 작업은 성공적으로 재시도될 때까지 유지한다. 비식별 최소 감사 기록은 기존 180일 정책을 따른다.
+
 <a id="table-minimum_audit_events"></a>
 ### 최소 비식별 감사 기록 — `minimum_audit_events`
 
@@ -2554,7 +2592,7 @@ erDiagram
 
 ### 서비스 운영 데이터
 
-기존 `organizations`와 `org_memberships`는 팀과 소속이다. 회사 상위 계층을 추가하지 않는다. `organizations.retired_at`은 제거 시각(NULL=활성), `revision`은 팀 변경 버전이다. `org_memberships`의 `is_admin`은 팀 관리 권한이며 서비스 운영 권한과 무관하다.
+기존 `organizations`와 `org_memberships`는 팀과 소속이다. 회사 상위 계층을 추가하지 않는다. `organizations.retired_at`은 팀 비활성화 시각(NULL=활성), `purge_due_at`은 남은 팀 데이터 삭제 기한, `revision`은 팀 변경 버전이다. `org_memberships.is_admin`은 팀 관리 권한이며 서비스 운영 권한과 무관하다.
 
 ```mermaid
 erDiagram
@@ -2566,6 +2604,7 @@ erDiagram
     ORGANIZATIONS o|--o{ JOB_ATTEMPTS : "AI 귀속"
     ORGANIZATIONS o|--o{ FILE_REFS : "저장 귀속"
     ORGANIZATIONS o|--o{ UPLOAD_RESERVATIONS : "예약 귀속"
+    ORGANIZATIONS o|--o| TEAM_PURGE_TASKS : "삭제 대상 · FK 없음"
     SERVICE_OPERATOR_GRANTS {
         uuid user_id PK, FK
         timestamptz granted_at
@@ -2593,20 +2632,21 @@ erDiagram
 <a id="table-service_operator_audit_events"></a>
 #### 서비스 운영 감사 — `service_operator_audit_events`
 
-담당: `service_ops`. `id` UUID PK, `actor_id` UUID FK users.id ON DELETE SET NULL, `actor_kind` enum `operator/deployment/unauthenticated/user`, `action` enum `teams_read/team_create/team_retire/membership_set/usage_read/grant/revoke`, `target_kind` nullable enum `team/user/grant`, `target_id` nullable UUID(둘 다 NULL 또는 둘 다 존재), `request_id` UUID NOT NULL, `outcome` enum `succeeded/denied/failed`, `created_at` UTC, `expires_at=created_at+90×24h`. 인덱스 `(created_at,id)`, `(expires_at)`, `(actor_id,created_at)`, `(target_kind,target_id)`. 운영 조회는 감사 저장 뒤 응답, 변경은 같은 TX 감사와 함께 확정. 감사 장애는 실패 처리. 계정 탈퇴/대상 삭제 시 식별 가능한 감사 제거·비식별화; 기존 최소 비식별 감사 180일 별도. 이메일·원문·파일명·토큰·자유 JSON 저장 금지.
+담당: `service_ops`. `id` UUID PK, `actor_id` UUID FK users.id ON DELETE SET NULL, `actor_kind` enum `operator/deployment/unauthenticated/user`, `action` enum `teams_read/team_create/team_retire/membership_set/usage_read/members_read/user_lookup/team_backup_export/grant/revoke`, `target_kind` nullable enum `team/user/grant`, `target_id` nullable UUID(둘 다 NULL 또는 둘 다 존재), `request_id` UUID NOT NULL, `outcome` enum `succeeded/denied/failed`, `created_at` UTC, `expires_at=created_at+90×24h`. 인덱스 `(created_at,id)`, `(expires_at)`, `(actor_id,created_at)`, `(target_kind,target_id)`. 운영 조회는 감사 저장 뒤 응답, 변경은 같은 TX 감사와 함께 확정한다. 이메일 조회 요청 본문, 백업 내용, 원문·파일명·토큰·자유 JSON은 감사에 저장하지 않는다. 감사 장애는 실패 처리한다. 계정 탈퇴/대상 삭제 시 식별 가능한 감사 제거·비식별화; 최소 비식별 감사는 기존 180일 보존을 따른다.
 
 #### 팀 등록·제거 및 소속 무결성
 
 - `organizations.revision` 기본 1, 1 이상. 등록과 첫 활성 관리자 소속은 동일 TX. 팀 이름은 1~100자(공백 제거)이며 중복 이름 허용; UUID로 식별한다. 활성 가입자 UUID의 유효 상태를 잠금에서 재검사한다. 자기 소속 변경 금지.
-- 팀 변경은 `organizations` 행 잠금·기대 revision·활성 가입자 및 운영 grant 확인. 구성원 변경 시 기존 UQ(org_id,user_id), active/is_admin·expected_state 비교. 활성 팀은 활성 관리자 ≥1명. 비활성 소속의 is_admin=false. 마지막 관리자 제거·강등 금지(팀 전체 제거 예외). 정상 변경 시 revision과 영향 사용자 state_version 증가, no-op은 revision 유지.
-- 제거는 `retired_at=DB UTC`, 모든 멤버십 active=false/is_admin=false, 팀 전용 새 단어집/관리 권한 차단. 일반 업무 역할과 개인 소유권 및 기존 고정 단어집 버전·승인본은 독립 보존. 기존 작업과 신규 팀 등록/귀속 간 경합은 동일 팀·사용자 잠금 순서로 조정한다. 팀 이름·ID 최소 기록은 유효 귀속/기존 버전 참조가 있을 때만 유지하고, 마지막 참조/감사 종료 후 정리할 수 있다. 재등록은 새 UUID; 제거된 팀은 복구 API 없음.
+- 팀 변경은 `organizations` 행 잠금·기대 revision·활성 가입자 및 운영 grant 확인. 구성원 변경 시 기존 UQ(org_id,user_id), active/is_admin·expected_state 비교. 활성 팀은 활성 관리자 ≥1명. 일반 소속 변경은 마지막 관리자 제거·강등을 거절한다. 계정 탈퇴는 예외로 허용하며 사용자 탈퇴 미리보기에서 각 마지막 관리자 팀의 선택을 요구한다. 정상 변경 시 revision과 영향 사용자 state_version 증가, no-op은 revision 유지.
+- 제거는 `retired_at=DB UTC`, 모든 멤버십 active=false/is_admin=false, 팀 전용 새 단어집·관리 권한 차단, `purge_due_at` 확정 및 `team_purge_tasks` 등록을 같은 TX에서 처리한다. 서비스 관리자의 명시 제거는 기본 90일 보존, 마지막 관리자 탈퇴는 `delete_now` 또는 `retain_90d`를 적용한다. 팀 데이터 삭제는 개인 소유 업무·자료·보고서·독립 업무 권한을 변경하지 않는다. 탈퇴자 개인 자료 삭제와 팀 삭제 작업은 분리한다. 팀 삭제 작업은 사용자 계정/세션/`deletion_tasks.owner_id`에 의존하지 않는다. 재등록은 새 UUID; 제거된 팀은 복구 API 없음.
 
 #### 사용량 귀속 및 조회
 
-- AI: `jobs.usage_org_id`에 Job 등록 당시 소유자의 유일한 활성 팀을 고정하고 `job_attempts.usage_org_id`에 복사한다. 동일 효과의 재시도·복구는 원 귀속 유지. Job 최소 관계 행에는 귀속을 남기지 않으며 유효 독립 시도는 자체 귀속을 보존한다. 기존 행과 다중/무소속은 NULL(미귀속); 소급 배분 금지.
-- 저장: `upload_reservations.usage_org_id`를 용량 예약 시 고정하고 성공한 `file_refs`에 복사한다. 예약 없는 서버 생성 파일은 논리 참조 등록 시 동일 규칙으로 고정한다. 논리 참조 재사용에는 새 계량 없음. 독립 참조는 각각 계량. 물리 중복 제거는 별개. 각 `usage_org_id`는 nullable FK → organizations.id RESTRICT, 권한/소유권과 무관.
-- `auth`는 사용자의 활성 팀을 확인하는 공개 읽기 기능을 제공한다. 귀속 고정과 소속 변경은 사용자 잠금을 공통으로 사용하며, 단일 팀 조회 결과가 확정된 TX에서 usage 행을 생성한다. FK 및 `usage_org_id`는 정상 기록에 한해 유지하고 삭제/만료·탈퇴·최소 관계 행 정리 시 제거한다. 인덱스 `(usage_org_id, started_at)` on job_attempts, `(usage_org_id, expires_at)` on file_refs/upload_reservations. 
-- 동일 DB 읽기 스냅샷 `as_of`에서 유효한 `job_attempts.started_at`의 UTC [start,end)만 집계한다. `confirmed`의 실제 입력·출력·비용, `reserved/unknown`의 아직 정산되지 않은 예약 금액, `unknown` 건수를 분리한다. 빈 집계는 0, 미확인 사용량은 확인 합계에 포함하지 않는다. 삭제·만료된 행은 재구성하지 않는다. 기간은 최대 31일 및 최근 90일 내. 저장량은 기간합이 아닌 동일 시점의 유효 논리 참조별 `file_blobs.size_bytes` 합, 아직 소비/해제되지 않은 유효 예약의 신고 바이트 합. 기존 사용자 2 GiB 제한은 변경하지 않는다. 미귀속은 별도 그룹이다.
+- AI: `jobs.usage_org_id`에 Job 등록 당시 소유자의 유일한 활성 팀을 고정하고 `job_attempts.usage_org_id`에 복사한다. 동일 효과의 재시도·복구는 원 귀속을 유지한다. `usage_attribution`은 `team`, `unassigned`, `purged` 중 하나다. 신규/기존 기록은 팀 귀속이면 `team`, 팀 없음이면 `unassigned`로 기록하며 소급 배분하지 않는다.
+- 저장: `upload_reservations.usage_org_id`를 용량 예약 시 고정하고 성공한 `file_refs`에 복사한다. 예약 없는 서버 생성 파일은 논리 참조 등록 시 같은 규칙을 쓴다. 논리 참조 재사용에는 새 계량이 없다. 각 `usage_org_id`는 nullable FK → organizations.id RESTRICT이며 권한/소유권과 무관하다.
+- `jobs`, `job_attempts`, `file_refs`, `upload_reservations`에서 팀 삭제 시 `usage_org_id=NULL`, `usage_attribution='purged'`로 바꾼다. 최초부터 미귀속인 행은 `unassigned`를 유지한다. 팀 삭제 후 `purged` 행을 미귀속 통계에 합치지 않는다. 개인 용량 제한과 AI 비용 제한에 쓰는 사용자 기록은 삭제하지 않는다.
+- `auth`는 사용자의 활성 팀과 가입 상태를 확인하는 공개 읽기 기능을 제공한다. 귀속 고정과 소속 변경은 사용자 잠금을 공통으로 사용하며, 단일 팀 조회 결과가 확정된 TX에서 사용량 행을 생성한다. `CHECK (usage_attribution IN ('team','unassigned','purged'))`와 `CHECK ((usage_attribution='team') = (usage_org_id IS NOT NULL))`를 적용한다. 팀 삭제 작업은 네 테이블의 귀속을 원자적으로 정리한다. 운영 집계 인덱스는 `(usage_org_id, usage_attribution, started_at)` on `job_attempts`, `(usage_org_id, usage_attribution, expires_at)` on `file_refs`/`upload_reservations`를 사용한다.
+- 동일 DB 읽기 스냅샷 `as_of`에서 `usage_attribution='team'`인 유효 `job_attempts.started_at`의 UTC [start,end)만 팀별 집계한다. `confirmed`의 실제 입력·출력·비용, `reserved/unknown`의 예약 금액, `unknown` 건수를 분리한다. 미귀속 집계에는 `usage_attribution='unassigned'`만 포함한다. 기간은 최대 31일 및 최근 90일 내. 저장량은 동일 시점의 유효 논리 참조별 `file_blobs.size_bytes`와 유효 예약의 신고 바이트 합이다. 개인별 2 GiB 제한은 기존 사용자 기록으로 계산한다.
 
 관련: OPS-01~06, UC-07, BR-21~24, AT-37~41. 기존 90일 보존 정책 유지.
 
@@ -2677,7 +2717,7 @@ erDiagram
 **제약 적용 기준**
 
 - `RESTRICT`는 실제 PostgreSQL `ON DELETE RESTRICT`, `SET NULL`은 실제 `ON DELETE SET NULL`로 구현한다. 원본/승인/업무 등 독립 보존 대상에는 자동 `CASCADE`를 사용하지 않는다. 현재 설계에는 모든 관계가 명시적인 정리 경로로 충분하므로 CASCADE를 신규 도입하지 않는다.
-- 최소 관계 행을 허용한 테이블은 개별 그림의 NULL 조건과 표 아래 CHECK를 적용한다. id·created_at·expires_at·access_state는 NOT NULL. `access_state='purged'`인 최소 관계 행에는 그 외 컬럼이 모두 NULL이어야 한다. 정상 행은 원래 필수 컬럼을 유지한다. 참조가 삭제되어 NULL이 허용된 컬럼은 정상 생성/실행 시 필수 여부를 기존 업무 조건과 함께 확인하고 이력 조회에서만 연결 없음이 허용된다. 활성 권한·미결 검토·실행 중인 증빙/Job에 필요한 연결은 삭제 전에 무효화한다.
+- 최소 관계 행을 허용한 테이블은 개별 그림의 NULL 조건과 표 아래 CHECK를 적용한다. id·created_at·expires_at·access_state는 NOT NULL. `access_state='purged'`인 최소 관계 행은 개별 테이블에서 별도 허용한 최소 필드만 남긴다. 사용량 귀속 테이블은 `usage_attribution='purged'`를 비식별 구분자로 유지할 수 있다. 그 외 컬럼은 NULL이어야 한다. 정상 행은 원래 필수 컬럼을 유지한다. 참조가 삭제되어 NULL이 허용된 컬럼은 정상 생성/실행 시 필수 여부를 기존 업무 조건과 함께 확인하고 이력 조회에서만 연결 없음이 허용된다. 활성 권한·미결 검토·실행 중인 증빙/Job에 필요한 연결은 삭제 전에 무효화한다.
 - 원래 유일 제약은 유지한다. 최소 관계 행의 NULL은 다른 활성 레코드의 유일성을 해치지 않는다. 상태에 따른 부분 유일 제약은 기존 조건을 적용한다. 모든 FK 컬럼 또는 필요한 복합 FK의 선행 컬럼에 인덱스를 만든다. 순환 참조는 최초 등록 시 허용된 NULL로 시작해 같은 트랜잭션에서 연결하고, 삭제 시 선택 FK부터 해제한다. PK 구성 요소는 NULL로 바꾸지 않는다.
 - 다형 참조(`target_id`, `result_ref`, `resource_id`, `subject_id`, `affected_id`, `input_ref`, `source_refs`, `delivery_config`, `backup_checks.document_id/revision_id`, 삭제 대상 ID 등)는 일반 FK로 표시하지 않는다. 종류별 실제 대상·업무·소유권을 서버가 검사하며 대상 접근 차단 뒤 새로운 사용 금지, 유효한 독립 이력만 유지하고 삭제 범위의 참조 및 JSON 내 식별자를 제거한다. 작업 결과가 없는 경우 result_ref=null. 실제 삭제 작업 대상은 이미 사라질 수 있다.
 - 사용자 탈퇴: 먼저 `withdrawing`과 세션 회수로 접근 차단. 해당 사용자의 직접 소유 자료와 개인정보를 삭제 범위대로 정리한다. 타인의 독립 소유 자료는 삭제 의무가 해당하는 부분만 제거하고, 제거된 작성자/검토자/판정자 등 actor FK를 해제한다. 진행 중 배정은 종료하거나 기존 권한으로 재배정 가능한 경우만 허용. 자동 업무 이관 없음. 삭제 대상/작업/계정 참조를 정리 후 계정 행을 물리 삭제하고 비식별 최소 감사만 남긴다.

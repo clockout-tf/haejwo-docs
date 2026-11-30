@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.2 |
+| 현재 버전 | 1.3 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 요구사항·인수 조건·작업 및 합반 목표/인계 증빙의 설계 부합 여부 |
 | 상태 | 현행 설계 기준 |
@@ -13,6 +13,7 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.3 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제·소속 조회 인수 연결 보완 |
 | 1.2 | 2026-11-30 | 팀·최소 운영 계약 및 원문 합반 목표 전체 연결 |
 | 1.1 | 2026-11-30 | 직전 기준선 |
 
@@ -26,9 +27,9 @@
 |---|---|---|---|---|---|
 | OPS-01 | UC-07-01 | AT-37 | [BL-043](backlog.md#bl-043) | [#5](https://github.com/clockout-tf/haejwo-fe/issues/5) | [#11](https://github.com/clockout-tf/haejwo-be/issues/11) |
 | OPS-02 | UC-07-02 | AT-38 | [BL-043](backlog.md#bl-043) | [#5](https://github.com/clockout-tf/haejwo-fe/issues/5) | [#12](https://github.com/clockout-tf/haejwo-be/issues/12) |
-| OPS-03 | UC-07-03 | AT-38/39 | [BL-043](backlog.md#bl-043) | [#6](https://github.com/clockout-tf/haejwo-fe/issues/6) | [#12](https://github.com/clockout-tf/haejwo-be/issues/12) |
+| OPS-03 | UC-07-03 | AT-38/39 | [BL-033](backlog.md#bl-033), [BL-043](backlog.md#bl-043) | [#6](https://github.com/clockout-tf/haejwo-fe/issues/6) | [#12](https://github.com/clockout-tf/haejwo-be/issues/12) |
 | OPS-04 | UC-07-04 | AT-40 | [BL-043](backlog.md#bl-043) | [#8](https://github.com/clockout-tf/haejwo-fe/issues/8) | [#13](https://github.com/clockout-tf/haejwo-be/issues/13) |
-| OPS-05 | UC-07-05 | AT-40 | [BL-043](backlog.md#bl-043) | [#9](https://github.com/clockout-tf/haejwo-fe/issues/9) | [#15](https://github.com/clockout-tf/haejwo-be/issues/15) |
+| OPS-05 | UC-07-05 | AT-40 | [BL-032](backlog.md#bl-032), [BL-043](backlog.md#bl-043) | [#9](https://github.com/clockout-tf/haejwo-fe/issues/9) | [#15](https://github.com/clockout-tf/haejwo-be/issues/15) |
 | OPS-06 | UC-07-06 | AT-41 | [BL-043](backlog.md#bl-043) | [#5](https://github.com/clockout-tf/haejwo-fe/issues/5) | [#16](https://github.com/clockout-tf/haejwo-be/issues/16) |
 | OPS-07 | UC-07-07 | AT-42 | [BL-042](backlog.md#bl-042) | [#10](https://github.com/clockout-tf/haejwo-fe/issues/10) | 공개 정적 화면 |
 
@@ -55,7 +56,7 @@
 | AT-17 | [BL-011](backlog.md#bl-011), [BL-031](backlog.md#bl-031), [BL-032](backlog.md#bl-032), [BL-033](backlog.md#bl-033) |
 | AT-18 | [BL-024](backlog.md#bl-024), [BL-025](backlog.md#bl-025) |
 | AT-19 | [BL-004](backlog.md#bl-004), [BL-026](backlog.md#bl-026), [BL-027](backlog.md#bl-027), [BL-036](backlog.md#bl-036) |
-| AT-20 | [BL-002](backlog.md#bl-002), [BL-004](backlog.md#bl-004), [BL-033](backlog.md#bl-033), [BL-040](backlog.md#bl-040) |
+| AT-20 | [BL-002](backlog.md#bl-002), [BL-004](backlog.md#bl-004), [BL-032](backlog.md#bl-032), [BL-033](backlog.md#bl-033), [BL-040](backlog.md#bl-040), [BL-043](backlog.md#bl-043) |
 | AT-21 | [BL-005](backlog.md#bl-005) |
 | AT-22 | [BL-001](backlog.md#bl-001), [BL-002](backlog.md#bl-002), [BL-018](backlog.md#bl-018), [BL-023](backlog.md#bl-023), [BL-034](backlog.md#bl-034), [BL-035](backlog.md#bl-035), [BL-036](backlog.md#bl-036), [BL-037](backlog.md#bl-037), [BL-038](backlog.md#bl-038), [BL-039](backlog.md#bl-039), [BL-040](backlog.md#bl-040), [BL-044](backlog.md#bl-044) |
 | AT-23 | [BL-021](backlog.md#bl-021), [BL-022](backlog.md#bl-022), [BL-034](backlog.md#bl-034), [BL-040](backlog.md#bl-040) |
@@ -68,14 +69,14 @@
 | AT-30 | [BL-013](backlog.md#bl-013), [BL-020](backlog.md#bl-020), [BL-035](backlog.md#bl-035) |
 | AT-31 | [BL-004](backlog.md#bl-004), [BL-033](backlog.md#bl-033) |
 | AT-32 | [BL-028](backlog.md#bl-028), [BL-029](backlog.md#bl-029), [BL-042](backlog.md#bl-042) |
-| AT-33 | [BL-030](backlog.md#bl-030), [BL-032](backlog.md#bl-032), [BL-033](backlog.md#bl-033), [BL-035](backlog.md#bl-035), [BL-038](backlog.md#bl-038), [BL-039](backlog.md#bl-039), [BL-040](backlog.md#bl-040), [BL-042](backlog.md#bl-042) |
+| AT-33 | [BL-030](backlog.md#bl-030), [BL-032](backlog.md#bl-032), [BL-033](backlog.md#bl-033), [BL-035](backlog.md#bl-035), [BL-038](backlog.md#bl-038), [BL-039](backlog.md#bl-039), [BL-040](backlog.md#bl-040), [BL-042](backlog.md#bl-042), [BL-043](backlog.md#bl-043) |
 | AT-34 | [BL-015](backlog.md#bl-015), [BL-016](backlog.md#bl-016) |
 | AT-35 | [BL-002](backlog.md#bl-002), [BL-003](backlog.md#bl-003), [BL-006](backlog.md#bl-006), [BL-007](backlog.md#bl-007), [BL-016](backlog.md#bl-016), [BL-020](backlog.md#bl-020), [BL-024](backlog.md#bl-024), [BL-025](backlog.md#bl-025), [BL-034](backlog.md#bl-034), [BL-036](backlog.md#bl-036) |
 | AT-36 | [BL-002](backlog.md#bl-002), [BL-024](backlog.md#bl-024), [BL-025](backlog.md#bl-025) |
 | AT-37 | [BL-043](backlog.md#bl-043) |
-| AT-38 | [BL-043](backlog.md#bl-043) |
-| AT-39 | [BL-043](backlog.md#bl-043) |
-| AT-40 | [BL-043](backlog.md#bl-043), [BL-044](backlog.md#bl-044) |
+| AT-38 | [BL-033](backlog.md#bl-033), [BL-043](backlog.md#bl-043) |
+| AT-39 | [BL-032](backlog.md#bl-032), [BL-033](backlog.md#bl-033), [BL-043](backlog.md#bl-043) |
+| AT-40 | [BL-032](backlog.md#bl-032), [BL-043](backlog.md#bl-043), [BL-044](backlog.md#bl-044) |
 | AT-41 | [BL-043](backlog.md#bl-043) |
 | AT-42 | [BL-042](backlog.md#bl-042) |
 

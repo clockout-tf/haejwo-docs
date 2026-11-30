@@ -1,14 +1,17 @@
 openapi: 3.1.0
 info:
   title: 해줘 API 계약
-  version: 1.7.0
-  description: 요구사항 3.1 · API 1.8. 기존 124개 업무 operation과 독립 운영 API 5개. 팀 등록·제거·소속 및 팀별 AI·저장량 조회.
+  version: 1.8.0
+  description: 요구사항 3.2 · API 1.9. 총 132 operation. 기존 삭제 API의 팀별 탈퇴 선택과 백업, 운영 소속 조회를 포함한다.
   x-document-info:
-    current_version: 1.7.0
+    current_version: 1.8.0
     updated_at: '2026-11-30'
     responsibility: HTTP 기계 판독 계약
     status: 현행 설계 기준
   x-version-history:
+  - version: 1.8.0
+    date: '2026-11-30'
+    change: 총 132 operation; 팀별 탈퇴 선택·백업 및 운영 소속 조회 API 추가
   - version: 1.7.0
     date: '2026-11-30'
     change: 운영 API 5개로 최소화, 팀 제거와 사용량 귀속 계약 확정
@@ -8687,6 +8690,88 @@ paths:
       x-stored-job-error-codes:
       - JOB_TIMEOUT
       - INTERNAL_ERROR
+  /deletions/{deletion_id}/teams/{org_id}/backup:
+    post:
+      tags:
+      - 백업·삭제
+      summary: 팀 백업 다운로드
+      description: '권한: 탈퇴 미리보기에 포함된 마지막 팀 관리자
+
+        추적: UC-06-08, AT-20/33
+
+        처리: 탈퇴 확정 전 허용된 팀 정보·관리 설정·단어집·팀별 집계의 ZIP을 반환한다. 다른 구성원의 개인 업무·자료·보고서와 업무 권한은 포함하지 않는다. 서버는 장기 사본을 보관하지 않는다. 사용자 본문·파일 내용은 로그에 남기지 않는다.
+
+        오류: 영향 digest·팀 revision이 바뀌었으면 409. 백업 실패는 탈퇴를 막지 않는다.'
+      operationId: exportTeamBackup
+      parameters:
+      - $ref: '#/components/parameters/HeaderExpectedUser'
+      - $ref: '#/components/parameters/HeaderXCsrfToken'
+      - name: deletion_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: 삭제 미리보기 식별자
+      - $ref: '#/components/parameters/PathOrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamBackupExport'
+      responses:
+        '200':
+          description: 요청한 팀의 제한된 백업 ZIP
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment 파일명
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: 백업 응답 캐시 금지
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      x-error-codes:
+        '401':
+        - AUTH_REQUIRED
+        - SESSION_EXPIRED
+        '403':
+        - ACCESS_DENIED
+        - CSRF_INVALID
+        '404':
+        - RESOURCE_NOT_FOUND
+        '409':
+        - DELETE_IMPACT_CHANGED
+        - INVALID_STATE
+        '413':
+        - FILE_SIZE_LIMIT
+        '422':
+        - VALIDATION_ERROR
+        '500':
+        - INTERNAL_ERROR
+      x-ui-error-action: 백업을 건너뛰거나 실패를 확인하고 탈퇴를 계속한다.
+      x-request-max-bytes: 16384
   /sync:
     get:
       tags:
@@ -9503,9 +9588,9 @@ paths:
       tags:
       - 서비스 운영 관리
       summary: 팀 제거
-      description: '권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-03, AT-38/39. expected_revision과 active 상태 검사. 팀을 retired로 변경하고 모든
-        소속/팀 권한 해제, 영향 사용자 state_version 증가. 기존 개인 업무·독립 공유·승인·사용량 귀속 유지. 동일 키 재시도는 기존 확정 결과, 새 키로 이미 제거된 팀은 409. 조회·변경·거절을
-        감사하며 감사 실패 시 응답/변경을 차단한다.'
+      description: '권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-03, AT-38/39. expected_revision과 active 상태를 검사한다. 팀을 retired로 변경하고 모든
+        소속/팀 권한을 해제하며 영향 사용자 state_version을 증가시킨다. 기본 90일 보존으로 purge_due_at을 설정하고 team_purge_tasks를 등록한다. 기존 개인 업무·독립 공유·승인 권한은
+        유지한다. 동일 키 재시도는 기존 확정 결과, 새 키로 이미 제거된 팀은 409다. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.'
       operationId: retireOpsTeam
       parameters:
       - $ref: '#/components/parameters/HeaderExpectedUser'
@@ -9592,8 +9677,8 @@ paths:
       - 서비스 운영 관리
       summary: 팀 구성원·팀 관리자 변경
       description: '권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-03, AT-38/39. 활성 팀, 활성 가입자, expected_revision/expected_state, 자기 소속
-        변경 금지, 마지막 관리자 보호. 성공 시 팀 revision 증가 및 대상 state_version 증가; no-op은 revision 유지. 사용자 전역 목록은 미제공. 조회·변경·거절을 감사하며 감사
-        실패 시 응답/변경을 차단한다.'
+        변경 금지. 일반 소속 변경으로 마지막 활성 관리자를 제거하거나 강등할 수 없다. 성공 시 팀 revision 및 대상 state_version 증가; no-op은 revision 유지. 사용자 전역 목록은 미제공.
+        조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.'
       operationId: setOpsMembership
       parameters:
       - $ref: '#/components/parameters/HeaderExpectedUser'
@@ -9680,14 +9765,158 @@ paths:
             schema:
               $ref: '#/components/schemas/OpsMembershipSet'
       x-request-max-bytes: 16384
+  /ops/teams/{org_id}/members:
+    get:
+      tags:
+      - 서비스 운영 관리
+      summary: 팀 구성원·소속 조회
+      description: '권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-02, AT-38. 선택한 팀의 기존 소속만 페이지로 반환한다. 각 항목은 user_id와 상태(inactive/member/admin)를 포함한다. absent는 소속 행이 없어 목록에 나오지 않는다. 응답은 no-store. members_read로 감사하며 감사 이벤트에 이메일·본문을 저장하지 않는다.'
+      operationId: listOpsTeamMembers
+      parameters:
+      - $ref: '#/components/parameters/HeaderExpectedUser'
+      - $ref: '#/components/parameters/PathOrgId'
+      - $ref: '#/components/parameters/QueryCursor'
+      - $ref: '#/components/parameters/QueryLimit'
+      responses:
+        '200':
+          description: 팀의 기존 소속 페이지와 기준 revision
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: 운영 데이터 캐시 금지
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - request_id
+                - server_time
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OpsTeamMembers'
+                  request_id:
+                    type: string
+                    format: uuid
+                  server_time:
+                    type: string
+                    format: date-time
+                  state_version:
+                    type: integer
+                    format: int64
+                additionalProperties: false
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      x-error-codes:
+        '401':
+        - AUTH_REQUIRED
+        - SESSION_EXPIRED
+        '403':
+        - ACCESS_DENIED
+        '404':
+        - RESOURCE_NOT_FOUND
+        '422':
+        - VALIDATION_ERROR
+        '500':
+        - INTERNAL_ERROR
+      x-ui-error-action: 팀의 최신 소속과 운영 감사 상태를 다시 확인한다.
+  /ops/users/lookup:
+    post:
+      tags:
+      - 서비스 운영 관리
+      summary: 정확한 이메일로 가입 사용자 조회
+      description: '권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-02, AT-38. 이메일 완전 일치만 허용하며 전체 목록·부분 검색은 제공하지 않는다. 요청 본문은 애플리케이션·접근 로그에 남기지 않고 감사 이벤트에도 이메일을 기록하지 않는다. org_id가 있으면 해당 팀의 현재 소속 상태를 반환한다. user_lookup으로 감사한다.'
+      operationId: lookupOpsUser
+      parameters:
+      - $ref: '#/components/parameters/HeaderExpectedUser'
+      - $ref: '#/components/parameters/HeaderXCsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpsUserLookup'
+      x-request-max-bytes: 16384
+      responses:
+        '200':
+          description: 가입 사용자와 선택 팀의 소속 상태
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+              description: 운영 데이터 캐시 금지
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - request_id
+                - server_time
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OpsUserLookupResult'
+                  request_id:
+                    type: string
+                    format: uuid
+                  server_time:
+                    type: string
+                    format: date-time
+                  state_version:
+                    type: integer
+                    format: int64
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      x-error-codes:
+        '400':
+        - VALIDATION_ERROR
+        '401':
+        - AUTH_REQUIRED
+        - SESSION_EXPIRED
+        '403':
+        - ACCESS_DENIED
+        - CSRF_INVALID
+        '404':
+        - RESOURCE_NOT_FOUND
+        '413':
+        - FILE_SIZE_LIMIT
+        '422':
+        - VALIDATION_ERROR
+        '500':
+        - INTERNAL_ERROR
+      x-ui-error-action: 가입·소속 결과와 운영 감사 상태를 확인하고 이메일은 다시 필요할 때만 입력한다.
   /ops/usage:
     get:
       tags:
       - 서비스 운영 관리
       summary: 팀별 AI·저장소 사용량 조회
-      description: '권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-04/05, AT-40. org_id 생략은 미귀속만 의미. 존재하지 않는 팀 404. UTC [period_start,period_end),
-        최대 31일, 종료≤as_of, 시작≥as_of−90일. AI는 시작 시각과 유효한 시도 기준, 저장소는 동일 DB 스냅샷 현재치. 확인 비용·미정산 예약·unknown 분리. 소속 변경/제거 이후에도 원래
-        귀속 유지. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.'
+      description: '권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-04/05, AT-40. org_id 생략은 최초부터 미귀속인 행만 의미. 존재하지 않는 팀 404. UTC [period_start,period_end),
+        최대 31일, 종료≤as_of, 시작≥as_of−90일. AI는 시작 시각과 유효한 시도 기준, 저장소는 동일 DB 스냅샷 현재치. 확인 비용·미정산 예약·unknown 분리. 소속 변경은 발생 당시 귀속을 바꾸지
+        않는다. retired 팀은 purge_due_at까지 조회할 수 있고 팀 정리 후 `purged` 귀속은 팀·미귀속 집계에서 제외한다. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.'
       operationId: getOpsUsage
       parameters:
       - $ref: '#/components/parameters/HeaderExpectedUser'
@@ -13913,6 +14142,11 @@ components:
         requires_confirmation:
           type: boolean
           description: 사용자 최종 확인이 필요한지 여부
+        last_admin_teams:
+          type: array
+          description: 탈퇴자가 마지막 활성 팀 관리자인 팀; 없으면 빈 배열
+          items:
+            $ref: '#/components/schemas/LastAdminTeam'
       additionalProperties: false
       required:
       - id
@@ -13920,7 +14154,29 @@ components:
       - affected_resources
       - impact_digest
       - requires_confirmation
+      - last_admin_teams
       description: 삭제 영향 범위
+    LastAdminTeam:
+      type: object
+      description: 회원 탈퇴 미리보기의 마지막 팀 관리자 대상
+      properties:
+        org_id:
+          type: string
+          format: uuid
+          description: 팀 ID
+        name:
+          type: string
+          description: 팀 이름
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 미리보기 시점 팀 변경 버전
+      required:
+      - org_id
+      - name
+      - revision
+      additionalProperties: false
     DeleteResource:
       type: object
       properties:
@@ -13953,12 +14209,65 @@ components:
         confirmed:
           type: boolean
           description: 명시 확인
+        team_dispositions:
+          type: array
+          description: 마지막 관리자 탈퇴에서 팀별 선택; 미리보기 팀과 정확히 일치해야 함
+          items:
+            $ref: '#/components/schemas/TeamDisposition'
       additionalProperties: false
       required:
       - impact_digest
       - remember_scope
       - confirmed
       description: 삭제 최종 확인 요청
+    TeamDisposition:
+      type: object
+      description: 마지막 관리자 탈퇴의 팀별 백업·보존 선택
+      properties:
+        org_id:
+          type: string
+          format: uuid
+          description: 마지막 관리자인 팀 ID
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 미리보기 시점 팀 변경 버전
+        backup_choice:
+          type: string
+          enum:
+          - acknowledged
+          - skip
+          description: 백업 확인 또는 건너뛰기
+        retention:
+          type: string
+          enum:
+          - delete_now
+          - retain_90d
+          description: 접근 차단 후 팀 데이터 삭제 시점
+      required:
+      - org_id
+      - expected_revision
+      - backup_choice
+      - retention
+      additionalProperties: false
+    TeamBackupExport:
+      type: object
+      description: 탈퇴 확정 전 팀 백업 요청
+      properties:
+        impact_digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: 삭제 영향 범위 확인용 SHA-256 digest
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 미리보기 시점 팀 변경 버전
+      required:
+      - impact_digest
+      - expected_revision
+      additionalProperties: false
     Deletion:
       type: object
       properties:
@@ -15122,6 +15431,12 @@ components:
           enum:
           - active
           - retired
+        purge_due_at:
+          type:
+          - string
+          - 'null'
+          description: 팀 데이터 삭제 기한; active이면 null
+          format: date-time
         active_member_count:
           type: integer
           description: 활성 구성원 수
@@ -15144,6 +15459,7 @@ components:
       - active_member_count
       - active_admin_count
       - revision
+      - purge_due_at
       additionalProperties: false
     OpsTeamList:
       type: object
@@ -15163,6 +15479,109 @@ components:
       required:
       - items
       - next_cursor
+      additionalProperties: false
+    OpsTeamMember:
+      type: object
+      description: 팀에 기존 소속 이력이 있는 사용자
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          description: 가입 사용자 ID
+        state:
+          type: string
+          enum:
+          - inactive
+          - member
+          - admin
+          description: 현재 팀 소속 상태. absent 소속은 목록 행이 없음.
+      required:
+      - user_id
+      - state
+      additionalProperties: false
+    OpsTeamMembers:
+      type: object
+      description: 팀 소속 페이지와 조회 기준 revision
+      properties:
+        org_id:
+          type: string
+          format: uuid
+          description: 팀 ID
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 조회한 팀 변경 버전
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpsTeamMember'
+          maxItems: 100
+          description: 기존 소속 목록. absent는 포함하지 않음.
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          description: 불투명 다음 커서
+      required:
+      - org_id
+      - revision
+      - items
+      - next_cursor
+      additionalProperties: false
+    OpsUserLookup:
+      type: object
+      description: 가입 사용자 정확한 이메일 조회 요청
+      properties:
+        email:
+          type: string
+          format: email
+          description: 완전 일치 조회. 요청 본문을 로그에 남기지 않는다.
+          minLength: 3
+          maxLength: 254
+        org_id:
+          type: string
+          format: uuid
+          description: 선택 팀 소속 상태를 함께 조회할 때 지정
+      required:
+      - email
+      additionalProperties: false
+    OpsUserTeamMembership:
+      type: object
+      description: 정확한 이메일 조회의 팀별 소속 상태
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - absent
+          - inactive
+          - member
+          - admin
+      required:
+      - org_id
+      - state
+      additionalProperties: false
+    OpsUserLookupResult:
+      type: object
+      description: 가입 사용자와 선택 팀의 소속 조회 결과
+      properties:
+        user_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 가입 계정 UUID. 계정이 없으면 null.
+        membership:
+          anyOf:
+          - $ref: '#/components/schemas/OpsUserTeamMembership'
+          - type: 'null'
+          description: org_id가 요청되고 계정이 있을 때의 현재 팀 소속. 그 외에는 null.
+      required:
+      - user_id
+      - membership
       additionalProperties: false
     OpsTeamCreate:
       type: object

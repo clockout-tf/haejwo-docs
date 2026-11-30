@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.8 |
+| 현재 버전 | 1.9 |
 | 갱신일 | 2026-11-30 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
 | 상태 | 현행 설계 기준 |
@@ -13,12 +13,13 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.9 | 2026-11-30 | 탈퇴 API 팀 선택·백업 및 운영 소속 조회 API 추가; 총 132 operation |
 | 1.8 | 2026-11-30 | 기존 업무 124개 유지; 운영 API 5개 및 상한 2차 검토 |
 | 1.7 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
 
 ---
 
-기준: 기능 요구사항 v3.1 · 유스케이스 v2.4 · 시스템 구조도 v2.8 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
+기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.9 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -51,7 +52,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.7.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 현재 코드의 계약 변경 및 확인된 오류 경로를 반영한 개정안이다. 정적 정합성은 확인했으나 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.8.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 현재 코드의 계약 변경 및 확인된 오류 경로를 반영한 개정안이다. 정적 정합성은 확인했으나 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -106,7 +107,7 @@
 
 ### 요청 상한 2차 검토
 
-기존 업무 API 수(124)는 요청량 상한이 아니다. 운영 API 5개는 최소 범위다. 50 MB 단일 파일·51 MB multipart는 업무 파일 상한과 일치하므로 유지한다. 한 보고서 20개·2 GiB/사용자 저장 제한은 전송 1회의 크기와 구분한다. JSON 2 MB는 보고서 편집·구조화 본문을 고려한 업무 경로 초기값으로 유지하되 실제 p95 및 메모리 사용량으로 확인한다. 신규 운영 명령은 작은 필드만 필요하므로 16 KiB로 제한한다. 목록 기본 20/최대 100, AI 조회 최대 31일/최근 90일, 저장량은 현재치로 제한한다. 무제한 전체 목록·다운로드는 없다.
+기존 업무 API 수(124)는 요청량 상한이 아니다. 운영 API 7개는 최소 범위다. 50 MB 단일 파일·51 MB multipart는 업무 파일 상한과 일치하므로 유지한다. 한 보고서 20개·2 GiB/사용자 저장 제한은 전송 1회의 크기와 구분한다. JSON 2 MB는 보고서 편집·구조화 본문을 고려한 업무 경로 초기값으로 유지하되 실제 p95 및 메모리 사용량으로 확인한다. 신규 운영 명령은 작은 필드만 필요하므로 16 KiB로 제한한다. 목록 기본 20/최대 100, AI 조회 최대 31일/최근 90일, 저장량은 현재치로 제한한다. 무제한 전체 목록·다운로드는 없다.
 
 기존 AI 64k 입력/8k 출력, Job당 USD 0.30 및 사용자 동시 호출 1개는 현재 초기값 유지. 첨부 ADR-004의 단가 기준 미캐시 최대 1회 mini $0.084, Luna $0.0104이며 3회 각각 $0.252/$0.0312이다. 0.30은 Job 단위(생성·검수 각각)로 전체 보고서 비용 상한이 아니다. 모델 사용량 및 제공자 과금은 실제 값으로 확정하며 가격·컨텍스트 미확인 시 호출 금지. 현재 구현은 UTF-8 바이트 수+스키마/지시문+4096으로 보수 추정하므로 긴 한국어 자료의 과도 차단 여부를 검증한다. 사용자/팀/서비스 총 예산과 처리량은 실측·운영 예산 승인 후 확정한다. [ADR-016](adr/ADR-016.md) 및 [backlog BL-044](backlog.md#bl-044) 참조.
 
@@ -3120,6 +3121,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [삭제 영향 범위 조회](#op-previewDeletion) | `POST /deletions/preview` |
 | [삭제 최종 확인](#op-confirmDeletion) | `POST /deletions/{deletion_id}/confirm` |
 | [삭제 작업 상태 조회](#op-getDeletion) | `GET /deletions/{deletion_id}` |
+| [팀 백업 다운로드](#op-exportTeamBackup) | `POST /deletions/{deletion_id}/teams/{org_id}/backup` |
 | [복구용 백업 목록 조회](#op-listBackups) | `GET /report-revisions/{revision_id}/backups` |
 | [버전별 PDF 단독 보존 선택](#op-choosePdfOnlyPreservation) | `POST /report-revisions/{revision_id}/backup-preservation` |
 
@@ -3357,6 +3359,30 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 - 삭제 정리 상태.
 - 탈퇴 후 세션 재활성화하지 않는다.
 
+회원 탈퇴 미리보기의 `last_admin_teams`에는 탈퇴자가 마지막 관리자인 팀만 포함한다. 해당 팀이 있으면 확정 요청에 팀별 백업 선택·삭제 시점·기대 revision을 넣는다. 서버는 digest와 팀 revision, 마지막 관리자 여부를 다시 검사하고, 변경이 있으면 409로 새 미리보기를 요구한다.
+
+<a id="op-exportTeamBackup"></a>
+#### 팀 백업 다운로드
+
+`POST /deletions/{deletion_id}/teams/{org_id}/backup` · `exportTeamBackup`
+
+- 권한·추적: 탈퇴 미리보기에 포함된 해당 팀의 마지막 관리자 · UC-06-08, AT-20/33
+- 탈퇴 확정 전만 호출할 수 있다. 서버는 계정·마지막 관리자 권한, 삭제 영향 digest, 팀 revision을 다시 검사한다.
+- 본문: [`TeamBackupExport`](#schema-TeamBackupExport)
+- 성공 응답: 200 `application/zip`, `Content-Disposition: attachment`, `Cache-Control: no-store`
+- 팀 정보·관리 설정·단어집·허용된 팀별 집계만 포함한다. 다른 구성원의 개인 업무·자료·보고서와 업무 권한은 포함하지 않는다. 서버는 장기 백업 사본을 보관하지 않는다.
+- 백업 생성 실패는 탈퇴를 막지 않는다. 사용자는 `backup_choice=skip`으로 계속할 수 있다.
+
+| HTTP | 원인 코드 |
+|---|---|
+| 401 | `AUTH_REQUIRED`, `SESSION_EXPIRED` |
+| 403 | `ACCESS_DENIED`, `CSRF_INVALID` |
+| 404 | `RESOURCE_NOT_FOUND` |
+| 409 | `DELETE_IMPACT_CHANGED`, `INVALID_STATE` |
+| 413 | `FILE_SIZE_LIMIT` |
+| 422 | `VALIDATION_ERROR` |
+| 500 | `INTERNAL_ERROR` |
+
 <a id="op-listBackups"></a>
 #### 복구용 백업 목록 조회
 
@@ -3486,11 +3512,13 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 조회 결과는 안전한 집계/팀 메타데이터로 제한한다. 변경은 Origin/CSRF·멱등 키·기대 revision을 검사하고 감사와 같은 TX에서 확정한다. 감사 실패는 500 및 결과 미공개/롤백. 운영 권한 부여·회수는 배포 운영자의 제한된 절차로만 실행한다. 팀 소속 등록에 필요한 UUID는 등록 요청자가 제공하며 실제 가입 계정 및 활성 상태를 검증한다. 이메일/Google 도메인 자동 매칭으로 관리자 권한을 부여하지 않는다. 
 
-운영 JSON 변경 본문은 최대 16,384 bytes. 기존 업무 경로의 본문 상한과 오류 코드는 유지한다. 팀 제거는 비활성화이며 개인 자료 삭제·탈퇴·승인 무효화가 아니다. Job/외부 연동/삭제 상세, 전역 사용자 목록, 운영 감사 조회, 강제 업무 처리 API는 MVP에서 제공하지 않는다.
+운영 JSON 변경 본문은 최대 16,384 bytes. 기존 업무 경로의 본문 상한과 오류 코드는 유지한다. 팀 제거는 소속·권한을 즉시 해제하고 기본 90일 안에 팀 데이터 삭제를 예약한다. 개인 자료 삭제·탈퇴·승인은 별도 처리한다. Job/외부 연동/개인 삭제 상세, 전역 사용자 목록·부분 검색, 운영 감사 조회, 강제 업무 처리 API는 제공하지 않는다. 제거된 팀은 `purge_due_at`까지 허용된 팀 메타데이터·집계를 조회할 수 있고, 삭제 완료 후 목록에서 빠진다.
 
 | 기능 | 메서드·경로 | 정상 응답 |
 |---|---|---|
 | [팀 목록 조회](#op-listOpsTeams) | `GET /ops/teams` | 200 [`OpsTeamList`](#schema-OpsTeamList) |
+| [팀 구성원·소속 조회](#op-listOpsTeamMembers) | `GET /ops/teams/{org_id}/members` | 200 [`OpsTeamMembers`](#schema-OpsTeamMembers) |
+| [가입 사용자 조회](#op-lookupOpsUser) | `POST /ops/users/lookup` | 200 [`OpsUserLookupResult`](#schema-OpsUserLookupResult) |
 | [팀 등록](#op-createOpsTeam) | `POST /ops/teams` | 201 [`OpsTeam`](#schema-OpsTeam) |
 | [팀 제거](#op-retireOpsTeam) | `POST /ops/teams/{org_id}/retire` | 200 [`OpsTeam`](#schema-OpsTeam) |
 | [팀 구성원·팀 관리자 변경](#op-setOpsMembership) | `PUT /ops/teams/{org_id}/members/{user_id}` | 200 [`OpsTeam`](#schema-OpsTeam) |
@@ -3512,6 +3540,48 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 403 | `ACCESS_DENIED` |
 | 500 | `INTERNAL_ERROR` |
 | 422 | `VALIDATION_ERROR` |
+
+
+<a id="op-listOpsTeamMembers"></a>
+#### 팀 구성원·소속 조회
+
+`GET /ops/teams/{org_id}/members` · `listOpsTeamMembers`
+
+권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-02, AT-38. 선택한 팀의 기존 소속만 반환한다. 각 항목에 사용자 UUID와 현재 소속 상태(`inactive`, `member`, `admin`)를 포함한다. 이메일은 이 목록에 포함하지 않는다. 존재하지 않는 소속(`absent`)은 항목으로 만들지 않는다. 팀 revision으로 후속 변경의 기대 상태를 확인한다. `members_read`로 감사한다.
+
+- 입력: `X-Haejwo-User` (header, 선택), `org_id` (path, 필수), `cursor` (query, 선택), `limit` (query, 선택)
+- 응답: 200 [`OpsTeamMembers`](#schema-OpsTeamMembers)
+- 응답은 `Cache-Control: no-store`이며 최대 100개를 페이지로 반환한다.
+
+| HTTP | 오류 코드 |
+|---|---|
+| 401 | `AUTH_REQUIRED`, `SESSION_EXPIRED` |
+| 403 | `ACCESS_DENIED` |
+| 404 | `RESOURCE_NOT_FOUND` |
+| 422 | `VALIDATION_ERROR` |
+| 500 | `INTERNAL_ERROR` |
+
+
+<a id="op-lookupOpsUser"></a>
+#### 가입 사용자 조회
+
+`POST /ops/users/lookup` · `lookupOpsUser`
+
+권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-02, AT-38. 전체 사용자 목록이나 부분 검색은 제공하지 않는다. 정확한 이메일만 조회하고, 요청 본문은 애플리케이션·접근 로그에 남기지 않는다. 선택적으로 `org_id`를 보내면 해당 팀의 현재 소속 상태를 반환한다. 조회 결과는 `user_lookup`으로 감사하며 이메일은 감사 이벤트에 기록하지 않는다.
+
+- 입력: `X-Haejwo-User` (header, 선택), `X-CSRF-Token` (header, 필수)
+- 본문: [`OpsUserLookup`](#schema-OpsUserLookup) · 최대 16 KiB
+- 응답: 200 [`OpsUserLookupResult`](#schema-OpsUserLookupResult)
+- 응답은 `Cache-Control: no-store`다. `user_id=null`이면 가입 계정이 없다. `org_id`가 주어지고 계정이 있으면 `membership.state`는 `absent`, `inactive`, `member`, `admin` 중 하나다.
+
+| HTTP | 오류 코드 |
+|---|---|
+| 400 | `VALIDATION_ERROR` |
+| 401 | `AUTH_REQUIRED`, `SESSION_EXPIRED` |
+| 403 | `ACCESS_DENIED`, `CSRF_INVALID` |
+| 413 | `FILE_SIZE_LIMIT` |
+| 422 | `VALIDATION_ERROR` |
+| 500 | `INTERNAL_ERROR` |
 
 
 <a id="op-createOpsTeam"></a>
@@ -3542,7 +3612,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 `POST /ops/teams/{org_id}/retire` · `retireOpsTeam`
 
-권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-03, AT-38/39. expected_revision과 active 상태 검사. 팀을 retired로 변경하고 모든 소속/팀 권한 해제, 영향 사용자 state_version 증가. 기존 개인 업무·독립 공유·승인·사용량 귀속 유지. 동일 키 재시도는 기존 확정 결과, 새 키로 이미 제거된 팀은 409. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.
+권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-03, AT-38/39. expected_revision과 active 상태 검사. 팀을 retired로 바꾸고 모든 소속·팀 권한을 해제하며 영향 사용자 state_version을 증가시킨다. 기본 보존 90일로 `purge_due_at`을 설정하고 `team_purge_tasks`를 등록한다. 개인 업무·독립 공유·승인 권한은 유지한다. 같은 키는 기존 결과를 반환하고 다른 키의 중복 제거는 409다. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.
 
 - 입력: `X-Haejwo-User` (header, 선택), `X-CSRF-Token` (header, 필수), `Idempotency-Key` (header, 필수), `org_id` (path, 필수)
 - 본문: [`OpsTeamRetire`](#schema-OpsTeamRetire) · 최대 16 KiB
@@ -3565,7 +3635,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 `PUT /ops/teams/{org_id}/members/{user_id}` · `setOpsMembership`
 
-권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-03, AT-38/39. 활성 팀, 활성 가입자, expected_revision/expected_state, 자기 소속 변경 금지, 마지막 관리자 보호. 성공 시 팀 revision 증가 및 대상 state_version 증가; no-op은 revision 유지. 사용자 전역 목록은 미제공. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.
+권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-03, AT-38/39. 활성 팀, 활성 가입자, expected_revision/expected_state, 자기 소속 변경 금지, 마지막 관리자 보호. 일반 변경으로 마지막 활성 관리자를 제거하거나 강등할 수 없다. 성공 시 팀 revision과 대상 state_version을 증가시키며 no-op은 revision을 유지한다. 사용자 전역 목록은 제공하지 않는다. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.
 
 - 입력: `X-Haejwo-User` (header, 선택), `X-CSRF-Token` (header, 필수), `Idempotency-Key` (header, 필수), `org_id` (path, 필수), `user_id` (path, 필수)
 - 본문: [`OpsMembershipSet`](#schema-OpsMembershipSet) · 최대 16 KiB
@@ -3588,7 +3658,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 `GET /ops/usage` · `getOpsUsage`
 
-권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-04/05, AT-40. org_id 생략은 미귀속만 의미. 존재하지 않는 팀 404. UTC [period_start,period_end), 최대 31일, 종료≤as_of, 시작≥as_of−90일. AI는 시작 시각과 유효한 시도 기준, 저장소는 동일 DB 스냅샷 현재치. 확인 비용·미정산 예약·unknown 분리. 소속 변경/제거 이후에도 원래 귀속 유지. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.
+권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-04/05, AT-40. org_id 생략은 최초부터 미귀속인 행만 의미. 존재하지 않는 팀 404. UTC [period_start,period_end), 최대 31일, 종료≤as_of, 시작≥as_of−90일. AI는 시작 시각과 유효한 시도 기준, 저장소는 동일 DB 스냅샷 현재치. 확인 비용·미정산 예약·unknown 분리. 소속 변경은 발생 당시 귀속을 바꾸지 않는다. retired 팀은 `purge_due_at`까지 조회할 수 있고, 팀 정리 완료 후 `purged` 귀속은 팀·미귀속 집계에서 제외한다. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.
 
 - 입력: `X-Haejwo-User` (header, 선택), `org_id` (query, 선택), `period_start` (query, 필수), `period_end` (query, 필수)
 - 응답: 200 [`OpsUsage`](#schema-OpsUsage)
@@ -3603,7 +3673,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.7.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.8.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -5569,6 +5639,9 @@ required: [checks]
 | [삭제 영향 대상](#schema-DeleteResource) | `DeleteResource` |
 | [삭제 최종 확인 요청](#schema-DeleteConfirm) | `DeleteConfirm` |
 | [삭제 작업 상태](#schema-Deletion) | `Deletion` |
+| [마지막 팀 관리자 대상](#schema-LastAdminTeam) | `LastAdminTeam` |
+| [팀 삭제 선택](#schema-TeamDisposition) | `TeamDisposition` |
+| [팀 백업 다운로드 요청](#schema-TeamBackupExport) | `TeamBackupExport` |
 | [연동 해제 및 자료 삭제 선택](#schema-DisconnectInput) | `DisconnectInput` |
 | [최소 서비스 상태 확인](#schema-Health) | `Health` |
 | [재접속 시 서버 최신 상태](#schema-SyncState) | `SyncState` |
@@ -5703,6 +5776,18 @@ required: [checks]
 | `affected_resources` | [`DeleteResource`](#schema-DeleteResource) 목록 | 필수 / 불허 | 영향받은 자원 목록 |
 | `impact_digest` | 문자열 | 필수 / 불허 | 삭제 영향 범위 확인용 해시<br>- 정규식 `^[0-9a-f]{64}$` |
 | `requires_confirmation` | 참/거짓 | 필수 / 불허 | 사용자 최종 확인이 필요한지 여부 |
+| `last_admin_teams` | [`LastAdminTeam`](#schema-LastAdminTeam) 목록 | 필수 / 불허 | 탈퇴자가 마지막 활성 팀 관리자인 팀. 해당 팀이 없으면 빈 목록. |
+
+`DeletePreviewInput`은 기존 `target_kind=account`, `scope=account`를 유지한다. 일반 자료 삭제와 마지막 관리자가 없는 탈퇴에는 `team_dispositions`를 요구하지 않는다.
+
+<a id="schema-LastAdminTeam"></a>
+#### 마지막 팀 관리자 대상 — `LastAdminTeam`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `org_id` | UUID | 필수 / 불허 | 팀 ID |
+| `name` | 문자열 | 필수 / 불허 | 팀 이름 |
+| `revision` | 정수 | 필수 / 불허 | 미리보기 시점 팀 변경 버전 |
 
 <a id="schema-DeleteResource"></a>
 #### 삭제 영향 대상 — `DeleteResource`
@@ -5721,6 +5806,27 @@ required: [checks]
 | `impact_digest` | 문자열 | 필수 / 불허 | 삭제 영향 범위 확인용 해시<br>- 정규식 `^[0-9a-f]{64}$` |
 | `remember_scope` | 참/거짓 | 필수 / 불허 | 기억 허용·적용 범위 |
 | `confirmed` | 참/거짓 | 필수 / 불허 | 명시 확인 |
+| `team_dispositions` | [`TeamDisposition`](#schema-TeamDisposition) 목록 | 선택 / 불허 | 마지막 관리자 탈퇴에서 팀별 백업·삭제 선택. 미리보기의 마지막 관리자 팀과 정확히 일치해야 한다. |
+
+탈퇴에 마지막 관리자 팀이 있으면 각 팀에 하나의 선택을 보내야 한다. 팀이 없으면 이 필드를 생략한다. `backup_choice=acknowledged`는 사용자가 백업을 확인했다는 뜻이며 다운로드 성공을 보장하지 않는다. 백업을 건너뛰어도 탈퇴할 수 있다.
+
+<a id="schema-TeamDisposition"></a>
+#### 팀 삭제 선택 — `TeamDisposition`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `org_id` | UUID | 필수 / 불허 | 마지막 관리자인 팀 ID |
+| `expected_revision` | 정수 | 필수 / 불허 | 미리보기의 팀 변경 버전 |
+| `backup_choice` | 문자열(열거값) | 필수 / 불허 | `acknowledged` 또는 `skip` |
+| `retention` | 문자열(열거값) | 필수 / 불허 | `delete_now` 또는 `retain_90d` |
+
+<a id="schema-TeamBackupExport"></a>
+#### 팀 백업 다운로드 요청 — `TeamBackupExport`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `impact_digest` | 문자열 | 필수 / 불허 | 탈퇴 영향 확인용 SHA-256 digest |
+| `expected_revision` | 정수 | 필수 / 불허 | 해당 팀의 미리보기 시점 변경 버전 |
 
 <a id="schema-Deletion"></a>
 #### 삭제 작업 상태 — `Deletion`
@@ -6187,6 +6293,7 @@ required: [checks]
 | `active_member_count` | integer · int64 | 활성 구성원 수; minimum=0 |
 | `active_admin_count` | integer · int64 | 활성 팀 관리자 수; minimum=0 |
 | `revision` | integer · int64 | 팀 변경 버전; minimum=0 |
+| `purge_due_at` | UTC 시각 / null | 팀 데이터 삭제 기한. active이면 null, retired이면 예정 시각. |
 
 <a id="schema-OpsTeamList"></a>
 #### OpsTeamList
@@ -6197,6 +6304,58 @@ required: [checks]
 |---|---|---|
 | `items` | array of OpsTeam | 팀 목록; maxItems=100 |
 | `next_cursor` | string/null | 불투명 다음 커서 |
+
+<a id="schema-OpsTeamMember"></a>
+#### OpsTeamMember
+
+팀의 기존 소속 한 건. `state`는 `inactive`, `member`, `admin` 중 하나다. `absent`는 소속 행이 없으므로 목록에 나오지 않는다.
+
+| 필드 | 타입 | 의미·제약 |
+|---|---|---|
+| `user_id` | string · uuid | 가입 사용자 ID |
+| `state` | string | 현재 소속 상태; inactive, member, admin |
+
+<a id="schema-OpsTeamMembers"></a>
+#### OpsTeamMembers
+
+팀별 기존 소속과 조회 기준 revision
+
+| 필드 | 타입 | 의미·제약 |
+|---|---|---|
+| `org_id` | string · uuid | 팀 ID |
+| `revision` | integer · int64 | 조회한 팀 변경 버전 |
+| `items` | array of OpsTeamMember | 기존 소속 목록; maxItems=100 |
+| `next_cursor` | string/null | 불투명 다음 커서 |
+
+<a id="schema-OpsUserLookup"></a>
+#### OpsUserLookup
+
+가입 계정을 찾기 위한 정확한 이메일 조회 요청
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `email` | string · email | 필수 / 불허 | 완전 일치 조회. 요청 본문을 로그에 남기지 않는다. |
+| `org_id` | UUID | 선택 / 불허 | 해당 팀의 현재 소속 상태도 조회할 때 지정한다. |
+
+<a id="schema-OpsUserTeamMembership"></a>
+#### OpsUserTeamMembership
+
+정확한 이메일 조회 결과의 선택 팀 소속
+
+| 필드 | 타입 | 의미·제약 |
+|---|---|---|
+| `org_id` | string · uuid | 조회한 팀 ID |
+| `state` | string | 현재 상태; absent, inactive, member, admin |
+
+<a id="schema-OpsUserLookupResult"></a>
+#### OpsUserLookupResult
+
+정확한 이메일 조회 결과. 가입 계정이 없으면 `user_id=null`; 팀 소속을 요청하지 않았거나 가입 계정이 없으면 `membership=null`.
+
+| 필드 | 타입 | 의미·제약 |
+|---|---|---|
+| `user_id` | UUID / null | 가입 계정 UUID. 미가입이면 null. |
+| `membership` | [`OpsUserTeamMembership`](#schema-OpsUserTeamMembership) / null | 요청한 팀의 현재 소속 상태. |
 
 <a id="schema-OpsTeamCreate"></a>
 #### OpsTeamCreate
