@@ -1,0 +1,401 @@
+# 해줘 기술 스택
+
+## 문서 정보
+
+| 항목 | 내용 |
+|---|---|
+| 현재 버전 | 1.12 |
+| 갱신일 | 2026-11-30 |
+| 책임 | 선정 기술·버전·모델 ID·적용 범위 |
+| 상태 | 현행 설계 기준 |
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 1.12 | 2026-11-30 | ADR-001~005 및 모델 승인 시 전환 정책 반영; 기존 기술·버전 유지 |
+| 1.11 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
+
+---
+
+**목차**
+
+- [1. 프런트엔드](#1-프런트엔드)
+- [2. 백엔드](#2-백엔드)
+- [3. 인프라](#3-인프라)
+- [4. 테스트](#4-테스트)
+- [5. 보안](#5-보안)
+- [6. 버전 없는 도구](#6-버전-없는-도구)
+- [부록. 공식 문서 결함 및 버전별 참조 링크](#부록-공식-문서-결함-및-버전별-참조-링크)
+
+기준: 기능 요구사항 v3.1 · 유스케이스 v2.4 · 시스템 구조도 v2.8 · 상태 전이/ERD v1.6 · API 계약 v1.7. 선정 버전은 유지한다. 설치·잠금·품질·보안 검증 여부는 선정과 구분한다.
+
+**선정 및 검증 현황**
+
+| 구분 | 상태 |
+|---|---|
+| 기술 선정 | 82개(기존 승인 79개, 신규 선정 3개). 버전 유지. |
+| 모델 선정 | 4개 ID(기본·조건부 대안·목표·임시). 기존 선택 유지. |
+| 실제 설치 | 현재 운영/개발 실행 환경의 설치 여부를 이번 개정에서 검증하지 않았다. |
+| 잠금 | v1의 79개 항목 잠금·감사 기록만 확보. 추가 3개와 신규 lock 재현은 미검증. |
+| 검증 | 기존 PoC/보안 검사 범위와 한계는 부록·ADR을 따른다. 현재 문서 검토는 실제 호환성·품질·비용·보안 검증을 대체하지 않는다. |
+
+구현 초기 설정은 [상태 전이](state-machine.md)·[API](api.md)·[클래스](class-diagram.md)를 따른다. 실행 설정 변경은 기술 스택 선정 변경이 아니다. 운영 환경 기본값과 실제 선언은 위 현행 코드 차이 및 [시스템 구조](system-architecture.md) 참조.
+
+## 현행 코드와 선정 기준의 차이 (2026-11-30)
+
+기준 코드: `이전 코드 스냅샷`의 `backend/pyproject.toml`, `uv.lock`, `frontend/package.json`, `package-lock.json`, Dockerfile/Compose. 당시 비교한 두 잠금 파일은 이전 아카이브와 바이트 단위로 일치했다. 설치·잠금 재생성·보안 감사·실운영 호환성은 이번에 실행하지 않았다. 기존 선정 82개 및 모델 ID 4개는 변경하지 않는다.
+
+아래 3개는 실제 선언된 **선정 목록 미등재 추가 의존성(승인 여부 확인 필요)**으로 별도 관리한다.
+
+| 기술 | 선언 버전 | 적용 범위 | 결정 상태 |
+|---|---|---|---|
+| PyYAML | 6.0.3 | 런타임 OpenAPI YAML 파싱 | 구현 사용, 선정 승인 확인 필요 |
+| jsonschema[format] | 4.26.0 | 런타임 요청·응답 스키마 검증 | 구현 사용, 선정 승인 확인 필요 |
+| httpx | 0.28.1 | 개발 테스트 HTTP 클라이언트 | dev 전용, 선정 승인 확인 필요 |
+
+선정 `SQLAlchemy[asyncio]`와 현재 `app/platform/database/store.py`의 동기 `sa.create_engine`/Core·UnitOfWork 차이는 미해결 구현 부채다. C07 기존 결정은 임의 승인·변경을 금지하므로 선정 변경으로 처리하지 않는다.
+
+이전 비교 기준에서 Node.js Gateway는 `frontend/scripts/gateway.mjs`의 내장 `node:http/https`를 사용하며 외부 Ingress 제품은 미확정이다. 운영 Compose는 models extra를 설치하지만 observability extra는 기본 포함하지 않는다. Vitest는 package.json의 devDependency에 남지만 비교한 스냅샷에는 `npm run test` 스크립트 및 기존 테스트 소스가 없었다.
+
+상세 차이·복구 과제는 [백로그](backlog.md)과 [ADR 목록](adr/README.md)을 따른다.
+
+## 1. 프런트엔드
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 런타임 | `Node.js` | **26.13.1** | R01 |
+| 의존성 관리 | `npm` | **12.2.3** | R02 |
+| 프레임워크(App Router·CSR 중심) | `next` | **16.4.6** | F08, v1.2 변경 이력 |
+| UI | `react` | **19.3.1** | F01 |
+| UI | `react-dom` | **19.3.1** | F02 |
+| 언어·타입 | `typescript` | **7.0.2** | F17 |
+| 서버 데이터 조회 상태·캐시·갱신(Axios로 HTTP 요청) | `@tanstack/react-query` | **5.108.4** | F03 |
+| 브라우저 → FastAPI HTTP 요청·공통 오류 처리·파일 업로드(v1.4 추가 선정) | `axios` | **1.21.1** | F27 |
+| 화면 구성 요소 간 공유 UI 상태 | `zustand` | **5.1.0** | F04 |
+| 스타일 | `tailwindcss` | **4.3.5** | F20 |
+| 스타일 | `@tailwindcss/postcss` | **4.3.5** | F24 |
+| CSS 처리 | `postcss` | **8.5.33** | F25 |
+| 폼 | `react-hook-form` | **7.92.0** | F05 |
+| 검증 | `zod` | **4.6.7** | F06 |
+| 폼 연계 | `@hookform/resolvers` | **7.0.9** | F07 |
+| 타입 정의 | `@types/react` | **19.3.3** | F18 |
+| 타입 정의 | `@types/react-dom` | **19.3.0** | F19 |
+| 타입 정의 | `@types/node` | **26.6.11** | F23 |
+
+## 2. 백엔드
+
+### 2.1 API·데이터 접근·작업 실행
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 런타임 | `CPython` | **3.14.10** | R03 |
+| 의존성 관리 | `uv` | **0.13.10** | R04 |
+| 업무 API·인증·인가·업무 규칙 | `fastapi` | **0.165.0** | B01 |
+| ASGI 기반 | `starlette` | **1.10.0** | B02 |
+| ASGI 서버 | `uvicorn` | **0.54.0** | B03 |
+| 검증 | `pydantic` | **2.14.4** | B04 |
+| 설정 | `pydantic-settings` | **2.16.3** | B05 |
+| ORM | `SQLAlchemy[asyncio]` | **2.0.58** | B19 |
+| DB 변경 | `alembic` | **1.20.1** | B06 |
+| DB 드라이버 | `psycopg[binary]` | **3.3.9** | B20 |
+| 비동기 작업·예약(Worker·Beat) | `celery[redis]` | **5.7.0** | B21, ADR-005 |
+| 메시징 | `kombu` | **5.7.0** | B08 |
+| Redis 클라이언트 | `redis` | **8.2.0** | B07 |
+| 업로드 | `python-multipart` | **0.0.34** | B09 |
+
+### 2.2 인증·외부 API·문서 처리
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 인증 | `authlib` | **1.9.10** | B10 |
+| 인증 보조 | `itsdangerous` | **2.2.0** | B12 |
+| Python 서버 측 외부 API HTTP 통신 | `httpx2` | **2.16.2** | B11 |
+| Python 서버 측 OpenAI SDK(보고서 생성·검수) | `openai` | **3.60.0** | B13 |
+| Python 서버 측 AWS SDK | `boto3` | **1.44.12** | B14 |
+| 검색 클라이언트 | `elasticsearch` | **9.5.1** | B15 |
+| PDF 보조 처리(기존 선정 유지) | `pypdf` | **7.2.0** | B16 |
+| DOCX 처리(형식별 변환 경로 별도 설계) | `python-docx` | **1.2.0** | B17 |
+| 보고서 PDF 생성 | `reportlab` | **5.1.2** | B18 |
+
+### 2.3 음성 인식·문서 변환·생성·검수
+
+| 구분 | 기술·모델 | 선정 버전·모델 ID | 참조 |
+|---|---|---|---|
+| STT 실행기(v1.1 추가 선정) | `faster-whisper` | **1.2.1** | B34, ADR-003 |
+| STT 기본 모델 | Whisper `large-v3-turbo` | `large-v3-turbo` · CPU INT8 | M01, ADR-003 |
+| STT 조건부 전환 대안(ADR-003) | Whisper 다국어 `small` | `small` · CPU INT8 | M02, ADR-003 |
+| 텍스트 PDF → Markdown 기본 변환(v1.1 추가 선정) | `docling` | **2.154.0** | B35, ADR-004, 요구사항 v3.1 |
+| 보고서 생성·검수 목표 모델(전환 조건: ADR-004) | GPT-6 Luna | **`gpt-6-luna`** | M03, ADR-004 |
+| 보고서 생성·검수 임시 모델(목표 모델 적용 전) | GPT-5.4 mini | **`gpt-5.4-mini`** | M04, ADR-004 |
+
+### 서비스 운영 기능 적용 범위
+
+서비스 관리자 전용 UI와 `service_ops` 모듈은 기존 Next.js·FastAPI·PostgreSQL 및 인증 세션을 사용한다. 팀별 사용량은 업무 Job·시도 및 논리 파일 참조·예약의 DB 집계로 제공한다. 별도 서비스·DB·관측 기술을 추가하지 않는다. 권한·감사·귀속은 [ERD](erd.md)와 [API](api.md), 도입 근거는 [ADR-014](adr/ADR-014.md)를 따른다.
+
+## 3. 인프라
+
+### 3.1 데이터 저장·검색
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 업무/권한·독립 보존·Job·증빙 기록의 기준 상태 | `PostgreSQL` | **18.7** | I01 |
+| Job ID 전달·임시 데이터(기준 상태 아님) | `Redis Open Source` | **8.2.11** | I02 |
+| 허용 메타데이터 색인·검색 | `Elasticsearch` | **9.5.7** | I03 |
+| 기본 | `analysis-nori` | **9.5.7** | I06 |
+| 기본 | `Kibana` | **9.5.7** | I04 |
+| 조건부 | `Logstash` | **9.5.7** | I05 |
+
+### 3.2 실행·배포
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 기본 | `Kubernetes` | **1.36.7** | I07 |
+| 기본 | `containerd` | **2.3.7** | I08 |
+| 개발·빌드 | `Docker Engine` | **29.10.1** | I09 |
+| 노드 OS | `Ubuntu` | **24.04 LTS** | OS01 |
+
+### 3.3 계측·모니터링
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 기본 | `OTel Collector Contrib` | **0.166.0** | I10 |
+| 기본 | `Prometheus` | **3.13.5** | I11 |
+| 기본 | `Grafana OSS` | **13.3.2** | I13 |
+| 기본 | `Alertmanager` | **0.35.1** | I12 |
+
+### 3.4 Next.js 서버 계측
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 서버 계측 | `@vercel/otel` | **2.3.0** | F09 |
+| 서버 계측 | `@opentelemetry/api` | **1.9.1** | F10 |
+| 서버 계측 | `@opentelemetry/api-logs` | **0.223.2** | F11 |
+| 서버 계측 | `@opentelemetry/sdk-logs` | **0.223.2** | F12 |
+| 서버 계측 | `@opentelemetry/instrumentation` | **0.223.2** | F13 |
+| 서버 계측 | `@opentelemetry/resources` | **2.12.1** | F14 |
+| 서버 계측 | `@opentelemetry/sdk-metrics` | **2.12.1** | F15 |
+| 서버 계측 | `@opentelemetry/sdk-trace-base` | **2.12.1** | F16 |
+
+### 3.5 Python 서버·작업 계측
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 계측 | `opentelemetry-api` | **1.45.2** | B22 |
+| 계측 | `opentelemetry-sdk` | **1.45.2** | B23 |
+| 계측 전송 | `opentelemetry-exporter-otlp-proto-http` | **1.45.2** | B24 |
+| 자동 계측 | `opentelemetry-instrumentation-fastapi[instruments]` | **0.66b2** | B25 |
+| 자동 계측 | `opentelemetry-instrumentation-celery[instruments]` | **0.66b2** | B26 |
+| 자동 계측 | `opentelemetry-instrumentation-sqlalchemy[instruments]` | **0.66b2** | B27 |
+| 자동 계측 | `opentelemetry-instrumentation-redis[instruments]` | **0.66b2** | B28 |
+| Python HTTP 호출 관측(HTTP 클라이언트 아님) | `opentelemetry-instrumentation-httpx` | **0.66b2** | B29, C07 |
+
+## 4. 테스트
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 프런트엔드 린트·포맷 | `@biomejs/biome` | **2.6.9** | F26 |
+| Python 린트·포맷 | `ruff` | **0.17.6** | B32 |
+| 프런트엔드 테스트 | `vitest` | **5.1.2** | F21 |
+| 브라우저 E2E 테스트 | `@playwright/test` | **1.65.1** | F22 |
+| Python 테스트 | `pytest` | **9.2.0** | B30 |
+| Python 비동기 테스트 | `pytest-asyncio` | **1.5.0** | B31 |
+
+## 5. 보안
+
+| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+|---|---|---|---|
+| 보안 조회 | `pip-audit` | **2.10.1** | B33 |
+| 보안 도구 | `Trivy` | **0.76.2** | I14 |
+| 보안 도구 | `OWASP ZAP` | **2.17.0** | I15 |
+
+## 6. 버전 없는 도구
+
+| 구분 | 도구·서비스 |
+|---|---|
+| 저장소·협업 | GitHub |
+| 이슈·일정 | GitHub Issues · GitHub Projects (기준) / Jira Cloud·Jira REST API (보조 연동) |
+| 디자인·협업 | Figma |
+| CI/CD | GitHub Actions |
+| 컴퓨팅 | AWS EC2 |
+| 업무 파일 바이트 저장(증빙 원본 제외)·암호화·권한 | AWS S3, KMS, IAM |
+| Google 인증 | Google OAuth 2.0, OIDC 1.0 |
+| Google 문서·발송 | Drive API **v3**, Gmail API **v1** |
+| 서버 측 전체 선택 입력 준비 후 보고서 생성·검수 API(증빙 AI 제외) | OpenAI Responses API, Structured Outputs |
+| 외부 알림(인증 링크·마스코트 공개 HTTPS 이미지) | Slack·Discord 등 메시지 API |
+| 브라우저 파일·저장 | File System Access API, IndexedDB |
+| 브라우저 녹음·오디오 | MediaRecorder, Web Audio |
+| 브라우저 확정 상태 갱신 신호 수신(Axios로 대체하지 않음) | EventSource·SSE |
+| 브라우저 탭 간 상태 동기화 | BroadcastChannel |
+| API 명세·조회 | OpenAPI, Swagger UI |
+
+## 부록. 공식 문서 결함 및 버전별 참조 링크
+
+### A. 공식 문서에서 발견된 결함·표기 불일치
+
+2026년 11월 27일 검증 기록이다. 이전 보안 확인·PoC 기록은 보존하며, 아래 세 건의 해결 여부는 이번 개정에서 재판정하지 않는다.
+
+| 번호 | 대상·유형 | 확인 내용 | 적용 판단 | 공식 근거 |
+|---|---|---|---|---|
+| A01 | **Next.js 개발 서버 MCP**(수정 버전 표기 불완전) | GHSA-39w2-rjm5-chcv의 affected 범위는 >=16.0.0이지만 patched version은 16.3.?로 기재되어 정확한 수정 패치를 확정할 수 없다. | Next 16.4.6을 사용하되 이 공지를 npm audit 0건으로 해결 완료 처리하지 않는다. 공식 공지의 적용 범위는 next dev이며 production에는 해당 endpoint가 없다. | [근거 1](https://github.com/vercel/next.js/security/advisories/GHSA-39w2-rjm5-chcv) |
+| A02 | **uv ZIP 처리**(같은 공지 안의 수정 버전 모순) | GHSA-vjvj-3m3f-fgmm의 patched 표는 >0.13.10이지만, 본문은 0.13.10으로 수정됐다고 안내한다. 0.13.10 릴리스도 해당 공지 수정을 명시한다. | 본문과 릴리스 근거로 uv 0.13.10을 선택했다. 표의 범위와 본문이 일치하지 않는 사실을 유지한다. | [근거 1](https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm), [근거 2](https://github.com/astral-sh/uv/releases/tag/0.13.10) |
+| A03 | **Kubernetes 1.36 계열**(공식 요약 페이지 갱신 지연) | 검증 당시 공식 releases 요약 페이지는 1.36.6을 표시했지만 공식 GitHub 릴리스에는 2026년 11월 25일에 공개된 1.36.7이 존재했다. | 실제 공개 릴리스 태그와 API를 기준으로 1.36.7을 선택했다. | [근거 1](https://kubernetes.io/releases/), [근거 2](https://github.com/kubernetes/kubernetes/releases/tag/v1.36.7) |
+
+### B. 선택 버전별 참조 링크
+
+고정 버전은 사용할 기술의 선정 기준이다. 실제 설치·호환성·보안·운영 검증 완료를 의미하지 않는다. 조건부 기술은 적용 조건에 따라 사용한다. 6절의 외부 서비스와 브라우저 API 규격은 고정 버전 집계에서 제외한다.
+
+| 분류 | 기존 승인(v1) | 추가 선정 | 현재 선정 목록 |
+|---|---:|---:|---:|
+| 런타임·관리 도구 | 4 | 0 | 4 |
+| npm 패키지 | 26 | 1(F27) | 27 |
+| Python 패키지 | 33 | 2(B34·B35) | 35 |
+| 인프라·보안 제품 | 15 | 0 | 15 |
+| OS 계열 | 1 | 0 | 1 |
+| 버전·계열 선정 항목 합계 | **79** | **3** | **82** |
+| 모델 ID(별도 집계) | 0 | 4(M01~M04) | 4 |
+
+v1의 승인 기록은 79개 항목에 해당한다. 신규 Python 2개(v1.1), npm 1개(v1.4)는 당시 잠금·감사에 포함되지 않는다. 모델 4개는 기본·대안·목표·임시 모델로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
+
+참조 링크는 패키지 배포 정보, 지원 정책 또는 공식 릴리스다.
+
+#### B.1 런타임·의존성 관리 도구
+
+| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
+|---|---|---|---|---|
+| R01 | `Node.js` | **26.13.1** | 프런트엔드 | [버전·릴리스](https://nodejs.org/en/blog/release/v26.13.1), [배포·지원 정보](https://nodejs.org/dist/index.json) |
+| R02 | `npm` | **12.2.3** | 프런트엔드 | [버전·릴리스](https://registry.npmjs.org/npm/12.2.3) |
+| R03 | `CPython` | **3.14.10** | 백엔드 | [버전·릴리스](https://www.python.org/downloads/release/python-31410/), [배포·지원 정보](https://devguide.python.org/versions/) |
+| R04 | `uv` | **0.13.10** | 백엔드 | [버전·릴리스](https://github.com/astral-sh/uv/releases/tag/0.13.10), [배포·지원 정보](https://pypi.org/project/uv/0.13.10/) |
+
+#### B.2 프런트엔드 npm 패키지
+
+| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
+|---|---|---|---|---|
+| F01 | `react` | **19.3.1** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/react/19.3.1) |
+| F02 | `react-dom` | **19.3.1** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/react-dom/19.3.1) |
+| F03 | `@tanstack/react-query` | **5.108.4** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/@tanstack/react-query/5.108.4) |
+| F04 | `zustand` | **5.1.0** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/zustand/5.1.0) |
+| F05 | `react-hook-form` | **7.92.0** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/react-hook-form/7.92.0) |
+| F06 | `zod` | **4.6.7** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/zod/4.6.7) |
+| F07 | `@hookform/resolvers` | **7.0.9** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/@hookform/resolvers/7.0.9) |
+| F08 | `next` | **16.4.6** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/next/16.4.6) |
+| F09 | `@vercel/otel` | **2.3.0** | 인프라 | [버전 metadata](https://registry.npmjs.org/@vercel/otel/2.3.0) |
+| F10 | `@opentelemetry/api` | **1.9.1** | 인프라 | [버전 metadata](https://registry.npmjs.org/@opentelemetry/api/1.9.1) |
+| F11 | `@opentelemetry/api-logs` | **0.223.2** | 인프라 | [버전 metadata](https://registry.npmjs.org/@opentelemetry/api-logs/0.223.2) |
+| F12 | `@opentelemetry/sdk-logs` | **0.223.2** | 인프라 | [버전 metadata](https://registry.npmjs.org/@opentelemetry/sdk-logs/0.223.2) |
+| F13 | `@opentelemetry/instrumentation` | **0.223.2** | 인프라 | [버전 metadata](https://registry.npmjs.org/@opentelemetry/instrumentation/0.223.2) |
+| F14 | `@opentelemetry/resources` | **2.12.1** | 인프라 | [버전 metadata](https://registry.npmjs.org/@opentelemetry/resources/2.12.1) |
+| F15 | `@opentelemetry/sdk-metrics` | **2.12.1** | 인프라 | [버전 metadata](https://registry.npmjs.org/@opentelemetry/sdk-metrics/2.12.1) |
+| F16 | `@opentelemetry/sdk-trace-base` | **2.12.1** | 인프라 | [버전 metadata](https://registry.npmjs.org/@opentelemetry/sdk-trace-base/2.12.1) |
+| F17 | `typescript` | **7.0.2** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/typescript/7.0.2), [호환성·변경 이력](https://nextjs.org/docs/app/api-reference/config/typescript) |
+| F18 | `@types/react` | **19.3.3** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/@types/react/19.3.3) |
+| F19 | `@types/react-dom` | **19.3.0** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/@types/react-dom/19.3.0) |
+| F20 | `tailwindcss` | **4.3.5** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/tailwindcss/4.3.5) |
+| F21 | `vitest` | **5.1.2** | 테스트 | [버전 metadata](https://registry.npmjs.org/vitest/5.1.2) |
+| F22 | `@playwright/test` | **1.65.1** | 테스트 | [버전 metadata](https://registry.npmjs.org/@playwright/test/1.65.1) |
+| F23 | `@types/node` | **26.6.11** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/@types/node/26.6.11) |
+| F24 | `@tailwindcss/postcss` | **4.3.5** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/@tailwindcss/postcss/4.3.5) |
+| F25 | `postcss` | **8.5.33** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/postcss/8.5.33) |
+| F26 | `@biomejs/biome` | **2.6.9** | 테스트 | [버전 metadata](https://registry.npmjs.org/@biomejs/biome/2.6.9), [호환성·변경 이력](https://biomejs.dev/internals/changelog/version/2-6-9/) |
+| F27 | `axios` | **1.21.1** | 프런트엔드(v1.4 추가 선정) | [npm 공개 페이지](https://www.npmjs.com/package/axios), [공식 릴리스](https://github.com/axios/axios/releases/tag/v1.21.1), [보안 공지](https://github.com/advisories/GHSA-mrwp-f3q8-3g9p), [릴리스 기록](https://newreleases.io/project/github/axios/axios/release/v1.21.1) |
+
+#### B.3 백엔드·Python 개발·감사 패키지
+
+| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
+|---|---|---|---|---|
+| B01 | `fastapi` | **0.165.0** | 백엔드 | [버전 페이지](https://pypi.org/project/fastapi/0.165.0/), [요구 조건 JSON](https://pypi.org/pypi/fastapi/0.165.0/json) |
+| B02 | `starlette` | **1.10.0** | 백엔드 | [버전 페이지](https://pypi.org/project/starlette/1.10.0/), [요구 조건 JSON](https://pypi.org/pypi/starlette/1.10.0/json) |
+| B03 | `uvicorn` | **0.54.0** | 백엔드 | [버전 페이지](https://pypi.org/project/uvicorn/0.54.0/), [요구 조건 JSON](https://pypi.org/pypi/uvicorn/0.54.0/json) |
+| B04 | `pydantic` | **2.14.4** | 백엔드 | [버전 페이지](https://pypi.org/project/pydantic/2.14.4/), [요구 조건 JSON](https://pypi.org/pypi/pydantic/2.14.4/json) |
+| B05 | `pydantic-settings` | **2.16.3** | 백엔드 | [버전 페이지](https://pypi.org/project/pydantic-settings/2.16.3/), [요구 조건 JSON](https://pypi.org/pypi/pydantic-settings/2.16.3/json) |
+| B06 | `alembic` | **1.20.1** | 백엔드 | [버전 페이지](https://pypi.org/project/alembic/1.20.1/), [요구 조건 JSON](https://pypi.org/pypi/alembic/1.20.1/json) |
+| B07 | `redis` | **8.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/redis/8.2.0/), [요구 조건 JSON](https://pypi.org/pypi/redis/8.2.0/json) |
+| B08 | `kombu` | **5.7.0** | 백엔드 | [버전 페이지](https://pypi.org/project/kombu/5.7.0/), [요구 조건 JSON](https://pypi.org/pypi/kombu/5.7.0/json) |
+| B09 | `python-multipart` | **0.0.34** | 백엔드 | [버전 페이지](https://pypi.org/project/python-multipart/0.0.34/), [요구 조건 JSON](https://pypi.org/pypi/python-multipart/0.0.34/json) |
+| B10 | `authlib` | **1.9.10** | 백엔드 | [버전 페이지](https://pypi.org/project/authlib/1.9.10/), [요구 조건 JSON](https://pypi.org/pypi/authlib/1.9.10/json) |
+| B11 | `httpx2` | **2.16.2** | 백엔드 | [버전 페이지](https://pypi.org/project/httpx2/2.16.2/), [요구 조건 JSON](https://pypi.org/pypi/httpx2/2.16.2/json) |
+| B12 | `itsdangerous` | **2.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/itsdangerous/2.2.0/), [요구 조건 JSON](https://pypi.org/pypi/itsdangerous/2.2.0/json) |
+| B13 | `openai` | **3.60.0** | 백엔드 | [버전 페이지](https://pypi.org/project/openai/3.60.0/), [요구 조건 JSON](https://pypi.org/pypi/openai/3.60.0/json) |
+| B14 | `boto3` | **1.44.12** | 백엔드 | [버전 페이지](https://pypi.org/project/boto3/1.44.12/), [요구 조건 JSON](https://pypi.org/pypi/boto3/1.44.12/json) |
+| B15 | `elasticsearch` | **9.5.1** | 백엔드 | [버전 페이지](https://pypi.org/project/elasticsearch/9.5.1/), [요구 조건 JSON](https://pypi.org/pypi/elasticsearch/9.5.1/json) |
+| B16 | `pypdf` | **7.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/pypdf/7.2.0/), [요구 조건 JSON](https://pypi.org/pypi/pypdf/7.2.0/json), [릴리스](https://github.com/py-pdf/pypdf/releases/tag/7.2.0) |
+| B17 | `python-docx` | **1.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/python-docx/1.2.0/), [요구 조건 JSON](https://pypi.org/pypi/python-docx/1.2.0/json) |
+| B18 | `reportlab` | **5.1.2** | 백엔드 | [버전 페이지](https://pypi.org/project/reportlab/5.1.2/), [요구 조건 JSON](https://pypi.org/pypi/reportlab/5.1.2/json) |
+| B19 | `SQLAlchemy[asyncio]` | **2.0.58** | 백엔드 | [버전 페이지](https://pypi.org/project/SQLAlchemy/2.0.58/), [요구 조건 JSON](https://pypi.org/pypi/SQLAlchemy/2.0.58/json) |
+| B20 | `psycopg[binary]` | **3.3.9** | 백엔드 | [버전 페이지](https://pypi.org/project/psycopg/3.3.9/), [요구 조건 JSON](https://pypi.org/pypi/psycopg/3.3.9/json) |
+| B21 | `celery[redis]` | **5.7.0** | 백엔드 | [버전 페이지](https://pypi.org/project/celery/5.7.0/), [요구 조건 JSON](https://pypi.org/pypi/celery/5.7.0/json) |
+| B22 | `opentelemetry-api` | **1.45.2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-api/1.45.2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-api/1.45.2/json) |
+| B23 | `opentelemetry-sdk` | **1.45.2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-sdk/1.45.2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-sdk/1.45.2/json) |
+| B24 | `opentelemetry-exporter-otlp-proto-http` | **1.45.2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-exporter-otlp-proto-http/1.45.2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-exporter-otlp-proto-http/1.45.2/json) |
+| B25 | `opentelemetry-instrumentation-fastapi[instruments]` | **0.66b2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-instrumentation-fastapi/0.66b2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-instrumentation-fastapi/0.66b2/json) |
+| B26 | `opentelemetry-instrumentation-celery[instruments]` | **0.66b2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-instrumentation-celery/0.66b2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-instrumentation-celery/0.66b2/json) |
+| B27 | `opentelemetry-instrumentation-sqlalchemy[instruments]` | **0.66b2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-instrumentation-sqlalchemy/0.66b2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-instrumentation-sqlalchemy/0.66b2/json) |
+| B28 | `opentelemetry-instrumentation-redis[instruments]` | **0.66b2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-instrumentation-redis/0.66b2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-instrumentation-redis/0.66b2/json) |
+| B29 | `opentelemetry-instrumentation-httpx` | **0.66b2** | 인프라 | [버전 페이지](https://pypi.org/project/opentelemetry-instrumentation-httpx/0.66b2/), [요구 조건 JSON](https://pypi.org/pypi/opentelemetry-instrumentation-httpx/0.66b2/json) |
+| B30 | `pytest` | **9.2.0** | 테스트 | [버전 페이지](https://pypi.org/project/pytest/9.2.0/), [요구 조건 JSON](https://pypi.org/pypi/pytest/9.2.0/json) |
+| B31 | `pytest-asyncio` | **1.5.0** | 테스트 | [버전 페이지](https://pypi.org/project/pytest-asyncio/1.5.0/), [요구 조건 JSON](https://pypi.org/pypi/pytest-asyncio/1.5.0/json) |
+| B32 | `ruff` | **0.17.6** | 테스트 | [버전 페이지](https://pypi.org/project/ruff/0.17.6/), [요구 조건 JSON](https://pypi.org/pypi/ruff/0.17.6/json), [릴리스](https://github.com/astral-sh/ruff/releases/tag/0.17.6) |
+| B33 | `pip-audit` | **2.10.1** | 보안 | [버전 페이지](https://pypi.org/project/pip-audit/2.10.1/), [요구 조건 JSON](https://pypi.org/pypi/pip-audit/2.10.1/json) |
+
+**v1.1 추가 선정 패키지(v1 당시의 잠금 및 감사에 미포함)**
+
+| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
+|---|---|---|---|---|
+| B34 | `faster-whisper` | **1.2.1** | 백엔드 | [PyPI 버전](https://pypi.org/project/faster-whisper/1.2.1/), [공식 저장소](https://github.com/SYSTRAN/faster-whisper) |
+| B35 | `docling` | **2.154.0** | 백엔드 | [PyPI 버전](https://pypi.org/project/docling/2.154.0/), [공식 저장소](https://github.com/docling-project/docling) |
+
+#### B.4 인프라·보안 제품·운영체제
+
+| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
+|---|---|---|---|---|
+| I01 | `PostgreSQL` | **18.7** | 인프라 | [공식 근거](https://www.postgresql.org/support/versioning/), [추가 근거 2](https://www.postgresql.org/docs/18/release-18-7.html) |
+| I02 | `Redis Open Source` | **8.2.11** | 인프라 | [공식 근거](https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/), [추가 근거 2](https://github.com/redis/redis/releases/tag/8.2.11) |
+| I03 | `Elasticsearch` | **9.5.7** | 인프라 | [공식 근거](https://www.elastic.co/blog/elastic-stack-9-5-7-released), [추가 근거 2](https://discuss.elastic.co/t/elasticsearch-9-5-7-security-update-esa-2026-j72g-whpg/391844) |
+| I04 | `Kibana` | **9.5.7** | 인프라 | [공식 근거](https://www.elastic.co/blog/elastic-stack-9-5-7-released), [추가 근거 2](https://discuss.elastic.co/c/announcements/security-announcements/31) |
+| I05 | `Logstash` | **9.5.7** | 인프라 | [공식 근거](https://www.elastic.co/blog/elastic-stack-9-5-7-released), [추가 근거 2](https://discuss.elastic.co/c/announcements/security-announcements/31) |
+| I06 | `analysis-nori` | **9.5.7** | 인프라 | [공식 근거](https://www.elastic.co/blog/elastic-stack-9-5-7-released), [추가 근거 2](https://www.elastic.co/docs/reference/elasticsearch/plugins/analysis-nori), [추가 근거 3](https://www.elastic.co/docs/reference/elasticsearch/plugins/listing-removing-updating) |
+| I07 | `Kubernetes` | **1.36.7** | 인프라 | [공식 근거](https://github.com/kubernetes/kubernetes/releases/tag/v1.36.7), [추가 근거 2](https://kubernetes.io/releases/), [추가 근거 3](https://containerd.io/releases/) |
+| I08 | `containerd` | **2.3.7** | 인프라 | [공식 근거](https://containerd.io/releases/), [추가 근거 2](https://github.com/containerd/containerd/releases/tag/v2.3.7) |
+| I09 | `Docker Engine` | **29.10.1** | 인프라 | [공식 근거](https://docs.docker.com/engine/release-notes/29/), [추가 근거 2](https://github.com/moby/moby/releases/tag/docker-v29.10.1) |
+| I10 | `OTel Collector Contrib` | **0.166.0** | 인프라 | [공식 근거](https://github.com/open-telemetry/opentelemetry-collector-contrib/releases/tag/v0.166.0), [추가 근거 2](https://github.com/open-telemetry/opentelemetry-collector-contrib/security/advisories/GHSA-c35f-chp7-9chr), [추가 근거 3](https://github.com/open-telemetry/opentelemetry-collector-contrib/security/advisories/GHSA-6qvg-78vr-vgm7) |
+| I11 | `Prometheus` | **3.13.5** | 인프라 | [공식 근거](https://prometheus.io/download/), [추가 근거 2](https://prometheus.io/docs/introduction/release-cycle/), [추가 근거 3](https://github.com/prometheus/prometheus/releases/tag/v3.13.5) |
+| I12 | `Alertmanager` | **0.35.1** | 인프라 | [공식 근거](https://prometheus.io/download/), [추가 근거 2](https://github.com/prometheus/alertmanager/releases/tag/v0.35.1) |
+| I13 | `Grafana OSS` | **13.3.2** | 인프라 | [공식 근거](https://github.com/grafana/grafana/releases/tag/v13.3.2), [추가 근거 2](https://grafana.com/grafana/download/13.3.2?edition=oss) |
+| I14 | `Trivy` | **0.76.2** | 보안 | [공식 근거](https://github.com/aquasecurity/trivy/releases/tag/v0.76.2) |
+| I15 | `OWASP ZAP` | **2.17.0** | 보안 | [공식 근거](https://www.zaproxy.org/download/), [추가 근거 2](https://github.com/zaproxy/zaproxy/releases/tag/v2.17.0) |
+| OS01 | `Ubuntu` | **24.04 LTS** | 인프라 | [공식 근거](https://ubuntu.com/about/release-cycle) |
+
+#### B.5 모델 ID 및 공식 참조(immutable revision은 별도 검증)
+
+| 참조 ID | 기술·모델 | 선택 ID | 적용 상태 | 공식 참조 |
+|---|---|---|---|---|
+| M01 | Whisper large-v3-turbo | `large-v3-turbo` | 기본 음성 전사 모델 | [실행기 1.2.1](https://pypi.org/project/faster-whisper/1.2.1/), [Whisper 원본](https://github.com/openai/whisper) |
+| M02 | Whisper 다국어 small | `small` | ADR-003 조건부 전환 대안 | [Whisper 원본](https://github.com/openai/whisper), [실행기 1.2.1](https://pypi.org/project/faster-whisper/1.2.1/) |
+| M03 | GPT-6 Luna | `gpt-6-luna` | 보고서 생성·검수 목표 모델(API 접근 승인 즉시 전환) | [OpenAI 모델 문서](https://developers.openai.com/api/docs/models/gpt-6-luna) |
+| M04 | GPT-5.4 mini | `gpt-5.4-mini` | 보고서 생성·검수 임시 모델(목표 모델 적용 전) | [OpenAI 모델 문서](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
+
+위 배포·모델 문서는 2026년 11월 28일 조회 기록이다. 접근 가능 여부 및 품질·보안 검증은 별도다.
+
+STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·메모리 감소 재현 조건을 충족하지 못할 경우 small로 전환하는 대안을 검토한다. small의 핵심값 품질 미달은 별도 보완·검토 사항이다. 보고서 생성·검수는 GPT-6 Luna API 접근 승인 시 즉시 전환하며, 그 전에는 GPT-5.4 mini를 공통 임시 모델로 사용한다(ADR-004). 모델을 병행 실행하도록 정한 것이 아니다.
+
+### C. 설정·호환성·외부 연동 규격 및 문장 부호 참조
+
+| 참조 ID | 항목 | 확인 용도 | 공식 참조 |
+|---|---|---|---|
+| C01 | Next 설치·Biome 선택·TypeScript 7 | 공식 린터 선택지와 프로젝트 로컬 tsc 연동 | [문서 1](https://nextjs.org/docs/app/getting-started/installation), [문서 2](https://nextjs.org/docs/app/api-reference/config/typescript) |
+| C02 | Biome 설정·규칙 범위 | formatter·assist, React·Next domain과 규칙 대응 | [문서 1](https://biomejs.dev/reference/configuration/), [문서 2](https://biomejs.dev/linter/domains/), [문서 3](https://biomejs.dev/linter/javascript/sources/) |
+| C03 | Ruff 설정·역할 | TOML 설정·py314 대상·린트와 타입 검사의 구분 | [문서 1](https://docs.astral.sh/ruff/configuration/), [문서 2](https://docs.astral.sh/ruff/settings/), [문서 3](https://docs.astral.sh/ruff/faq/) |
+| C04 | uv 잠금·설치·설정 | locked 설치·의존성 그룹·no-build 설정 | [문서 1](https://docs.astral.sh/uv/concepts/projects/sync/), [문서 2](https://docs.astral.sh/uv/reference/settings/) |
+| C05 | SSR 상태 및 사용자별 캐시 격리 | CSR 우선 구성에서도 QueryClient·Zustand의 요청 또는 Provider 범위 관리 유지 | [문서 1](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr), [문서 2](https://zustand.docs.pmnd.rs/learn/guides/nextjs.html) |
+| C06 | Celery·Redis | 브로커 연동·visibility timeout·재전달 조건 | [문서 1](https://docs.celeryq.dev/en/stable/getting-started/backends-and-brokers/redis.html) |
+| C07 | OpenTelemetry 대응 버전·계측 | Python SDK와 계측의 대응, SQLAlchemy 지원 범위, Next 계측과 JS SDK 2 유지 기준. HTTP 계측은 관측용이며 httpx2·SDK 내부 HTTP 의존성과의 호환성 및 실제 계측 여부는 통합 검증에서 확인 | [문서 1](https://github.com/open-telemetry/opentelemetry-python/releases/tag/v1.45.2), [문서 2](https://github.com/open-telemetry/opentelemetry-python-contrib/blob/main/instrumentation/README.md), [문서 3](https://nextjs.org/docs/app/guides/open-telemetry), [문서 4](https://opentelemetry.io/blog/2026/otel-js-sdk-3-0/) |
+| C08 | Elastic 구성 일치 | Elastic 구성과 Nori의 서버 버전 정합성 | [문서 1](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-kibana), [문서 2](https://www.elastic.co/docs/reference/elasticsearch/plugins/listing-removing-updating) |
+| C09 | Google Drive API v3 | REST API 규격 v3, 서비스 보안 patch 번호와 별도 | [문서 1](https://developers.google.com/workspace/drive/api/reference/rest/v3) |
+| C10 | Gmail API v1 | REST API 규격 v1, 서비스 보안 patch 번호와 별도 | [문서 1](https://developers.google.com/workspace/gmail/api/reference/rest) |
+| C11 | OAuth 2.0 | OAuth 2.0 기본 프로토콜 규격 | [문서 1](https://www.rfc-editor.org/info/rfc6749/) |
+| C12 | OpenID Connect 1.0 | OpenID Connect Core 1.0 규격 | [문서 1](https://openid.net/specs/openid-connect-core-1_0.html) |
+| C13 | Next 실행 위치·배포 | CSR 우선 구성의 Client Component와 선택적 Server Component, standalone 출력·자체 호스팅 | [문서 1](https://nextjs.org/docs/app/getting-started/server-and-client-components), [문서 2](https://nextjs.org/docs/app/api-reference/config/next-config-js/output), [문서 3](https://nextjs.org/docs/app/guides/self-hosting) |
+| C14 | 인증·브라우저 권한 | 인증 연동·세션 책임과 브라우저 폴더 접근 조건 | [문서 1](https://docs.authlib.org/en/stable/basic/install.html), [문서 2](https://nextjs.org/docs/app/guides/authentication), [문서 3](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker) |
+| C15 | 국립국어원 문장 부호 | 문장 종결, 열거, 쌍점, 빗금, 따옴표, 소괄호 및 날짜 표기의 기준 | [국립국어원 『문장 부호 해설』](https://www.korean.go.kr/front/etcData/etcDataView.do?etc_seq=431) |
+| C16 | Responses API·Structured Outputs | 보고서 구조화 생성·검수 및 모델별 추론 설정 | [Responses API](https://developers.openai.com/api/docs/guides/responses), [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [모델 설정](https://developers.openai.com/api/docs/models/gpt-6-luna) |

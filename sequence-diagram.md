@@ -1,0 +1,816 @@
+# 해줘 시퀀스 다이어그램
+
+## 문서 정보
+
+| 항목 | 내용 |
+|---|---|
+| 현재 버전 | 1.7 |
+| 갱신일 | 2026-11-30 |
+| 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
+| 상태 | 현행 설계 기준 |
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 1.7 | 2026-11-30 | 기존 업무 호출 순서 유지; SQ-14 운영 호출 변경 |
+| 1.6 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
+
+---
+
+기준: 기능 요구사항 v3.1 · 유스케이스 v2.4 · 시스템 구조도 v2.8 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
+
+**목차**
+
+- [1. 시퀀스 다이어그램 구성 요소](#1-시퀀스-다이어그램-구성-요소)
+- [2. SQ-01 로그인 및 통합 메인](#2-sq-01-로그인-및-통합-메인)
+- [3. SQ-02 예약 실행 및 활성 슬롯](#3-sq-02-예약-실행-및-활성-슬롯)
+- [4. SQ-03 Job 전달·실행·복구](#4-sq-03-job-전달실행복구)
+- [5. SQ-04 입력 자료와 PC 접근](#5-sq-04-입력-자료와-pc-접근)
+- [6. SQ-05 녹음 조각 및 자동 전사](#6-sq-05-녹음-조각-및-자동-전사)
+- [7. SQ-06 AI 초안과 최초 검수](#7-sq-06-ai-초안과-최초-검수)
+- [8. SQ-07 편집과 승인 경합](#8-sq-07-편집과-승인-경합)
+- [9. SQ-08 검토 요청·PDF 준비·승인 확정](#9-sq-08-검토-요청pdf-준비승인-확정)
+- [10. SQ-09 Gmail 접수·DB 기록 실패 및 외부 저장](#10-sq-09-gmail-접수db-기록-실패-및-외부-저장)
+- [11. SQ-10 증빙 제출·독립 판정·요청 종료](#11-sq-10-증빙-제출독립-판정요청-종료)
+- [12. SQ-11 SSE·웹 알림·외부 채널](#12-sq-11-sse웹-알림외부-채널)
+- [13. SQ-12 백업 확인·재등록·내부 복원](#13-sq-12-백업-확인재등록내부-복원)
+- [14. SQ-13 접근 차단·삭제·탈퇴](#14-sq-13-접근-차단삭제탈퇴)
+  - [SQ-14 서비스 관리자 조회 및 팀 권한 변경](#sq-14-서비스-관리자-조회-및-팀-권한-변경)
+- [15. 추적 관계와 확인 사항](#15-추적-관계와-확인-사항)
+
+## 1. 시퀀스 다이어그램 구성 요소
+
+| 표기 | 구성 요소 | 의미 |
+|---|---|---|
+| `actor` | 행위자(Actor) | 사용자 또는 사용자의 업무별 역할. 브라우저를 포함해 사용자 측 조작을 나타낼 수 있다. |
+| `participant` | 참여자(Participant) | 처리에 참여하는 프로그램·업무 모듈·저장소·외부 서비스의 논리적 역할. |
+| 세로 점선 | 생명선(Lifeline) | 참여자의 시간 흐름. 위에서 아래로 읽는다. |
+| 실선 화살표 `->>` | 호출·요청 | 다른 참여자에게 요청하거나 작업을 전달한다. |
+| 점선 화살표 `-->>` | 결과·응답 | 요청 처리 결과 또는 이벤트를 돌려준다. |
+| `alt` / `else` | 조건 분기 | 조건에 따라 다른 처리 경로를 실행한다. |
+| `opt` | 선택 처리 | 조건을 만족할 때만 내부 흐름을 수행한다. |
+| `loop` | 반복 처리 | 표시된 조건에 따라 내부 흐름을 반복한다. |
+| `Note over` | 설명 | 참여자나 처리 단계에 대한 보충 설명. |
+| `TX` | 트랜잭션 | 같은 DB 세션에서 필요한 변경을 하나의 단위로 확정한다. |
+
+`GET`, `POST` 등 HTTP 경로는 API 계약과 일치하며 기본 경로 `/api/v1`은 생략한다. HTTP 경로가 없는 호출은 내부 공개 기능 또는 UI 동작이다. Gateway는 동일 출처의 공통 통신 경로로 그림에서 생략할 수 있다. Next.js는 화면·정적 자산을 제공하고, 업무 API는 FastAPI가 처리한다. Worker는 Celery Worker, Beat는 단일 활성 Celery Beat다.
+
+FastAPI에 붙은 모듈 이름이나 Worker의 역할 구분은 별도 서비스를 뜻하지 않는다.
+
+상태: [상태 전이](state-machine.md) · 데이터: [ERD](erd.md) · 통신: [API](api.md)·[OpenAPI](openapi.yaml) · 코드 책임: [클래스](class-diagram.md). 그림에서 생략된 권한·유효 기한·멱등성 검사도 해당 계약을 따른다.
+
+## 2. SQ-01 로그인 및 통합 메인
+
+```mermaid
+sequenceDiagram
+    actor U as 사용자
+    participant B as 브라우저
+    participant A as FastAPI auth
+    participant G as Google OAuth
+    participant R as Redis
+    participant D as PostgreSQL
+    U->>B: Google 로그인 선택
+    B->>A: POST /auth/google/start
+    A->>R: state/nonce/PKCE + 브라우저 쿠키 해시 TTL 600초
+    A-->>B: 허용 동의 URL 및 결합 쿠키
+    B->>G: 로그인과 필요한 권한 동의
+    G-->>B: 인증 코드 및 state
+    B->>A: GET /auth/google/callback + 결합 쿠키
+    A->>R: state 조회·쿠키 해시 검사
+    alt 만료·불일치·이미 소비
+        A-->>B: 400 OAUTH_STATE_INVALID
+    else 유효한 최초 브라우저
+        A->>R: GETDEL로 일회 소비
+        A->>G: 코드 교환 및 ID 검증
+    G-->>A: 인증 결과 및 승인 범위
+    A->>D: TX 계정 및 암호화 연동과 세션 저장
+    A-->>B: 세션 쿠키와 리다이렉트
+    B->>A: GET /me 및 /dashboard
+    A->>D: 본인 업무와 배정 검토와 요청 조회
+    A-->>B: 통합 메인 네 영역
+    end
+```
+
+- 인증 성공 시 서버가 연동·세션을 저장하고 토큰 원문을 브라우저에 반환하지 않는다. `/privacy`는 공개 페이지다. 이후 조회·변경에도 해당 업무·자원에 대한 권한과 유효 기한을 검사한다(유스케이스 BR-01, API 공통 계약).
+- 통합 메인은 본인 업무와 배정 검토를 독립 조회한다. 로그아웃·탈퇴는 세션과 UI 상태 정리로 연결한다.
+- 권한·가입 시점: BR-01, UC-00-01/10, UC-01-05, UC-04-11, AT-11/35/36.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`startGoogleLogin`](api.md#op-startGoogleLogin) | `POST /auth/google/start` |
+| [`completeGoogleLogin`](api.md#op-completeGoogleLogin) | `GET /auth/google/callback` |
+| [`getMe`](api.md#op-getMe) | `GET /me` |
+| [`getDashboard`](api.md#op-getDashboard) | `GET /dashboard` |
+| [`logout`](api.md#op-logout) | `POST /auth/logout` |
+
+- 상세 실행: 세션 발급은 API 1절의 일회용 10분 인증 상태·OIDC 검사와 절대 24시간/유휴 2시간을 적용한다. 신규 세션을 발급하고 이전 세션을 회수한다. 수동 조작만 활동으로 갱신하며 토큰은 서버에서 암호화한다.
+
+### 공통 보호 변경 요청 흐름 (SQ-01 보완)
+
+```mermaid
+sequenceDiagram
+    participant B as 브라우저
+    participant A as FastAPI route_factory
+    participant D as DB/세션
+    participant U as dispatch/use case
+    B->>A: 변경 요청 헤더 및 본문 스트림
+    A->>A: 경로·쿼리 형식 검사
+    A->>D: 세션·선택 계정 사전 확인
+    A->>A: Origin·CSRF 확인
+    alt 사전 확인 실패
+        A-->>B: 401 또는 403
+    else 확인 성공
+        A->>A: 본문 크기·multipart 제한·schema 검사
+        alt 크기 초과
+            A-->>B: 413 FILE_SIZE_LIMIT
+        else 유효한 본문
+            A->>U: dispatch
+            U->>D: 외부 I/O 전 인가 및 최종 TX 재검증
+            U-->>B: 업무 결과 또는 계약 오류
+        end
+    end
+```
+
+공개 로그인 시작도 JSON 크기 제한을 적용한다. GET 및 OAuth callback은 별도 계약을 따른다. multipart 파일/필드 개수·구문 오류는 400, 필드 스키마 오류는 422. 자세한 수치와 예외는 API v1.8 참조.
+
+## 3. SQ-02 예약 실행 및 활성 슬롯
+
+```mermaid
+sequenceDiagram
+    participant B as 브라우저
+    participant A as FastAPI
+    participant T as Beat
+    participant Q as Redis
+    participant W as Worker
+    participant D as PostgreSQL workflow
+    B->>A: POST /schedules 또는 /workflows
+    A->>D: TX 설정 또는 즉시 업무 순서와 슬롯 검사
+    A-->>B: 일정 또는 업무 상태
+    T->>Q: 예정 회차 검사 요청
+    Q->>W: schedule_tick
+    W->>D: TX DST 해석 및 회차 중복 검사와 공통 대기 등록
+    alt 슬롯 사용 중
+        D-->>W: 대기 유지
+    else 공통 대기 순서 첫 업무 및 슬롯 비어 있음
+        W->>D: TX 슬롯 확보와 설정 고정과 Job 등록
+    end
+```
+
+- 설정 스냅샷은 실행 시작 트랜잭션에서 고정한다. 예약 회차 해석과 중복 방지는 `ScheduleService`가 맡는다.
+- 공통 대기 순서의 첫 실행만 슬롯을 확보한다. 즉시 요청이 추월하거나 실행할 수 없으면 409를 반환하고 자동 대기 등록하지 않는다.
+- 순서·DST·보고 기간 조건: 상태 전이 2~3절, BR-02/03, UC-01-01~07, AT-05/30.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`startWorkflow`](api.md#op-startWorkflow) | `POST /workflows` |
+| [`createSchedule`](api.md#op-createSchedule) | `POST /schedules` |
+| [`updateSchedule`](api.md#op-updateSchedule) | `PATCH /schedules/{schedule_id}` |
+| [`listOccurrences`](api.md#op-listOccurrences) | `GET /schedules/{schedule_id}/occurrences` |
+| [`cancelOccurrence`](api.md#op-cancelOccurrence) | `POST /occurrences/{occurrence_id}/cancel` |
+| [`endRun`](api.md#op-endRun) | `POST /runs/{run_id}/end` |
+| [`getRun`](api.md#op-getRun) | `GET /runs/{run_id}` |
+
+## 4. SQ-03 Job 전달·실행·복구
+
+```mermaid
+sequenceDiagram
+    participant A as FastAPI 또는 업무 Worker
+    participant D as PostgreSQL
+    participant T as Beat
+    participant W as Worker 전달 역할
+    participant Q as Redis
+    participant X as Worker 실행 역할
+    A->>D: TX 업무 변경과 Job 등록
+    T->>Q: 전달 및 복구 검사 요청
+    Q->>W: 검사 실행
+    W->>D: 전달 가능한 Job 조회 및 예약
+    W->>Q: Job ID 발행
+    W->>D: 발행 기록
+    Q->>X: Job ID 전달
+    X->>D: TX 실행권 획득과 시도 기록
+    alt 실행권 획득 성공
+        X->>X: 공개 업무 기능 실행 및 실행권 갱신
+        X->>D: TX 실행권과 권한/만료 검사 및 결과·공통 오류·후속 Job 저장
+    else 중복 또는 만료 및 실행 금지
+        X->>D: 기존 상태 확인 및 안전 종료
+    end
+    X-->>Q: ACK
+```
+
+- 전달 역할과 실행 역할은 동일 Worker 실행 프로그램의 논리 구분이다. 발행 기록 실패는 DB 재검사와 중복 전달로 복구하고, 실행권으로 중복 반영을 막는다. 외부 API·파일 처리는 DB 잠금 밖에서 실행하며 결과 저장 시 권한·기한·멱등성·실행권을 확인한다(상태 전이 6절, ERD 9절).
+- 결과 확정 전 성공 ACK를 보내지 않는다. API 202나 Celery ACK 자체는 업무 성공이 아니다. Job ID 전달, 실행권 검사·결과·후속 Job 등록의 기준은 PostgreSQL이다. 실행권 만료 후 내부 안전 작업만 새 epoch로 재개한다. 외부 효과 시작 기록이 있으면 SQ-09의 확인 절차를 사용한다.
+- Redis 복구 후 DB 미완료 Job을 재검사한다. 상태 전이 6절, ARCH-03, ADR-005, BR-18, AT-06/13/22.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`getJob`](api.md#op-getJob) | `GET /jobs/{job_id}` |
+| [`listRunJobs`](api.md#op-listRunJobs) | `GET /runs/{run_id}/jobs` |
+| [`retryJob`](api.md#op-retryJob) | `POST /jobs/{job_id}/retry` |
+| [`reconcileUnknown`](api.md#op-reconcileUnknown) | `POST /jobs/{job_id}/reconcile` |
+
+- 상세 실행: 작업별 시간·실행권·갱신 주기와 DB 검사 5초, 전달 예약 15초, 미실행 재전달 30초는 상태 전이 6절을 따른다. 실행 중 취소·만료·권한 회수는 epoch를 무효화한다. 이미 시작된 외부 효과는 취소 성공을 가정하지 않고 결과 대조로 처리한다.
+
+## 5. SQ-04 입력 자료와 PC 접근
+
+```mermaid
+sequenceDiagram
+    actor U as 작성자
+    participant B as 브라우저
+    participant A as FastAPI
+    participant D as PostgreSQL
+    participant W as Worker
+    participant S as S3
+    participant G as Drive
+    U->>B: 입력 방식과 실제 자료 선택
+    B->>A: POST /runs/{run_id}/inputs
+    A->>D: TX 선택 자료의 출처/외부 ID/파일명/녹음 ID 및 확보 Job 등록
+    alt 직접 입력
+        B->>A: POST /uploads 대상 run/input 및 신고 크기
+        A->>D: TX 논리 용량 예약
+        B->>A: PUT /uploads/{upload_id}/content
+        A->>S: 검증된 임시 바이트 저장
+        B->>A: POST /inputs/{input_id}/upload
+        A->>D: TX 해시와 실제 크기 검증 및 참조·계량 확정/예약 해제와 추출 Job 등록
+    else Drive 자동 수집
+        W->>G: 허용 원문 요청
+        W->>S: 허용 바이트 저장
+        W->>D: TX 원본 참조 및 수집 결과
+    else PC 자동 수집
+        W->>D: TX pc_command 등록
+        B->>A: 기기 명령 조회 및 실행권 확보
+        B->>B: 핸들 및 실제 권한 확인 후 읽기
+        B->>A: 업로드 및 POST /pc-commands/{command_id}/result
+        A->>D: TX 명령 결과와 자료 참조
+    end
+    W->>S: 원본 읽기 및 문서 추출
+    W->>D: TX 유효 입력 또는 실제 실패와 해결 담당 기록
+```
+
+- 직접 입력은 용량 예약 → 임시 업로드 → 논리 참조·사용량 확정 → 추출 Job 등록으로 연결한다. 실패 시 예약을 해제한다.
+- PC 명령 조회·확보: `GET /devices/{device_id}/commands`, `POST /pc-commands/{command_id}/claim`. 해당 계정·기기의 활성 브라우저가 실제 권한을 검사한다.
+- 실제 실패는 대상·원인·해결 담당을 DB에 저장한다. 전체 입력 준비 판단은 SQ-06, 자료·용량 조건은 BR-04/05 및 상태 전이 4절을 따른다. UC-01-07~12, UC-00-04/07, AT-01~04/06.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`selectInput`](api.md#op-selectInput) | `POST /runs/{run_id}/inputs` |
+| [`reserveUpload`](api.md#op-reserveUpload) | `POST /uploads` |
+| [`uploadContent`](api.md#op-uploadContent) | `PUT /uploads/{upload_id}/content` |
+| [`releaseUpload`](api.md#op-releaseUpload) | `DELETE /uploads/{upload_id}` |
+| [`attachInputUpload`](api.md#op-attachInputUpload) | `POST /inputs/{input_id}/upload` |
+| [`listPcCommands`](api.md#op-listPcCommands) | `GET /devices/{device_id}/commands` |
+| [`claimPcCommand`](api.md#op-claimPcCommand) | `POST /pc-commands/{command_id}/claim` |
+| [`submitPcResult`](api.md#op-submitPcResult) | `POST /pc-commands/{command_id}/result` |
+| [`heartbeatDevice`](api.md#op-heartbeatDevice) | `POST /devices/heartbeat` |
+| [`reportInputFailure`](api.md#op-reportInputFailure) | `POST /inputs/{input_id}/failure` |
+| [`resolveInput`](api.md#op-resolveInput) | `POST /inputs/{input_id}/actions` |
+| [`listInputs`](api.md#op-listInputs) | `GET /runs/{run_id}/inputs` |
+
+- 상세 실행: 브라우저 미지원·PC 오프라인·실제 권한 회수와 업로드 실패를 구분한다. API 5.2절의 기능별 지원 기준으로 직접 입력/재승인을 안내한다. PC 사용자 대기는 Worker 실행 슬롯을 점유하지 않는다.
+
+## 6. SQ-05 녹음 조각 및 자동 전사
+
+```mermaid
+sequenceDiagram
+    actor U as 작성자
+    participant B as 브라우저
+    participant A as FastAPI
+    participant D as PostgreSQL
+    participant S as S3
+    participant W as Worker STT
+    U->>B: 마이크 승인 후 녹음 시작
+    B->>A: POST /runs/{run_id}/recordings
+    loop 5초 단위 저장 및 전송
+        B->>B: IndexedDB 조각 보관
+        B->>A: PUT /recordings/{recording_id}/chunks/{seq}
+        A->>S: 조각 저장
+        A->>D: TX 순서와 해시 및 참조 확정
+        A-->>B: 서버 수신 순서
+        B->>B: 확인된 조각만 정리
+    end
+    U->>B: 종료 또는 복구
+    B->>A: GET /recordings/{recording_id} 및 미전송 조각 재전송
+    B->>A: POST /recordings/{recording_id}/finish
+    A->>D: TX 저장 구간 확정 및 전사 Job 등록
+    W->>S: 저장 조각과 코덱 정보 읽기
+    W->>W: 저장 구간 재구성 및 STT
+    W->>D: TX 원문/자동 보정/발화 구간 저장 및 해당 녹음 입력 valid
+```
+
+- 서버는 조각 순서·코덱·컨테이너·해시를 검증한 뒤 수신 확인한다. 브라우저는 확인된 조각만 정리한다.
+- Worker는 저장 구간과 고정 단어집 버전으로 전사하고 읽기 전용 결과와 해당 입력의 유효 상태를 함께 확정한다. 저장하지 않은 구간의 복구는 보장하지 않는다.
+- 압축·녹음 한도: BR-06/20, 상태 전이 4절. UC-02-01~05, UC-05-13, AT-07/34.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`startRecording`](api.md#op-startRecording) | `POST /runs/{run_id}/recordings` |
+| [`putAudioChunk`](api.md#op-putAudioChunk) | `PUT /recordings/{recording_id}/chunks/{seq}` |
+| [`getRecording`](api.md#op-getRecording) | `GET /recordings/{recording_id}` |
+| [`finishRecording`](api.md#op-finishRecording) | `POST /recordings/{recording_id}/finish` |
+| [`interruptRecording`](api.md#op-interruptRecording) | `POST /recordings/{recording_id}/interrupt` |
+| [`getTranscript`](api.md#op-getTranscript) | `GET /transcripts/{transcript_id}` |
+
+- 상세 실행: 녹음 전에 MediaRecorder와 권한·저장 가능량을 검사한다. WebM/Opus 우선, 실제 지원 형식만 사용하며 80% 경고 후 기존 상한에서 안전하게 중단한다.
+
+## 7. SQ-06 AI 초안과 최초 검수
+
+```mermaid
+sequenceDiagram
+    participant B as 브라우저
+    participant A as FastAPI
+    participant W as Worker
+    participant D as PostgreSQL
+    participant L as OpenAI
+    B->>A: POST /runs/{run_id}/input-selection/complete
+    A->>D: TX 선택 종료 및 탐색/전체 입력/전사 상태 검사
+    alt 준비 중
+        A->>D: 전체 완료 대기
+    else 실제 실패 또는 선택 방식 0건
+        A-->>B: 실패 원인 및 범위 변경 안내
+        B->>A: POST /inputs/{input_id}/actions 및 필요 시 선택 종료
+        A->>D: TX 변경 범위 재검사
+    else 전체 준비 및 유효 입력 1개 이상
+        A->>D: TX 입력 버전 고정 및 생성 Job 한 번 등록
+        W->>D: 실행권 획득 및 허용 근거 조회
+        W->>W: 입력 복귀 및 실제 토큰과 비용 검사
+        alt 처리 한도 충족
+            W->>D: TX 비용 예약 및 호출 시작 기록
+            W->>L: 구조화 초안 생성 요청
+            L-->>W: 초안 JSON 및 확인된 사용량
+            W->>D: TX 결과·비용 및 최초 검수 Job 등록
+            W->>D: 검수 실행권 획득 및 별도 한도 검사·비용 예약
+            opt 검수 호출 가능
+                W->>L: 별도 최초 검수 요청
+                L-->>W: 수정 후보와 근거 및 사용량
+                W->>D: TX 최초 검수 결과·비용 저장
+            end
+        else 한도 초과 또는 설정 없음
+            W->>D: TX 해결 대기 및 원인 기록
+        end
+    end
+    B->>A: 실행·보고서·검수 결과 조회(각 GET 계약)
+    A-->>B: 진행 상태 및 허용 근거
+```
+
+- 예약 실행에서도 Worker가 탐색·선정 종료를 기록하고 같은 준비 검사 기능을 호출한다. 선택 종료·목록 확정·전체 비제외 입력·전사 유효성·유효 입력 1개 이상을 같은 실행 잠금에서 검사한다.
+- 실패·검색 0건은 구분한다. 범위 변경·재확보·명시 제외 이후 재검사하고, 조건 충족 때만 입력 버전을 고정해 생성 Job을 한 번 등록한다(BR-04).
+- 고정 정보: 대상 목록, 원본·전사·추출 버전, 양식·모델·프롬프트·단어집 버전. 중요한 근거 누락 시 ADR-004 입력 복귀 기준을 적용한다.
+- 생성 결과 저장과 최초 검수 Job 등록은 같은 TX다. 검수 실패는 검수만 복구하며 성공한 초안을 다시 생성하지 않는다. 미확정 후보와 승인 필수값 검증은 BR-08과 API의 ReportBody/ConfirmedReportBody를 따른다.
+- UC-03-01~03, UC-04-01/02, BR-04/07/18, AT-06/08.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`completeInputSelection`](api.md#op-completeInputSelection) | `POST /runs/{run_id}/input-selection/complete` |
+| [`resolveInput`](api.md#op-resolveInput) | `POST /inputs/{input_id}/actions` |
+| [`getRun`](api.md#op-getRun) | `GET /runs/{run_id}` |
+| [`getJob`](api.md#op-getJob) | `GET /jobs/{job_id}` |
+| [`getReport`](api.md#op-getReport) | `GET /reports/{report_id}` |
+| [`listChecks`](api.md#op-listChecks) | `GET /report-revisions/{revision_id}/checks` |
+| [`requestRecheck`](api.md#op-requestRecheck) | `POST /reports/{report_id}/rechecks` |
+
+- 상세 실행: 각 OpenAI 호출 직전에 Worker가 기존 BM25 복귀와 실제 모델 컨텍스트·입출력·USD 0.30 비용 상한을 검사한다. DB에서 동일 Job 비용을 원자적으로 예약하고 외부 효과 시작을 확정한 뒤 호출한다. 한도 초과면 해결 대기, 사용량 미확인 시 최대 예약 금액 유지, 검수 실패는 검수만 복구한다(상태 전이 4절).
+
+## 8. SQ-07 편집과 승인 경합
+
+```mermaid
+sequenceDiagram
+    actor E as 작성자 브라우저
+    actor R as 검토자 브라우저
+    participant A as FastAPI 공개 기능
+    participant D as PostgreSQL
+    E->>A: POST /reports/{report_id}/edits
+    A->>D: TX 예상 Revision 및 관찰한 검토 상태 검사
+    A-->>E: 편집 상태
+    E->>A: 임시 저장 및 편집 신호 갱신
+    A->>D: TX draft_version과 dirty 및 신호 갱신
+    R->>A: POST /review-requests/{review_id}/approve 예상 버전·구성 해시
+    A->>D: TX 독립 권한 및 최신 Revision과 dirty 확인
+    alt 서버 미확정 변경 선행
+        A-->>R: 409 UNCOMMITTED_CHANGES
+    else 승인 조건 충족
+        A->>D: 같은 TX 승인과 후속 Job 등록 및 슬롯 해제
+        A-->>R: 승인 확정
+    end
+```
+
+승인 선행의 별도 경로는 아래 그림처럼 처리한다.
+
+```mermaid
+sequenceDiagram
+    actor E as 작성자 브라우저
+    actor R as 검토자 브라우저
+    participant A as FastAPI
+    participant D as PostgreSQL
+    R->>A: 승인 요청
+    A->>D: TX 최신 버전과 조건 확인 후 승인 확정
+    E->>A: 지연된 수정 시작 또는 저장 요청
+    A->>D: TX 선행 승인 확인 및 awaiting_choice
+    A-->>E: 승인 사실과 선택 안내
+    E->>A: POST /edits/{edit_id}/choice
+    alt 계속 작성
+        A->>D: TX 새 run과 공통 순서의 슬롯 확보 또는 대기
+        A-->>E: editing 또는 waiting_slot
+    else 작성 중단
+        A->>D: TX 해당 편집과 관련 Job 종료
+        A-->>E: cancelled
+    end
+    Note over D: 기존 승인과 발송 Job은 유지
+```
+
+- 임시 저장: `PUT /edits/{edit_id}/draft`(5초). 편집 신호: `POST /edits/{edit_id}/heartbeat`(10초 갱신·30초 만료). 신호 만료 후에도 미확정 변경은 승인 차단 조건이다.
+- 승인 선행이면 관련 AI 결과 반영을 중단하고 지원되는 경우 외부 호출 취소를 시도한다. 작성자 선택 및 슬롯 확보 후 재개한다. 서버 도달 전 변경까지 감지할 수는 없다.
+- 버전 변경 조건: BR-07/08, 상태 전이 5절. UC-04-04/11/13, UC-01-05/06, AT-09/10/30.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`startEdit`](api.md#op-startEdit) | `POST /reports/{report_id}/edits` |
+| [`getEdit`](api.md#op-getEdit) | `GET /edits/{edit_id}` |
+| [`saveDraft`](api.md#op-saveDraft) | `PUT /edits/{edit_id}/draft` |
+| [`heartbeatEdit`](api.md#op-heartbeatEdit) | `POST /edits/{edit_id}/heartbeat` |
+| [`commitEdit`](api.md#op-commitEdit) | `POST /edits/{edit_id}/commit` |
+| [`chooseAfterApproval`](api.md#op-chooseAfterApproval) | `POST /edits/{edit_id}/choice` |
+| [`cancelEdit`](api.md#op-cancelEdit) | `POST /edits/{edit_id}/cancel` |
+| [`approveReport`](api.md#op-approveReport) | `POST /review-requests/{review_id}/approve` |
+
+## 9. SQ-08 검토 요청·PDF 준비·승인 확정
+
+```mermaid
+sequenceDiagram
+    actor E as 작성자
+    actor R as 독립 검토자
+    participant A as FastAPI
+    participant W as Worker
+    participant S as S3
+    participant D as PostgreSQL
+    E->>A: 정식 저장 및 PDF 준비 요청
+    A->>D: TX 최신 Revision 및 준비 Job 등록
+    W->>S: 허용 원본과 첨부 확보 후 대상별 PDF 저장
+    W->>D: TX 구성과 출력 참조 및 해시 기록
+    E->>A: POST /reports/{report_id}/review-requests (output_ids)
+    A->>D: TX 배정과 출력 ID/구성 해시 고정 및 검토 요청 등록
+    R->>A: GET /review-requests/{review_id}
+    A-->>R: 허용 근거와 대상별 미리보기
+    alt 반려
+        R->>A: POST /review-requests/{review_id}/reject 예상 버전·사유·항목 ID
+        A->>D: TX 해당 버전 실제 항목 확인 및 반려 이력과 수정 요청
+    else 승인
+        R->>A: POST /review-requests/{review_id}/approve 예상 버전·고정 구성 해시
+        A->>D: TX 권한과 최신 버전과 필수 확정값 및 같은 고정 PDF 검사
+        A->>D: 같은 TX 승인 및 전달/저장 Job과 슬롯 해제
+    end
+    A-->>R: 결정 결과
+```
+
+- 검토 요청 전에 실제 출력·첨부를 준비한다. `output_ids` 및 서버 계산 구성 해시를 검토 요청에 고정하고, 승인 시 동일 바이트·해시를 재검증한다. 검토 중 임의 교체 금지.
+- 공개 범위는 작성자가 선택하고 서버가 API·PDF·첨부·근거·검색·캐시에서 숨김 정보를 제거한다. 그룹 조건과 역할별 조회 범위는 BR-09에 따른다.
+- 반려는 대상 버전의 실제 항목·사유를 기록한다. 승인은 새 Revision 없이 승인·Job·슬롯 해제를 함께 확정한다.
+- UC-04-07~15, BR-02/08/09, AT-10~12/23/24/30.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`commitEdit`](api.md#op-commitEdit) | `POST /edits/{edit_id}/commit` |
+| [`prepareOutputs`](api.md#op-prepareOutputs) | `POST /report-revisions/{revision_id}/outputs` |
+| [`listOutputs`](api.md#op-listOutputs) | `GET /report-revisions/{revision_id}/outputs` |
+| [`setReviewer`](api.md#op-setReviewer) | `PUT /reports/{report_id}/reviewer` |
+| [`requestReview`](api.md#op-requestReview) | `POST /reports/{report_id}/review-requests` |
+| [`getReview`](api.md#op-getReview) | `GET /review-requests/{review_id}` |
+| [`approveReport`](api.md#op-approveReport) | `POST /review-requests/{review_id}/approve` |
+| [`rejectReport`](api.md#op-rejectReport) | `POST /review-requests/{review_id}/reject` |
+
+- 상세 실행: PDF 출력 준비는 클래스 5절의 A4·한글 글꼴·페이지 분할·작성자 표시 계약을 따른다. 렌더링/검증 실패는 준비 Job 오류로 남기고 검토 요청을 차단한다. 검토한 바이트·승인·발송 바이트가 동일해야 한다.
+
+## 10. SQ-09 Gmail 접수·DB 기록 실패 및 외부 저장
+
+```mermaid
+sequenceDiagram
+    participant W as Worker delivery
+    participant D as PostgreSQL
+    participant G as Gmail
+    W->>D: TX 실행권 및 해당 승인 ID와 발송 조건 검사
+    W->>D: TX 외부 효과 시작 가능 시도 및 가입 자격 기록
+    W->>G: 고정 MIME 발송
+    alt 접수 응답 및 DB 기록 성공
+        G-->>W: 제공자 메시지 ID
+        W->>D: TX accepted 및 가입 수신 확인 요청과 증빙 활성화 검사 Job 등록
+    else 확정된 일시 실패
+        G-->>W: 안전한 실패 결과
+        W->>D: TX retry_wait 또는 failed
+    else 응답 유실 또는 DB 기록 실패
+        W->>D: 가능하면 unknown 기록
+        Note over D: 복구 검사도 외부 시작 기록으로 unknown 판정
+    end
+```
+
+- 발송 전에 해당 승인 ID·실행권·권한·기한·첨부를 확인한다. 새 Revision이 존재해도 유효한 기존 승인본을 취소하지 않는다.
+- 외부 효과 시작 기록을 먼저 확정한다. 응답 유실 또는 DB 기록 실패 시 불명확 상태로 두고 제공자 근거를 대조한다. 자동 재발송하지 않는다.
+- 실제 접수 시도 직전의 가입 자격을 고정한다. 확정 실패 후 재시도는 재검사한다. 접수 성공 트랜잭션에서 당시 가입자의 수신 확인 요청과 증빙 활성화 검사 Job을 등록한다.
+- 증빙 활성화는 승인 시 고정한 핵심 역할의 접수(또는 지정 필수 수신 대상 예외)를 기준으로 한다. 참조 실패와 독립이며, 접수·실제 도착·열람·확인은 각각 관리한다(BR-10/11, 상태 전이 7~8절).
+
+```mermaid
+sequenceDiagram
+    participant W as Worker delivery
+    participant D as PostgreSQL
+    participant G as Drive
+    participant B as 활성 PC 브라우저
+    participant A as FastAPI
+    W->>D: 목적지별 storage_task 및 권한 확인
+    alt Drive 저장
+        W->>G: 대상 구성별 파일 ID 요청
+        W->>D: TX 제공받은 Drive 파일 ID 기록
+        W->>G: 확보한 ID로 승인 PDF와 JSON과 manifest 쓰기
+        G-->>W: 개별 파일 결과
+    else PC 저장
+        W->>D: TX 기기별 write 명령 등록
+        B->>A: 명령 claim
+        A->>D: TX 기기 명령 실행권 확인
+        B->>B: 실제 쓰기 권한 확인 및 파일 저장
+        B->>A: 파일별 결과 제출
+        A->>D: TX 명령 결과 확정
+    end
+    W->>D: TX 목적지 및 구성 파일별 결과
+```
+
+- PC 브라우저는 `GET /devices/{device_id}/commands`, `POST /pc-commands/{command_id}/claim`, `POST /pc-commands/{command_id}/result`로 처리한다. DB 직접 접근은 없다.
+- 저장과 Gmail 발송은 독립적이며 PDF·JSON·manifest 각각의 결과를 확정한다. 이미 성공한 파일의 재저장은 방지한다. 실제 복원 가능 여부는 SQ-12에서 검사한다.
+- UC-04-16~21, BR-08~10/18, AT-13/14/36.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`getDelivery`](api.md#op-getDelivery) | `GET /approvals/{approval_id}/delivery` |
+| [`reconcileUnknown`](api.md#op-reconcileUnknown) | `POST /jobs/{job_id}/reconcile` |
+| [`retryJob`](api.md#op-retryJob) | `POST /jobs/{job_id}/retry` |
+| [`listPcCommands`](api.md#op-listPcCommands) | `GET /devices/{device_id}/commands` |
+| [`claimPcCommand`](api.md#op-claimPcCommand) | `POST /pc-commands/{command_id}/claim` |
+| [`submitPcResult`](api.md#op-submitPcResult) | `POST /pc-commands/{command_id}/result` |
+
+- 상세 실행: 불명확 상태 이후 30초·2분·10분에 가능한 조회만 실시한다. Gmail 발송 전용 권한으로 메일함을 조회하지 않는다. Drive 바이너리 저장 전에 확보한 파일 ID를 기록하고 해당 파일의 실제 크기·해시를 대조한다. PC는 활성 기기의 파일 확인이 필요하다. 접수/미접수 근거 없이 상태를 확정하거나 자동 재발송하지 않는다(상태 전이 7절).
+
+### 외부 저장·복구 및 staged 정리
+
+1. Worker: Drive ID 예약 → storage item의 `external_ref` DB 확정 → 같은 ID로 부모/이름/바이트 지정해 생성 → 정상 응답 해시 검증 → 저장 결과 확정.
+2. 응답 유실: unknown 유지 → 지정된 대조 시각에 해당 ID 읽기 → 동일 대상/실제 바이트 일치 시 성공. PC는 활성 기기에 읽기 전용 check를 요청해 실제 파일을 대조한다. 확인 불가 상태에서 자동 쓰기 금지.
+3. 자료/예약 만료: 논리 참조·물리 삭제 예약 커밋 → 삭제 Worker가 저장소 삭제 → 성공한 예약 제거. 실패 시 예약 보존.
+
+위 시퀀스는 적용 범위의 구현 보완이다. 모든 외부 제공자의 응답 유실과 운영 저장소 삭제까지 완성했다는 선언이 아니다.
+
+## 11. SQ-10 증빙 제출·독립 판정·요청 종료
+
+```mermaid
+sequenceDiagram
+    actor E as 후속 담당자
+    actor J as 독립 증빙 검토자
+    participant A as FastAPI evidence
+    participant W as Worker
+    participant D as PostgreSQL
+    W->>D: 핵심 대상 접수 확인 및 중복 없는 증빙 활성화
+    alt 규칙 A 명시 제출
+        E->>A: POST /evidence-tasks/{task_id}/submissions (링크·설명·값)
+        A->>D: TX 실제 제출과 검증 Job 등록
+    else 규칙 B 또는 C 시스템 기록
+        W->>D: 기존/신규 유효 Gmail 접수 또는 명시 수신 확인 조회
+        Note over D: 가짜 제출 행 없음
+    end
+    W->>D: 승인 조건 및 실제 제출 또는 시스템 이벤트 대조
+    W->>W: 정해진 규칙 A/B/C 검사
+    alt 객관적 충족
+        W->>D: TX 근거 키 중복 검사 및 충족 판정과 요청 완료 연결
+    else 독립 판정 필요
+        W->>D: TX in_review 및 판정 요청
+        J->>A: POST /evidence-tasks/{task_id}/decisions
+        A->>D: TX 독립 권한과 판정 근거 기록
+    else 불충족 또는 확인 불가
+        W->>D: TX unsatisfied 또는 unverified
+    end
+    W->>D: 완료 조건 확인 후 미실행 알림 예약 종료
+```
+
+- 자동 판정은 승인 조건과 실제 제출 또는 유효 시스템 이벤트를 대조한다. 규칙 A/B/C의 세부 조건은 BR-11, API EvidenceCondition을 따른다. 파일 업로드·AI·사용자 스크립트는 없다.
+- 활성화 전 발생한 유효 이벤트도 검사하며, 가짜 제출을 만들지 않는다. 동일 이벤트·근거 키는 중복 요청·판정을 생성하지 않는다.
+- 독립 검토자는 자기 증빙을 판정할 수 없다. 충족 판정 및 도메인 요청 완료 후 미실행 알림을 종료한다. 일반 확인은 SQ-11로 구분한다.
+- UC-05-01~08, BR-11/12, AT-18/19/25.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`getEvidence`](api.md#op-getEvidence) | `GET /evidence-tasks/{task_id}` |
+| [`submitEvidence`](api.md#op-submitEvidence) | `POST /evidence-tasks/{task_id}/submissions` |
+| [`judgeEvidence`](api.md#op-judgeEvidence) | `POST /evidence-tasks/{task_id}/decisions` |
+| [`listEvidenceSubmissions`](api.md#op-listEvidenceSubmissions) | `GET /evidence-tasks/{task_id}/submissions` |
+| [`confirmReceipt`](api.md#op-confirmReceipt) | `POST /received-reports/{recipient_id}/confirm` |
+| [`getRequest`](api.md#op-getRequest) | `GET /requests/{request_id}` |
+
+## 12. SQ-11 SSE·웹 알림·외부 채널
+
+```mermaid
+sequenceDiagram
+    participant B as 브라우저 EventSource
+    participant A as FastAPI
+    participant D as PostgreSQL
+    participant W as Worker reminder
+    participant M as Slack 또는 Discord
+    B->>A: GET /sync 및 /events
+    A->>D: 사용자 기준 상태 번호 조회
+    A-->>B: 최신 상태 및 갱신 이벤트
+    W->>D: 발행 직전 미완료/수신자 간격/임박/부재/제외 검사
+    alt 미완료 및 발행 허용
+        W->>M: 승인 목적지에 최소 정보와 인증 링크 및 마스코트 이미지 전송
+        W->>D: TX 전송 결과 및 상태 번호 갱신
+    else 완료 또는 제외
+        W->>D: TX 미실행 예약 취소 또는 발행 제외
+    end
+    A->>D: 확정된 상태 번호 확인
+    A-->>B: SSE state_changed
+    B->>A: REST 최신 요청 조회
+    B->>B: 활성 탭 마스코트 경고 표시 및 대표 탭 소리 제어
+    B->>A: POST /requests/{request_id}/acknowledge
+    A->>D: TX 본인 명시 확인 기록만 저장
+    A-->>B: 확인 결과 및 미완료 요청 유지
+```
+
+- SSE는 DB에서 확정된 상태의 변경 신호다. 화면의 진행 상태는 DB 기준이며 재연결·복귀 때 REST로 최신 상태·서버 시각을 조회하고 대표 탭에서 알림음을 관리한다(클래스 9절).
+- 발행 직전에 제외·부재·임박·수신자 간격·완료 조건을 검사한다. 자세한 정책은 BR-12~14 및 상태 전이 8절을 따른다. 이미지 실패 시에도 본문과 인증 링크는 유지한다.
+- 일반 명시 확인은 확인 기록만 저장하고 완료 전 알림을 유지한다. 이메일 수신 확인은 해당 전달 건의 별도 API다. Slack·Discord에서는 인증 링크로 서비스에 진입한다.
+- 요청·사용자당 한 건으로 집계하고 전송 성공과 확인 기회를 구분한다. UC-05-05~12, BR-12~14, AT-19/25/26/28/29/32.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`getSync`](api.md#op-getSync) | `GET /sync` |
+| [`streamEvents`](api.md#op-streamEvents) | `GET /events` |
+| [`listRequests`](api.md#op-listRequests) | `GET /requests` |
+| [`getRequest`](api.md#op-getRequest) | `GET /requests/{request_id}` |
+| [`acknowledgeRequest`](api.md#op-acknowledgeRequest) | `POST /requests/{request_id}/acknowledge` |
+| [`getWorkflowNotificationPreference`](api.md#op-getWorkflowNotificationPreference) | `GET /workflows/{workflow_id}/notification-preferences` |
+| [`updateWorkflowNotificationPreference`](api.md#op-updateWorkflowNotificationPreference) | `PATCH /workflows/{workflow_id}/notification-preferences` |
+| [`confirmReceipt`](api.md#op-confirmReceipt) | `POST /received-reports/{recipient_id}/confirm` |
+
+- 상세 실행: FastAPI는 DB 상태 번호 2초 확인·15초 heartbeat, 유효 세션 검사 후 전송한다. 브라우저는 IndexedDB 대표권 6초/갱신 2초/획득 검사 1초를 적용한다. 탭 숨김·종료·로그아웃·대표권 상실 시 즉시 소리를 정지하고 활성 탭의 재획득을 허용한다. Slack·Discord 결과 대조는 상태 전이 7절을 따른다.
+
+## 13. SQ-12 백업 확인·재등록·내부 복원
+
+```mermaid
+sequenceDiagram
+    actor U as 작성자
+    participant A as FastAPI lifecycle
+    participant W as Worker
+    participant D as PostgreSQL
+    participant S as S3 및 허용 외부 저장소
+    U->>A: 백업 확인 또는 다운로드 요청
+    A->>D: TX 권한 확인 및 작업 등록
+    W->>S: PDF와 JSON과 manifest 존재 및 해시 확인
+    W->>D: TX PDF 보존 및 복구 가능 결과 분리
+    opt PDF만 보존 선택
+        U->>A: POST /report-revisions/{revision_id}/backup-preservation
+        A->>D: TX 검증 PDF 확인 및 해당 버전 선택/복구 경고 종료
+        A-->>U: 예정 삭제 및 복원 제한 안내
+    end
+    U->>A: 외부 백업 재등록 요청
+    A->>S: 허용 업로드 구성 읽기
+    A->>A: 서명과 해시 및 권한 검증
+    alt 번호 충돌
+        A-->>U: 충돌 및 명시 선택 안내
+    else 검증 완료
+        A->>D: TX 버전 UUID 및 관계 재등록
+    end
+    U->>A: 명시 내부 복원 요청
+    A->>D: TX 슬롯 및 권한 확인 후 새 정식 버전 생성
+    A-->>U: 새 버전 별도 검토와 승인
+```
+
+- 백업 확인에서 PDF 보존과 복구 가능 결과를 별도로 저장한다. PDF 단독 선택은 해당 버전의 복구 경고만 종료하고 예정 삭제·복원 제한을 안내한다.
+- 재등록은 서명·해시·권한 및 번호 충돌을 검증한다. 기존 승인·권한을 승계하지 않는다. 내부 복원은 슬롯·권한 확인 후 새 정식 Revision으로 저장한다.
+- 보존 기한·경고·복원 정책: BR-15/17, 상태 전이 9절. UC-04-05/06, UC-06-01~04/09, AT-09/15/16/33.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`checkBackup`](api.md#op-checkBackup) | `POST /backup-checks` |
+| [`prepareBackup`](api.md#op-prepareBackup) | `POST /report-revisions/{revision_id}/backups` |
+| [`listBackups`](api.md#op-listBackups) | `GET /report-revisions/{revision_id}/backups` |
+| [`getBackup`](api.md#op-getBackup) | `GET /backups/{backup_id}` |
+| [`downloadFile`](api.md#op-downloadFile) | `GET /files/{file_ref_id}` |
+| [`choosePdfOnlyPreservation`](api.md#op-choosePdfOnlyPreservation) | `POST /report-revisions/{revision_id}/backup-preservation` |
+| [`importBackup`](api.md#op-importBackup) | `POST /backups/imports` |
+| [`restoreDocument`](api.md#op-restoreDocument) | `POST /documents/{document_id}/restore` |
+| [`restoreReport`](api.md#op-restoreReport) | `POST /reports/{report_id}/restore` |
+| [`acknowledgeDeletion`](api.md#op-acknowledgeDeletion) | `POST /requests/{request_id}/acknowledge-deletion` |
+| [`listBackupChecks`](api.md#op-listBackupChecks) | `GET /report-revisions/{revision_id}/backup-checks` |
+
+## 14. SQ-13 접근 차단·삭제·탈퇴
+
+```mermaid
+sequenceDiagram
+    actor U as 소유자
+    participant A as FastAPI lifecycle
+    participant D as PostgreSQL
+    participant W as Worker
+    participant S as S3 및 검색/캐시
+    U->>A: POST /deletions/preview
+    A->>D: 권한 및 영향 범위 조회
+    A-->>U: 삭제 범위와 영향 digest
+    U->>A: POST /deletions/{deletion_id}/confirm
+    A->>D: TX 영향 재검사와 접근 차단·실행권 무효화·정리 Job 등록
+    A-->>U: 삭제 접수
+    W->>D: 독립 만료 대상 및 유효 하위와 작업 참조 검사
+    W->>S: 만료 콘텐츠/파생 데이터 및 유효 참조 없는 바이트 정리
+    W->>D: TX 저장소별 성공 또는 실패 기록
+```
+
+- 삭제 영향 범위를 조회하고 최종 확인 시 다시 검사한다. 논리 접근 차단과 정리 Job 등록을 함께 확정한다.
+- Worker는 개별 기한과 유효 하위·파일 참조를 검사하여 만료 콘텐츠·식별정보를 제거하고 최소 관계만 유지한다. 유효 참조 없는 저장 바이트를 정리하며 실패 저장소만 재처리한다.
+- 늦은 Job 결과, 검색·캐시·백업의 재노출을 차단한다. 승인 보고서와 원본·첨부를 각각 인가하고 외부 사본을 임의 회수하지 않는다.
+- 세부 독립 만료/삭제 조건: BR-15/16, 상태 전이 9절, ERD 10절. UC-06-05~09, BR-01/15/16, AT-11/17/20/31/33.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`previewDeletion`](api.md#op-previewDeletion) | `POST /deletions/preview` |
+| [`confirmDeletion`](api.md#op-confirmDeletion) | `POST /deletions/{deletion_id}/confirm` |
+| [`getDeletion`](api.md#op-getDeletion) | `GET /deletions/{deletion_id}` |
+
+- 상세 실행: 접근 차단과 실행권 epoch 무효화를 먼저 확정한다. 각 소유 모듈이 ERD 개별 FK 표에 따라 선택 참조 해제·유효 자식 보호·콘텐츠 제거·최소 관계 행 정리·파일 참조 0 확인을 실행한다. 복구본 외부 접근 차단 및 삭제·만료·권한 대조를 통과한 후에만 서비스에 노출한다.
+
+### SQ-14 서비스 관리자 조회 및 팀 권한 변경
+
+```mermaid
+sequenceDiagram
+    actor O as 서비스 관리자
+    participant FE as /ops UI
+    participant API as FastAPI
+    participant AUTH as auth
+    participant OPS as service_ops
+    participant MOD as workflow / 공통 저장 기능
+    participant DB as PostgreSQL
+    O->>FE: 팀 조회 / 등록 / 제거 / 사용량
+    FE->>API: /api/v1/ops/* (변경: CSRF·멱등 키)
+    API->>AUTH: 세션 및 독립 grant 확인
+    alt 권한 없음
+        API->>OPS: 거부 감사
+        API-->>FE: 401/403
+    else 권한 있음
+        API->>OPS: 허용 조회/변경
+        OPS->>DB: TX, 최신 grant 확인
+        alt 팀 목록 또는 사용량 조회
+            OPS->>AUTH: 팀 목록 또는 팀 존재 확인
+            OPS->>MOD: 선택 팀/기간 집계 (동일 스냅샷)
+            MOD-->>OPS: AI/논리 저장량 DTO
+            OPS->>DB: 조회 감사 확정
+        else 팀 등록·소속 변경·제거
+            OPS->>AUTH: 가입/기대 revision·소속·관리자 제약 검사
+            AUTH->>DB: 팀·소속·state_version 확정 후보
+            OPS->>DB: 동일 TX 감사·멱등 결과 기록
+        end
+        alt TX 및 감사 성공
+            API-->>FE: 허용 DTO, no-store
+        else 실패
+            API-->>FE: 오류, rollback
+        end
+    end
+```
+
+권한 자체의 부여/회수는 배포 운영 절차에서 실행한다. 운영 조회에는 외부 효과가 없고 팀 제거는 개인 데이터 삭제가 아니다. 귀속은 AI Job/시도 및 파일 참조·예약 생성 시 원자적으로 고정한다. 기존 업무 시퀀스는 유지한다.
+
+### 연동 해제·백업 서명·대조 호출
+
+연동 해제: API → DB(로컬 차단·암호화 폐기 대기) → commit → Worker(폐기 실행권 획득) → 제공자 revoke → DB(종결 상태·보호 토큰 제거). 서명 백업: Worker → DB(고정 facts 조회) → TX 종료 → KMS Sign → DB(실행권 및 facts 재검증·패키지 확정). Drive 불명확 쓰기: Worker → 제공자 동일 ID 읽기 → DB(파일별 성공 확정) → 미시작 작업만 재개.
+
+### 백업 재등록·대조·색인 경합
+
+1. API 재등록 인증 및 예약 스냅샷 조회 → TX 종료 → 저장소 읽기·KMS Verify → DB 현재 세션/예약 재검사 및 원자적 소비·등록 → 참조 결과 저장. 동일 키 재호출은 DB 참조 결과의 재인가만 실행한다.
+2. PC check 실행권 만료 → 실패 종결·토큰 해제 → Job unknown 유지 → 다음 제한된 읽기 대조 예약. 제공자 수동 대조 요청 → 기존 접수 근거 재확인 → Worker 예약 → 재검증/확정.
+3. 색인 Worker 쓰기 → DB 재검사 → 삭제 또는 만료 확인 시 무효 색인 제거. 논리 접근 차단은 DB를 기준으로 유지한다.
+
+## 15. 추적 관계와 확인 사항
+
+| 시퀀스 | 시스템 구조 및 UC | 주요 계약 |
+|---|---|---|
+| SQ-01~02 | ARCH-01, DF-01, UC-00, UC-01-01~07 | 세션/통합 메인/일정·회차/슬롯 |
+| SQ-03 | ARCH-03 | DB Job/Redis/실행권/복구 |
+| SQ-04~06 | DF-01~03, UC-01-08~12, UC-02, UC-03, UC-04-01/02 | 파일 예약, PC, 전사, AI 생성·검수 |
+| SQ-07~09 | DF-04, UC-04-03~21 | 편집·승인·발송·저장·수신 |
+| SQ-10~11 | DF-05, UC-05 | 증빙 규칙·독립 판정·SSE/채널 |
+| SQ-12~13 | DF-06, UC-06 | 백업·복원·보존·삭제 |
+
+원본 추적·가이드·설정·단어집·관리자 조회는 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
