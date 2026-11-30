@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.8 |
+| 현재 버전 | 1.9 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
-| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [API v1.10](api.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.3](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.12](system-architecture.md), [API v1.11](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -1126,6 +1126,7 @@ erDiagram
         text title "실제 제목 · 활성 시 필수, 만료 최소 관계 행 NULL 허용"
         uuid latest_version_id FK "최신 원본 버전 식별자 · NULL 허용"
         boolean tracked "변경 감지 대상 지정 여부 · 활성 시 필수, 만료 최소 관계 행 NULL 허용"
+        timestamptz last_successful_check_at "이 원본의 추적 검사에서 마지막으로 성공을 확인한 UTC 시각 · NULL 허용"
         timestamptz created_at "최초 저장 UTC 시각"
         timestamptz expires_at "독립 만료 시각 UTC"
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
@@ -1145,6 +1146,8 @@ erDiagram
 - Drive/PC/직접 입력 출처 구분.
 - 같은 제목 별개.
 - 출처가 확인되는 경우 UQ(owner_id,source_id,external_id).
+- `last_successful_check_at`의 초깃값은 NULL이다. 서버가 현재 원본의 추적 검사 결과를 검증하고 성공을 확정하는 트랜잭션에서 기록한다. 변경이 없는 재검사도 갱신한다. PC 명령 인계, 실패·미확정, 추적 설정 변경은 갱신하지 않는다. 이전 원본의 지연 응답은 반영하지 않으며 같은 성공의 재전달로 시각을 바꾸지 않는다. 기존 문서는 검증 가능한 성공 기록이 있을 때만 이전 값을 채운다.
+- API의 `tracking_reason`은 조회 시 현재 기기 접속·원본 권한·연동 상태와 해당 원본의 검사 결과에서 계산한다. 확인된 구체적인 사유를 우선하고, 그 밖의 미해결 검사 실패·결과 미확정은 `cannot_verify`로 표시한다. [문서 응답](api.md#schema-Document)
 - 보존: [R90](#r90).
 
 <a id="table-document_versions"></a>
@@ -2812,6 +2815,7 @@ P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 �
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.9 | 2026-11-30 | 원본 문서의 마지막 추적 검사 성공 시각과 제한 사유 산출 기준 추가 |
 | 1.8 | 2026-11-30 | 운영 권한·감사와 사용량 귀속 ERD를 분리하고 FK 없는 삭제 작업 연결 제거 |
 | 1.7 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 작업·사용량 귀속 상태 추가 |
 | 1.6 | 2026-11-30 | 운영 권한·감사, 팀 제거 상태와 사용량 귀속 제약 확정 |

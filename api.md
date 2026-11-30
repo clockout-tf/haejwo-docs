@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.10 |
+| 현재 버전 | 1.11 |
 | 갱신일 | 2026-11-30 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.3](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.12](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -43,7 +43,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.9.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 현재 코드의 계약 변경 및 확인된 오류 경로를 반영한 개정안이다. 정적 정합성은 확인했으나 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.10.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 현재 코드의 계약 변경 및 확인된 오류 경로를 반영한 개정안이다. 정적 정합성은 확인했으나 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -1436,7 +1436,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 - 화면: 허용 원본 검색 결과를 갱신한다.
 
 - query: `q?:str cursor?:str limit?:int`
-- 허용 원본 검색/이력, DB 재인가.
+- 각 목록 항목은 `Document`의 추적 정보를 반환한다. 소유자 화면은 추적을 끄면 ‘추적 꺼짐’, 켜면 ‘추적 켜짐’, 제한 사유가 있으면 ‘추적 제한’과 해당 사유를 표시한다. 추적을 켠 경우 마지막 성공 시각 또는 ‘원문 확인 기록 없음’을 함께 표시한다. 조회 시 DB에서 접근 권한을 다시 확인한다. 공유받은 문서의 추적 제한 사유와 성공 시각은 모두 `null`이다.
 
 <a id="op-setTracking"></a>
 #### 중요 원본 변경 추적 설정
@@ -1461,7 +1461,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 화면: 원본 추적 설정과 원본 접근 상태를 확인한다.
 
-- 중요 원본 추적 설정.
+- 요청 본문에는 `tracked`만 보낸다. 응답은 목록 항목과 같은 추적 정보를 담는다. 설정을 바꾸는 것만으로 마지막 검사 성공 시각이 갱신되지는 않는다.
 
 <a id="op-listDocumentVersions"></a>
 #### 원본 버전 목록 조회
@@ -3664,7 +3664,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.9.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.10.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4583,6 +4583,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `title` | 문자열 | 필수 / 불허 | 실제 제목 |
 | `latest_version_id` | UUID / null | 필수 / 허용 | 최신 원본 버전 식별자 |
 | `tracked` | 참/거짓 | 필수 / 불허 | 변경 감지 대상 지정 여부 |
+| `tracking_reason` | 문자열 / null | 필수 / 허용 | 읽기 전용. `pc_offline`은 PC 미접속, `permission_required`는 원본 권한 부족, `integration_disconnected`는 연동 해제, `cannot_verify`는 그 밖의 검사 실패·결과 미확정이다. 추적을 껐거나 알려진 제한이 없거나 공유받은 문서이면 `null`. |
+| `last_successful_check_at` | UTC 시각 / null | 필수 / 허용 | 읽기 전용. 서버가 이 원본의 변경 여부를 마지막으로 확인한 시각. 내용이 같아도 성공하면 갱신하고, 실패·결과 미확정·미접속이면 직전 값을 유지한다. 성공 기록이 없거나 공유받은 문서이면 `null`. |
 | `source_id` | UUID / null | 필수 / 허용 | 자료 출처 식별자 |
 
 <a id="schema-DocumentVersion"></a>
@@ -6512,6 +6514,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.11 | 2026-11-30 | 문서 목록과 추적 설정 응답에 제한 사유와 마지막 원문 확인 성공 시각 추가 |
 | 1.10 | 2026-11-30 | 팀 revision 및 expected_revision 최솟값을 1로 통일; SQ-13/14 흐름 갱신 |
 | 1.9 | 2026-11-30 | 탈퇴 API 팀 선택·백업 및 운영 소속 조회 API 추가; 총 132 operation |
 | 1.8 | 2026-11-30 | 기존 업무 124개 유지; 운영 API 5개 및 상한 2차 검토 |

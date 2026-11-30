@@ -7,7 +7,7 @@
 | 현재 버전 | 1.10 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.12](system-architecture.md), [API v1.10](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.3](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.12](system-architecture.md), [API v1.11](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
