@@ -4,22 +4,13 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.8 |
+| 현재 버전 | 1.9 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
+| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [API v1.10](api.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
-## 버전 이력
-
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 1.8 | 2026-11-30 | 마지막 관리자 탈퇴·팀 백업·독립 팀 삭제 및 소속 조회 책임 추가 |
-| 1.7 | 2026-11-30 | 기존 업무 클래스 유지; 서비스 운영 책임만 계약에 맞춰 수정 |
-| 1.6 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
-
 ---
-
-기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.9 · API v1.9 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -676,42 +667,62 @@ classDiagram
 
 ```mermaid
 classDiagram
-  class OpsRouter
-  class ServiceOpsService {
-    +list_teams(actor, cursor, limit)
-    +list_team_members(actor, org_id, cursor, limit)
-    +lookup_user(actor, exact_email, org_id)
-    +create_team(actor, command)
-    +retire_team(actor, command)
-    +set_membership(actor, command)
-    +get_usage(actor, org_id, period)
-  }
-  class AuthService {
-    +require_service_operator(actor)
-    +list_ops_teams(query)
-    +list_team_members(org_id, cursor, limit)
-    +lookup_user_by_exact_email(email, org_id) UserLookup
-    +create_team(command)
-    +retire_team(command)
-    +set_team_membership(command)
-    +resolve_usage_team(owner_id)
-  }
-  class AiUsageService {
-    +get_team_usage(org_id, period, as_of)
-  }
-  class StorageService {
-    +get_team_usage(org_id, as_of)
-  }
-  class OperatorAuditService {
-    +record(event)
-  }
-  OpsRouter --> ServiceOpsService
-  ServiceOpsService --> AuthService
-  ServiceOpsService --> AiUsageService
-  ServiceOpsService --> StorageService
-  ServiceOpsService --> OperatorAuditService
-  AiUsageService --> AuthService : 귀속 고정
-  StorageService --> AuthService : 귀속 고정
+    direction LR
+    namespace service_ops {
+        class OpsRouter {
+            +dispatch(request)
+        }
+        class ServiceOpsService {
+            +list_teams(actor, page)
+            +read_members(actor, org_id, page)
+            +lookup_user(actor, exact_email, org_id)
+            +change_team(actor, command)
+            +get_usage(actor, org_id, period)
+        }
+        class OperatorAuditService {
+            +record(event)
+        }
+    }
+    namespace auth {
+        class AuthService {
+            +require_service_operator(actor)
+            +read_team_and_membership(query)
+            +lookup_exact_email(email, org_id)
+            +apply_team_change(command)
+            +resolve_usage_team(owner_id)
+        }
+    }
+    namespace usage {
+        class AiUsageService {
+            +get_team_usage(org_id, period, as_of)
+        }
+        class StorageUsageService {
+            +get_team_usage(org_id, as_of)
+        }
+    }
+    namespace lifecycle {
+        class LifecycleService {
+            +export_team_backup(command)
+            +register_team_purge(command)
+        }
+        class TeamPurgeWorker {
+            +claim_due_task()
+            +purge_team_data(task_id, epoch)
+        }
+        class TeamPurgeTask {
+            +org_id
+            +status
+            +purge_due_at
+            +lease_epoch
+        }
+    }
+    OpsRouter --> ServiceOpsService : /ops 요청
+    ServiceOpsService --> AuthService : 권한·팀·소속
+    ServiceOpsService --> AiUsageService : AI 집계
+    ServiceOpsService --> StorageUsageService : 저장량 집계
+    ServiceOpsService --> OperatorAuditService : 운영 기록
+    LifecycleService --> TeamPurgeTask : 작업 등록
+    TeamPurgeWorker --> TeamPurgeTask : 실행권·결과
 ```
 
 `auth`가 팀과 독립 운영 grant를 소유하며 `service_ops`가 팀 변경·소속 조회·정확 이메일 가입자 조회·허용 집계·감사를 조율한다. 소속 목록에는 UUID와 상태만 포함한다. 이메일 조회는 완전 일치이며 요청 본문·이메일을 로그나 감사 이벤트에 저장하지 않는다. `workflow`의 AI 사용량 책임과 공통 저장 기능은 각각 귀속·집계를 제공한다. `lifecycle`은 팀 백업과 계정 독립 `team_purge_tasks` 처리를 담당한다. 일반 팀 제거는 기본 90일 이내 삭제를 예약하고, 마지막 관리자 탈퇴는 `delete_now` 또는 `retain_90d`를 반영한다. 기존 모듈에 역의존을 추가하지 않는다. 감사 실패는 조회/변경을 중단한다.
@@ -741,3 +752,13 @@ classDiagram
 | lifecycle | UC-06-01~09 | 백업·복원·삭제·탈퇴 |
 
 정책·상태·데이터·HTTP 계약은 연결된 원본을 따른다. 실제 ORM/Repository, Pydantic 모델·타입 생성 및 테스트는 구현 후 검증한다.
+
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 1.9 | 2026-11-30 | 운영 클래스 의존 관계와 팀 삭제 작업을 모듈별로 정리 |
+| 1.8 | 2026-11-30 | 마지막 관리자 탈퇴·팀 백업·독립 팀 삭제 및 소속 조회 책임 추가 |
+| 1.7 | 2026-11-30 | 기존 업무 클래스 유지; 서비스 운영 책임만 계약에 맞춰 수정 |
+| 1.6 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |

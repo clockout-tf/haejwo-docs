@@ -7,20 +7,8 @@ info:
     current_version: 1.9.0
     updated_at: '2026-11-30'
     responsibility: HTTP 기계 판독 계약
+    basis: 요구사항 v3.2 · 유스케이스 v2.6 · 시스템 구조도 v2.11 · API v1.10
     status: 현행 설계 기준
-  x-version-history:
-  - version: 1.9.0
-    date: '2026-11-30'
-    change: 팀 revision 및 expected_revision 최솟값을 1로 통일
-  - version: 1.8.0
-    date: '2026-11-30'
-    change: 총 132 operation; 팀별 탈퇴 선택·백업 및 운영 소속 조회 API 추가
-  - version: 1.7.0
-    date: '2026-11-30'
-    change: 운영 API 5개로 최소화, 팀 제거와 사용량 귀속 계약 확정
-  - version: 1.6.0
-    date: '2026-11-30'
-    change: 기존 124개 업무 API와 서비스 관리자 초기 설계
 servers:
 - url: /api/v1
 tags:
@@ -16656,3 +16644,16 @@ x-request-body-policy:
   multipart_parser_error: VALIDATION_ERROR (400)
   protected_mutations: 경로/쿼리 검증 후 본문 읽기 전에 세션·선택 계정·Origin·CSRF 검사, dispatch 및 TX 확정 시 재검사
   ops_json_max_bytes: 16384
+x-version-history:
+- version: 1.9.0
+  date: '2026-11-30'
+  change: 팀 revision 및 expected_revision 최솟값을 1로 통일
+- version: 1.8.0
+  date: '2026-11-30'
+  change: 총 132 operation; 팀별 탈퇴 선택·백업 및 운영 소속 조회 API 추가
+- version: 1.7.0
+  date: '2026-11-30'
+  change: 운영 API 5개로 최소화, 팀 제거와 사용량 귀속 계약 확정
+- version: 1.6.0
+  date: '2026-11-30'
+  change: 기존 124개 업무 API와 서비스 관리자 초기 설계

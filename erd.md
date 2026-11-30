@@ -4,22 +4,13 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.7 |
+| 현재 버전 | 1.8 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
+| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [API v1.10](api.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
-## 버전 이력
-
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 1.7 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 작업·사용량 귀속 상태 추가 |
-| 1.6 | 2026-11-30 | 운영 권한·감사, 팀 제거 상태와 사용량 귀속 제약 확정 |
-| 1.5 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
-
 ---
-
-기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.9 · API v1.9 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -40,9 +31,9 @@
 
 ## 1. 데이터 설계 기준
 
-PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다(ARCH v2.5 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
+PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.11](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
 
-각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.6](state-machine.md)을 따른다.
+각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.8](state-machine.md)을 따른다.
 
 - `uuid`: 고유 ID, `timestamptz`: UTC 시각, `jsonb`: 구조화 JSON, `text`: 문자열, `integer`/`bigint`: 정수, `boolean`: 참·거짓.
 - 개별 테이블 그림과 하단 제약이 컬럼 계약이다. 공통 컬럼은 필요한 테이블에만 직접 명시한다.
@@ -636,7 +627,7 @@ erDiagram
 | `template_id` → [`report_templates`](#table-report_templates).`id` | SET NULL | 참조 해제 시 허용 | 양식 삭제 시 실행 중 생성/승인 조건 재검사. 사용 가능한 고정 정의가 없으면 해결 대기; 성공 이력은 유지. |
 
 
-- kind initial/revision/restore. status는 상태 전이 v1.6 §3. period_start < period_end.
+- kind initial/revision/restore. status는 상태 전이 v1.8 §3. period_start < period_end.
 - 처음 슬롯 확보 시 실행 설정 확정, 시작 후 변경 금지.
 - 다음 버전에는 기존 업무 설정과 별도 변경 승인 대상 적용.
 - queue_at은 예약 예정 시각 또는 재개 등록 시각. queue_order는 등록순. 선택 종료·탐색 확정 및 비제외 전체 valid + 1개 이상, 방식별 자료 없음 해결 후 run 잠금에서 생성 Job UQ(effect_key) 등록. 시작한 snapshot 불변.
@@ -2592,7 +2583,7 @@ erDiagram
 
 ### 서비스 운영 데이터
 
-기존 `organizations`와 `org_memberships`는 팀과 소속이다. 회사 상위 계층을 추가하지 않는다. `organizations.retired_at`은 팀 비활성화 시각(NULL=활성), `purge_due_at`은 남은 팀 데이터 삭제 기한, `revision`은 팀 변경 버전이다. `org_memberships.is_admin`은 팀 관리 권한이며 서비스 운영 권한과 무관하다.
+기존 `organizations`와 `org_memberships`는 팀과 소속이다. 회사 상위 계층을 추가하지 않는다. `organizations.retired_at`은 팀 비활성화 시각(NULL=활성), `purge_due_at`은 남은 팀 데이터 삭제 기한, `revision`은 팀 변경 버전이다. `org_memberships.is_admin`은 팀 관리 권한이며 서비스 운영 권한과 무관하다. `team_purge_tasks.org_id`에는 외래 키가 없으므로 도식에서 팀과 연결하지 않는다.
 
 ```mermaid
 erDiagram
@@ -2600,11 +2591,21 @@ erDiagram
     USERS o|--o{ SERVICE_OPERATOR_AUDIT_EVENTS : "행위자"
     USERS ||--o{ ORG_MEMBERSHIPS : "소속"
     ORGANIZATIONS ||--o{ ORG_MEMBERSHIPS : "팀"
-    ORGANIZATIONS o|--o{ JOBS : "귀속"
-    ORGANIZATIONS o|--o{ JOB_ATTEMPTS : "AI 귀속"
-    ORGANIZATIONS o|--o{ FILE_REFS : "저장 귀속"
-    ORGANIZATIONS o|--o{ UPLOAD_RESERVATIONS : "예약 귀속"
-    ORGANIZATIONS o|--o| TEAM_PURGE_TASKS : "삭제 대상 · FK 없음"
+    USERS {
+        uuid id PK
+    }
+    ORGANIZATIONS {
+        uuid id PK
+        timestamptz retired_at "NULL 허용"
+        timestamptz purge_due_at "NULL 허용"
+        bigint revision
+    }
+    ORG_MEMBERSHIPS {
+        uuid org_id FK
+        uuid user_id FK
+        boolean is_admin
+        boolean active
+    }
     SERVICE_OPERATOR_GRANTS {
         uuid user_id PK, FK
         timestamptz granted_at
@@ -2621,6 +2622,41 @@ erDiagram
         text outcome
         timestamptz created_at
         timestamptz expires_at
+    }
+```
+
+#### 팀별 사용량 귀속
+
+각 테이블의 `usage_org_id`는 최초 귀속 팀을 참조하고 `usage_attribution`은 `team`, `unassigned`, `purged`를 구분한다.
+
+```mermaid
+erDiagram
+    ORGANIZATIONS o|--o{ JOBS : "Job 귀속"
+    ORGANIZATIONS o|--o{ JOB_ATTEMPTS : "AI 사용량 귀속"
+    ORGANIZATIONS o|--o{ FILE_REFS : "저장량 귀속"
+    ORGANIZATIONS o|--o{ UPLOAD_RESERVATIONS : "예약 귀속"
+    ORGANIZATIONS {
+        uuid id PK
+    }
+    JOBS {
+        uuid id PK
+        uuid usage_org_id FK "NULL 허용"
+        text usage_attribution
+    }
+    JOB_ATTEMPTS {
+        uuid id PK
+        uuid usage_org_id FK "NULL 허용"
+        text usage_attribution
+    }
+    FILE_REFS {
+        uuid id PK
+        uuid usage_org_id FK "NULL 허용"
+        text usage_attribution
+    }
+    UPLOAD_RESERVATIONS {
+        uuid id PK
+        uuid usage_org_id FK "NULL 허용"
+        text usage_attribution
     }
 ```
 
@@ -2743,14 +2779,14 @@ erDiagram
 
 | 영역 | 원본 | 후속 계약 |
 |---|---|---|
-| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.6 §2~3 |
-| 파일·입력·음성 | BR-04~06, AT-01~04/06/07/34 | 업로드·PC·전사 읽기, 상태 전이 v1.6 §4 |
-| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36 | 수정·승인·전달 계약, 상태 전이 v1.6 §5~7 |
-| 증빙·알림 | BR-11~14, AT-18/19/25/26/28/29/32 | 독립 판정/알림, 상태 전이 v1.6 §8 |
-| 삭제·복구 | BR-15~17, AT-15~17/20/31/33 | 백업·삭제 계약, 상태 전이 v1.6 §9 |
+| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.8 §2~3 |
+| 파일·입력·음성 | BR-04~06, AT-01~04/06/07/34 | 업로드·PC·전사 읽기, 상태 전이 v1.8 §4 |
+| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36 | 수정·승인·전달 계약, 상태 전이 v1.8 §5~7 |
+| 증빙·알림 | BR-11~14, AT-18/19/25/26/28/29/32 | 독립 판정/알림, 상태 전이 v1.8 §8 |
+| 삭제·복구 | BR-15~17, AT-15~17/20/31/33 | 백업·삭제 계약, 상태 전이 v1.8 §9 |
 | 공통 검증 | AT-22 | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
 
-P-01~12는 확정 정책이며 [상태 전이 v1.6](state-machine.md) 10절에 추적한다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 개인 소유만 사용한다. 신규 팀 소유 모듈이나 자동 이관은 없다.
+P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 추적한다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 개인 소유만 사용한다. 신규 팀 소유 모듈이나 자동 이관은 없다.
 
 ## 12. 용어 및 식별자 읽는 법
 
@@ -2770,3 +2806,13 @@ P-01~12는 확정 정책이며 [상태 전이 v1.6](state-machine.md) 10절에 �
 | `auth`, `settings`, `workflow`, `document`, `transcription`, `report`, `review`, `delivery`, `evidence`, `reminder`, `lifecycle` | - 인증·권한 / 설정 / 업무·작업 / 원본 문서 / 음성 전사 / 보고서 / 검토·승인 / 전달·저장 / 증빙 / 요청·알림 / 백업·삭제 |
 
 상태 코드의 한국어 의미와 전이 조건은 [상태 전이 다이어그램](state-machine.md), API 열거값의 의미는 [API 계약](api.md)의 해당 스키마를 따른다. 그림은 테이블별 명시 컬럼 정의이며, 각 영역의 논리 관계도와 그림 아래 제약 조건을 함께 적용한다.
+
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 1.8 | 2026-11-30 | 운영 권한·감사와 사용량 귀속 ERD를 분리하고 FK 없는 삭제 작업 연결 제거 |
+| 1.7 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 작업·사용량 귀속 상태 추가 |
+| 1.6 | 2026-11-30 | 운영 권한·감사, 팀 제거 상태와 사용량 귀속 제약 확정 |
+| 1.5 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |

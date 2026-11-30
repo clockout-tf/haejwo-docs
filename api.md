@@ -7,20 +7,10 @@
 | 현재 버전 | 1.10 |
 | 갱신일 | 2026-11-30 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
+| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
-## 버전 이력
-
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 1.10 | 2026-11-30 | 팀 revision 및 expected_revision 최솟값을 1로 통일; SQ-13/14 흐름 갱신 |
-| 1.9 | 2026-11-30 | 탈퇴 API 팀 선택·백업 및 운영 소속 조회 API 추가; 총 132 operation |
-| 1.8 | 2026-11-30 | 기존 업무 124개 유지; 운영 API 5개 및 상한 2차 검토 |
-| 1.7 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
-
 ---
-
-기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.10 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -6516,3 +6506,13 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 - OpenAPI 3.1은 기존 규격을 유지한다.
 - 공식 [OpenAPI 3.1.0 명세](https://spec.openapis.org/oas/v3.1.0), [재사용 구성 요소](https://learn.openapis.org/specification/components.html), [GitHub REST API 공개 명세](https://github.com/github/rest-api-description), [FastAPI 태그 및 문서 UI](https://fastapi.tiangolo.com/tutorial/metadata/)를 이번 가독성 검토의 참조로 사용한다.
 - 기존 OpenAPI 초안이 이 공개 명세의 특정 파일을 복제한 것은 아니다. Markdown은 정책·권한·행동을 읽는 계약서이며 YAML은 동일 계약의 기계 판독용 명세다.
+
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 1.10 | 2026-11-30 | 팀 revision 및 expected_revision 최솟값을 1로 통일; SQ-13/14 흐름 갱신 |
+| 1.9 | 2026-11-30 | 탈퇴 API 팀 선택·백업 및 운영 소속 조회 API 추가; 총 132 operation |
+| 1.8 | 2026-11-30 | 기존 업무 124개 유지; 운영 API 5개 및 상한 2차 검토 |
+| 1.7 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |

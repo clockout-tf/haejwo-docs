@@ -4,19 +4,11 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.10 |
+| 현재 버전 | 2.11 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
+| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [API v1.10](api.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
-
-## 버전 이력
-
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 2.10 | 2026-11-30 | API·OpenAPI·시퀀스 revision 계약과 문서 참조 갱신 |
-| 2.9 | 2026-11-30 | 마지막 관리자 탈퇴·팀 백업·계정 독립 팀 삭제 흐름 추가 |
-| 2.8 | 2026-11-30 | 운영 모듈의 팀·AI·저장 책임 및 독립 권한 명시 |
-| 2.7 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
 
 ---
 
@@ -169,7 +161,7 @@ flowchart TB
 | Redis | - Celery 작업 메시지 전달(브로커)<br>- 필요 시 캐시와 작업 결과 임시 저장 | 기술 스택 3.1절 / ADR-005 |
 | Elasticsearch + Nori | 사용자가 접근할 수 있는 파일 정보만 검색할 수 있도록 임시 색인을 만든다. | [상세 기능 v3.2](feature-specification.md) |
 | S3 | - 접근이 허용된 원본·음성<br>- 출력·첨부·복구용 백업 파일 | 기술 스택 6절 |
-| 외부 서비스 연결(어댑터) | - Google OAuth / OIDC: 로그인·접근 동의<br>- Drive: 자료 수집·승인 PDF 및 복구용 백업 저장<br>- Gmail: 승인본 발송<br>- OpenAI: 보고서 생성·검수<br>- Slack·Discord: 알림<br>- S3: 파일 저장 | BE 컨벤션 3절 / UC v2.5 2.7절 |
+| 외부 서비스 연결(어댑터) | - Google OAuth / OIDC: 로그인·접근 동의<br>- Drive: 자료 수집·승인 PDF 및 복구용 백업 저장<br>- Gmail: 승인본 발송<br>- OpenAI: 보고서 생성·검수<br>- Slack·Discord: 알림<br>- S3: 파일 저장 | BE `CONVENTIONS.md` 3절 / UC v2.6 2.7절 |
 
 ### 1.3 시스템 경계와 접근 권한
 
@@ -204,7 +196,7 @@ flowchart TB
 
 - 사용자는 브라우저에서 Google에 로그인하고 접근 권한에 동의한다. 서버가 토큰을 교환하고 관리하며 외부 서비스 접근 토큰 원문은 브라우저에 전달하지 않는다.
 - PC 폴더의 저장된 핸들과 실제 권한은 별개다. 서버는 활성 PC 브라우저에 읽기·쓰기 요청을 전달하고 브라우저가 권한을 확인하여 수행 결과를 API에 반환한다. 미접속·재승인 필요·권한 회수를 구분한다. 서버는 PC 절대 경로를 직접 탐색하지 않으며 미접속 PC에서 신규 수집·녹음을 실행하지 않는다. 세부 요청·결과 계약은 API 명세에서 정한다.
-- Python 백엔드의 httpx2, 외부 API SDK 및 HTTP 계측은 브라우저 Axios와 별개다. 기술 스택 v1.12의 기존 선정값을 유지하며 실제 호환성은 구현 후 검증한다.
+- Python 백엔드의 `httpx2`와 외부 API SDK는 브라우저의 Axios와 별도 의존성이다.
 
 ### 1.5 데이터 저장소와 보존 기간
 
@@ -227,7 +219,7 @@ flowchart TB
 
 ## 2. 데이터 흐름 (ARCH-02)
 
-보라색 도형은 실제 프로그램이 아닌 논리 처리 단계다. 화살표는 데이터가 이동하는 방향이고 번호는 주요 처리 순서이며 A/B는 선택 또는 병행 분기다. 각 상세 표는 입력·실행 담당·처리·결과·전달 대상을 함께 나타낸다.
+보라색 사각형과 원은 실제 프로그램이 아닌 논리 처리 단계다. 화살표는 데이터가 이동하는 방향이고 번호는 주요 처리 순서이며 A/B는 선택 또는 병행 분기다. 각 상세 표는 입력·실행 담당·처리·결과·전달 대상을 함께 나타낸다.
 
 ### 2.1 전체 데이터 흐름도
 
@@ -359,7 +351,7 @@ flowchart TB
 - 모든 지원 PDF는 Docling으로 Markdown으로 변환한다. TXT·내부 MD는 기존 경로를 유지하며 MD 직접 업로드는 추가하지 않는다. DOCX 등은 형식별 변환 경로를 검증한다. 스캔 PDF OCR은 공식 제품 지원의 후속 확장이며 Docling 등 라이브러리의 OCR 기능 제거·강제 비활성화를 요구하지 않는다.
 - 원본 바이트와 추출 데이터를 구분한다. 입력 축소는 ADR-004의 중복 제거·문단 분리·BM25 기준선을 사용하며 중요한 사실·부정 표현·근거가 누락되면 전체 유효 본문으로 복귀한다.
 - OpenAI에 필요한 최소 자료를 보내고 구조화 JSON 형식 검증과 의미·근거 검수를 구분한다. 초안 생성·최초 검수·수정 후 재검수는 별도 처리하며 실패한 단계부터 복구한다. 검수 실패만으로 성공한 생성을 반복하지 않는다. 파일 용량과 LLM 처리 한도는 별개다. Worker의 report 모듈이 실제 모델 한도·단가와 내부 한도를 호출 전에 검사한다. 전체 본문 복귀 후 한도를 넘으면 해결 대기 상태를 저장하고 자료를 임의로 제외하지 않는다([상태 전이 4절](state-machine.md#4-자료-확보녹음ai-처리)). 검수는 수정 후보와 근거만 반환하며 부분·전체 AI 재생성은 제외한다.
-- 생성·검수 모델의 기본/임시/목표 및 전환 조건은 기술 스택 v1.9과 ADR-004를 따른다. 모델 교체 검증은 전체 MVP 구현의 선행 조건이 아니다.
+- 보고서 생성·검수 모델의 기본값은 [기술 스택 v1.13](tech-stack.md)에 기록한다. 배포 환경은 설정값으로 모델을 바꿀 수 있다.
 
 
 입력 허용·오류 해결의 상세 정책은 [상세 기능 v3.2](feature-specification.md)과 UC BR-04~06·18을 따른다. 처리 모듈: `document`, `transcription`, `report`, `workflow` ([4.3절](#43-모듈별-책임과-관리-데이터)).
@@ -652,7 +644,7 @@ flowchart TB
 - 이미 외부 서비스가 접수한 발송은 회수하지 않는다.
 
 
-상태 전이와 오류 복구 조건은 [상태 전이 v1.7](state-machine.md), 무결성·동시 변경 제약은 [ERD v1.7](erd.md)을 따른다. 이미 시작된 외부 AI 호출 취소와 결과 반영 중단은 별개다.
+상태 전이와 오류 복구 조건은 [상태 전이 v1.8](state-machine.md), 무결성·동시 변경 제약은 [ERD v1.8](erd.md)을 따른다. 이미 시작된 외부 AI 호출 취소와 결과 반영 중단은 별개다.
 
 선택 입력 확정·생성 Job 등록, 용량 예약·참조 확정, 검토 출력 고정, 접수 이벤트·증빙 판정, 확인·알림 재발행, 독립 만료·늦은 결과 반영은 PostgreSQL 잠금·고유 제약·기존 Job 실행권으로 검사한다. 외부 호출은 DB 트랜잭션 밖에서 수행한다.
 
@@ -724,7 +716,7 @@ flowchart TD
 
 | 프런트엔드 도구 | 책임 |
 |---|---|
-| Axios | - FastAPI에 HTTP 요청을 보내고 공통 오류 처리와 파일 업로드를 담당한다.<br>- 기술 스택 v1.12의 선정 버전을 적용한다. 설치·호환성·의존성 잠금 파일·보안 감사는 검증 대기다. |
+| Axios | - FastAPI에 HTTP 요청을 보내고 공통 오류 처리와 파일 업로드를 담당한다.<br>- 선언 버전은 [기술 스택 v1.13](tech-stack.md)에 기록한다. |
 | TanStack Query | 서버 데이터를 조회하고 캐시에 보관·갱신한다. HTTP 요청은 Axios를 사용한다. |
 | EventSource | SSE로 상태 변경을 받는다. Axios로 대체하지 않는다. |
 | Zustand | 여러 컴포넌트가 함께 사용하는 화면 상태를 관리한다. |
@@ -781,7 +773,7 @@ flowchart TB
 
 **현행 조율 코드:** `app/use_cases/`의 `delivery_flow`, `input_flow`, `pc_flow`, `review_flow`, `settings_flow`, `workflow_flow`를 FastAPI 진입점에서 사용한다. 기존 업무 모듈의 조율 방식은 유지하며 공개 기능 조율과 트랜잭션 경계를 담당한다. 모듈간 직접 접근/동기 DB 사용은 별도 검증·개선 대상이고 본 문서가 부채를 승인하지 않는다.
 
-외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.10](api.md) 및 [클래스 v1.8](class-diagram.md)를 따른다.
+외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.10](api.md) 및 [클래스 v1.9](class-diagram.md)를 따른다.
 
 ### 4.3 모듈별 책임과 관리 데이터
 
@@ -904,13 +896,13 @@ Job의 등록·전달·실행·복구 원칙은 [3절](#3-비동기-작업-처�
 
 | 담당 문서 | 계약 |
 |---|---|
-| [상태 전이 v1.7](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
-| [ERD v1.7](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
+| [상태 전이 v1.8](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
+| [ERD v1.8](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
 | [API v1.10](api.md) / [OpenAPI v1.9.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
-| [클래스 v1.8](class-diagram.md) / [시퀀스 v1.8](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
+| [클래스 v1.9](class-diagram.md) / [시퀀스 v1.9](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
 | 백로그·인프라·보안 문서 | MVP 1차 구현 이후 품질·통합·보안·운영 검증. ARCH-04/05 담당 팀 위임. |
 
-업무 정책은 [기능 요구사항 v3.2](feature-specification.md)와 [유스케이스 v2.5](use-cases.md)를 따른다.
+업무 정책은 [기능 요구사항 v3.2](feature-specification.md)와 [유스케이스 v2.6](use-cases.md)를 따른다.
 
 P-12 공개 범위는 FastAPI 응답 생성 단계와 PDF 출력·첨부·검색·캐시에 동일 적용한다. 전체 객체를 프런트엔드에 보내 숨기지 않는다. 공통 마스코트는 `public/mascot/`의 승인된 정적 자산과 공개 HTTPS 주소를 사용한다. 새로운 API·저장소·업무 모듈은 추가하지 않는다.
 
@@ -930,19 +922,64 @@ P-12 공개 범위는 FastAPI 응답 생성 단계와 PDF 출력·첨부·검색
 
 ```mermaid
 flowchart LR
-  OPS[서비스 관리자 /ops] --> GW[동일 출처 Gateway]
-  TEAM[팀 관리자 /admin] --> GW
-  GW --> FE[Next.js]
-  GW --> API[FastAPI]
-  API -->|기존 /admin| T[auth / settings / reminder / transcription]
-  API -->|/ops 인가| O[service_ops]
-  O --> A[auth: grant·팀·소속·정확 이메일 조회]
-  O --> W[workflow: AI 집계]
-  O --> F[공통 저장 기능: 논리 저장량 집계]
-  O --> DB[(PostgreSQL: 운영 감사)]
-  A --> DB
-  W --> DB
-  F --> DB
+    subgraph ACTORS["사용자"]
+        direction TB
+        OP["서비스 관리자"]
+        TEAM["팀 관리자"]
+        OWNER["마지막 팀 관리자"]
+    end
+
+    BROWSER["브라우저"]
+
+    subgraph ENTRY["웹 진입점"]
+        direction TB
+        GATE["동일 출처 Gateway"]
+        FE["Next.js"]
+        API["FastAPI"]
+    end
+
+    subgraph MODULES["백엔드 기능"]
+        direction TB
+        OPS["service_ops<br>운영 조회·변경·감사"]
+        AUTH["auth<br>grant·팀·소속"]
+        AI["workflow<br>AI 사용량 집계"]
+        STORAGE["공통 저장 기능<br>논리 저장량 집계"]
+        LIFE["lifecycle<br>백업·팀 삭제 작업"]
+        WORKER["Celery Worker<br>기한 도달 작업"]
+    end
+
+    DB[("PostgreSQL<br>권한·팀·감사·사용량")]
+
+    OP -->|/ops| BROWSER
+    TEAM -->|/admin| BROWSER
+    OWNER -->|/mypage 탈퇴| BROWSER
+    BROWSER -->|HTTPS| GATE
+    GATE -->|페이지| FE
+    GATE -->|/api/v1| API
+    API -->|운영 API| OPS
+    API -->|탈퇴·백업| LIFE
+    OPS --> AUTH
+    OPS --> AI
+    OPS --> STORAGE
+    OPS --> DB
+    AUTH --> DB
+    AI --> DB
+    STORAGE --> DB
+    LIFE -->|작업 등록·실행권·결과| DB
+    WORKER -->|만료 작업 실행| LIFE
+
+    classDef actor fill:#F1F5F9,stroke:#64748B,color:#172033
+    classDef client fill:#F8FAFC,stroke:#64748B,color:#172033
+    classDef entry fill:#EFF6FF,stroke:#526A9B,color:#172033
+    classDef module fill:#F5F3FF,stroke:#7663A3,color:#302653
+    classDef lifecycle fill:#FFF7ED,stroke:#B9814B,color:#593715
+    classDef store fill:#ECFDF5,stroke:#4D8971,color:#164333
+    class OP,TEAM,OWNER actor
+    class BROWSER client
+    class GATE,FE,API entry
+    class OPS,AUTH,AI,STORAGE module
+    class LIFE,WORKER lifecycle
+    class DB store
 ```
 
 | 구성 | 책임 |
@@ -954,13 +991,13 @@ flowchart LR
 | `workflow` | AI 작업/시도의 귀속 고정·기간 집계. |
 | `lifecycle` | `team_purge_tasks` 실행권·재시도·팀 데이터 정리 조율. 계정·세션·개인 삭제 작업을 참조하지 않는다. |
 | 공통 저장 기능 | 파일 참조/예약의 귀속 고정·논리 저장량 집계 및 팀 삭제 시 귀속을 `purged`로 정리. |
-| 인프라·보안 | 동일 HTTPS 경계, 제한 운영자 프로비저닝·회수, 감사 보존 및 통제. Grafana는 인프라 관측 원본이며 제품 운영 화면과 분리. |
+| 인프라·보안 | 동일 HTTPS 경계, 제한 운영자 권한 부여·회수, 감사 보존 및 통제. |
 
 DF-07: 브라우저 → Gateway → FastAPI → 운영 권한 확인 → service_ops → auth/사용량 공개 기능 → DB 감사 확정 → 운영 DTO. 소속 목록은 사용자 UUID와 상태만 반환하고, 가입자 조회는 정확한 이메일만 받으며 본문을 기록하지 않는다. 운영 API는 개인 소유 업무·원문을 열지 않는다. 팀 제거는 소속·접근을 즉시 끊고 `purge_due_at`에 따라 별도 Worker가 팀 데이터만 정리한다. [ERD](erd.md#서비스-운영-데이터)와 [API](api.md#39-서비스-운영-관리)가 상세 계약이다.
 
 ## 5. 요구사항 추적표
 
-기존 업무 AT-01~36 및 운영 AT-37~42에 대한 유스케이스 v2.5 설계 연결이다. 실제 인수 시험 통과를 의미하지 않는다.
+기존 업무 AT-01~36 및 운영 AT-37~42에 대한 유스케이스 v2.6 설계 연결이다. 실제 인수 시험 통과를 의미하지 않는다.
 
 | 범위 | UC | BR | 구조 / 데이터 흐름 | 인수 기준 |
 |---|---|---|---|---|
@@ -971,6 +1008,7 @@ DF-07: 브라우저 → Gateway → FastAPI → 운영 권한 확인 → service
 | 전달·저장·수신 | UC-04-15~21 | BR-01, 08~10, 18 | ARCH-01~03, DF-04/05 | AT-11~14, 23/24, 36 |
 | 증빙·리마인드 | UC-05-01~09 | BR-10~13, 18 | ARCH-01~03, DF-05 | AT-18/19, 25, 36 |
 | 팀 관리자·단어집 | UC-05-10~13 | BR-01, 13/14, 20 | ARCH-01~03, DF-02/05 | AT-26, 28/29, 32, 34/35 |
+| 서비스 운영 관리 | UC-07-01~07 | BR-21~24 | ARCH-01, DF-07 | AT-37~42 |
 | 백업·보존·삭제 | UC-06-01~09, UC-04-05/06 | BR-01/02, 15~17 | ARCH-01~03, DF-06 | AT-03, 09, 11, 14~17, 20, 27, 31, 33, 35 |
 | 통합 실행·인계 | 기술 인수 | 공통 | ARCH-01~03, 위임 ARCH-04/05 | AT-22 |
 
@@ -981,7 +1019,7 @@ DF-07: 브라우저 → Gateway → FastAPI → 운영 권한 확인 → service
 | 도형·선 | 의미 |
 |---|---|
 | 파란색 사각형 | 실행 프로그램 또는 내부 코드 계층·모듈 |
-| 보라색 사각형·둥근 도형 | 기능별 처리 단계 또는 프로그램 안의 처리 역할 |
+| 보라색 사각형·원 | 기능별 처리 단계 또는 프로그램 안의 처리 역할 |
 | 초록색 원통 | 상태·파일·검색 정보를 저장하는 위치 |
 | 회색 사각형 | 사용자·브라우저·진입점 또는 처리에 필요한 입력 |
 | 주황색 사각형 | 외부 서비스·외부 자료 또는 외부 저장 목적지 |
@@ -1054,3 +1092,14 @@ DF-07: 브라우저 → Gateway → FastAPI → 운영 권한 확인 → service
 | 의존성 잠금 파일 | 설치할 패키지와 그 패키지가 사용하는 다른 패키지의 버전을 고정한 파일. |
 | HITL | Human-in-the-loop. 사람이 결정해야 하는 상황에서 시스템이 작업을 일시 중단하고 사용자의 선택을 기다리는 방식. 여기서는 승인 선행 후 계속 작성·중단 선택에 적용한다. |
 | BM25 | 검색어와 문서에 포함된 단어를 기준으로 관련성을 계산하는 검색 방식. AI 입력을 줄일 때 비교 기준으로 사용한다. |
+
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 2.11 | 2026-11-30 | 서비스 운영 관리 흐름을 화면·Gateway·모듈·저장소 경계로 정리 |
+| 2.10 | 2026-11-30 | API·OpenAPI·시퀀스 revision 계약과 문서 참조 갱신 |
+| 2.9 | 2026-11-30 | 마지막 관리자 탈퇴·팀 백업·계정 독립 팀 삭제 흐름 추가 |
+| 2.8 | 2026-11-30 | 운영 모듈의 팀·AI·저장 책임 및 독립 권한 명시 |
+| 2.7 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |

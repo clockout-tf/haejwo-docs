@@ -4,17 +4,11 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.12 |
+| 현재 버전 | 1.13 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 선정 기술·버전·모델 ID·적용 범위 |
+| 기준 | [FE dev package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py) |
 | 상태 | 현행 설계 기준 |
-
-## 버전 이력
-
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 1.12 | 2026-11-30 | ADR-001~005 및 모델 승인 시 전환 정책 반영; 기존 기술·버전 유지 |
-| 1.11 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
 
 ---
 
@@ -27,38 +21,6 @@
 - [5. 보안](#5-보안)
 - [6. 버전 없는 도구](#6-버전-없는-도구)
 - [부록. 공식 문서 결함 및 버전별 참조 링크](#부록-공식-문서-결함-및-버전별-참조-링크)
-
-기준: 기능 요구사항 v3.1 · 유스케이스 v2.4 · 시스템 구조도 v2.8 · 상태 전이/ERD v1.6 · API 계약 v1.7. 선정 버전은 유지한다. 설치·잠금·품질·보안 검증 여부는 선정과 구분한다.
-
-**선정 및 검증 현황**
-
-| 구분 | 상태 |
-|---|---|
-| 기술 선정 | 82개(기존 승인 79개, 신규 선정 3개). 버전 유지. |
-| 모델 선정 | 4개 ID(기본·조건부 대안·목표·임시). 기존 선택 유지. |
-| 실제 설치 | 현재 운영/개발 실행 환경의 설치 여부를 이번 개정에서 검증하지 않았다. |
-| 잠금 | v1의 79개 항목 잠금·감사 기록만 확보. 추가 3개와 신규 lock 재현은 미검증. |
-| 검증 | 기존 PoC/보안 검사 범위와 한계는 부록·ADR을 따른다. 현재 문서 검토는 실제 호환성·품질·비용·보안 검증을 대체하지 않는다. |
-
-구현 초기 설정은 [상태 전이](state-machine.md)·[API](api.md)·[클래스](class-diagram.md)를 따른다. 실행 설정 변경은 기술 스택 선정 변경이 아니다. 운영 환경 기본값과 실제 선언은 위 현행 코드 차이 및 [시스템 구조](system-architecture.md) 참조.
-
-## 현행 코드와 선정 기준의 차이 (2026-11-30)
-
-기준 코드: `이전 코드 스냅샷`의 `backend/pyproject.toml`, `uv.lock`, `frontend/package.json`, `package-lock.json`, Dockerfile/Compose. 당시 비교한 두 잠금 파일은 이전 아카이브와 바이트 단위로 일치했다. 설치·잠금 재생성·보안 감사·실운영 호환성은 이번에 실행하지 않았다. 기존 선정 82개 및 모델 ID 4개는 변경하지 않는다.
-
-아래 3개는 실제 선언된 **선정 목록 미등재 추가 의존성(승인 여부 확인 필요)**으로 별도 관리한다.
-
-| 기술 | 선언 버전 | 적용 범위 | 결정 상태 |
-|---|---|---|---|
-| PyYAML | 6.0.3 | 런타임 OpenAPI YAML 파싱 | 구현 사용, 선정 승인 확인 필요 |
-| jsonschema[format] | 4.26.0 | 런타임 요청·응답 스키마 검증 | 구현 사용, 선정 승인 확인 필요 |
-| httpx | 0.28.1 | 개발 테스트 HTTP 클라이언트 | dev 전용, 선정 승인 확인 필요 |
-
-선정 `SQLAlchemy[asyncio]`와 현재 `app/platform/database/store.py`의 동기 `sa.create_engine`/Core·UnitOfWork 차이는 미해결 구현 부채다. C07 기존 결정은 임의 승인·변경을 금지하므로 선정 변경으로 처리하지 않는다.
-
-이전 비교 기준에서 Node.js Gateway는 `frontend/scripts/gateway.mjs`의 내장 `node:http/https`를 사용하며 외부 Ingress 제품은 미확정이다. 운영 Compose는 models extra를 설치하지만 observability extra는 기본 포함하지 않는다. Vitest는 package.json의 devDependency에 남지만 비교한 스냅샷에는 `npm run test` 스크립트 및 기존 테스트 소스가 없었다.
-
-상세 차이·복구 과제는 [백로그](backlog.md)과 [ADR 목록](adr/README.md)을 따른다.
 
 ## 1. 프런트엔드
 
@@ -117,21 +79,23 @@
 | PDF 보조 처리(기존 선정 유지) | `pypdf` | **7.2.0** | B16 |
 | DOCX 처리(형식별 변환 경로 별도 설계) | `python-docx` | **1.2.0** | B17 |
 | 보고서 PDF 생성 | `reportlab` | **5.1.2** | B18 |
+| OpenAPI YAML 처리 | `PyYAML` | **6.0.3** | B36 |
+| 요청·응답 스키마 검증 | `jsonschema[format]` | **4.26.0** | B37 |
 
 ### 2.3 음성 인식·문서 변환·생성·검수
 
 | 구분 | 기술·모델 | 선정 버전·모델 ID | 참조 |
 |---|---|---|---|
 | STT 실행기(v1.1 추가 선정) | `faster-whisper` | **1.2.1** | B34, ADR-003 |
-| STT 기본 모델 | Whisper `large-v3-turbo` | `large-v3-turbo` · CPU INT8 | M01, ADR-003 |
+| STT 기본 모델 | Whisper `large-v3-turbo` | `large-v3-turbo` · CPU INT8 | M01, ADR-003, BE `stt_model` 기본값 |
 | STT 조건부 전환 대안(ADR-003) | Whisper 다국어 `small` | `small` · CPU INT8 | M02, ADR-003 |
-| 텍스트 PDF → Markdown 기본 변환(v1.1 추가 선정) | `docling` | **2.154.0** | B35, ADR-004, 요구사항 v3.1 |
-| 보고서 생성·검수 목표 모델(전환 조건: ADR-004) | GPT-6 Luna | **`gpt-6-luna`** | M03, ADR-004 |
-| 보고서 생성·검수 임시 모델(목표 모델 적용 전) | GPT-5.4 mini | **`gpt-5.4-mini`** | M04, ADR-004 |
+| 텍스트 PDF → Markdown 기본 변환(v1.1 추가 선정) | `docling` | **2.154.0** | B35, ADR-004, 요구사항 v3.2 |
+| 보고서 생성·검수 코드 기본 모델 | GPT-5.4 mini | **`gpt-5.4-mini`** | M04, BE `generation_model`·`review_model` 기본값 |
+| 보고서 생성·검수 후속 목표 모델 | GPT-6 Luna | **`gpt-6-luna`** | M03, ADR-004 |
 
 ### 서비스 운영 기능 적용 범위
 
-서비스 관리자 전용 UI와 `service_ops` 모듈은 기존 Next.js·FastAPI·PostgreSQL 및 인증 세션을 사용한다. 팀별 사용량은 업무 Job·시도 및 논리 파일 참조·예약의 DB 집계로 제공한다. 별도 서비스·DB·관측 기술을 추가하지 않는다. 권한·감사·귀속은 [ERD](erd.md)와 [API](api.md), 도입 근거는 [ADR-014](adr/ADR-014.md)를 따른다.
+서비스 관리자 UI와 `service_ops` 모듈은 FE Next.js·BE FastAPI를 사용한다. 팀별 사용량은 PostgreSQL의 Job·시도 및 논리 파일 참조·예약을 집계한다. 권한·감사·귀속은 [ERD](erd.md)와 [API](api.md), 설계 근거는 [ADR-014](adr/ADR-014.md)를 따른다.
 
 ## 3. 인프라
 
@@ -139,30 +103,29 @@
 
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
-| 업무/권한·독립 보존·Job·증빙 기록의 기준 상태 | `PostgreSQL` | **18.7** | I01 |
-| Job ID 전달·임시 데이터(기준 상태 아님) | `Redis Open Source` | **8.2.11** | I02 |
-| 허용 메타데이터 색인·검색 | `Elasticsearch` | **9.5.7** | I03 |
-| 기본 | `analysis-nori` | **9.5.7** | I06 |
-| 기본 | `Kibana` | **9.5.7** | I04 |
-| 조건부 | `Logstash` | **9.5.7** | I05 |
+| 로컬·통합 Compose 데이터베이스 | `PostgreSQL` | **18.7** | I01 |
+| 로컬·통합 Compose 작업 브로커 | `Redis Open Source` | **8.2.11** | I02 |
+| 로컬·통합 Compose 검색 | `Elasticsearch` | **9.5.7** | I03 |
+| 로컬·통합 Compose 검색 플러그인 | `analysis-nori` | **9.5.7** | I06 |
+
+BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으로 받는다. 운영 Compose 파일은 각 외부 서비스 버전을 고정하지 않는다.
 
 ### 3.2 실행·배포
 
-| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+| 구분 | 기술·패키지 | 버전·설정 | 참조 |
 |---|---|---|---|
-| 기본 | `Kubernetes` | **1.36.7** | I07 |
-| 기본 | `containerd` | **2.3.7** | I08 |
-| 개발·빌드 | `Docker Engine` | **29.10.1** | I09 |
-| 노드 OS | `Ubuntu` | **24.04 LTS** | OS01 |
+| FE 운영 Gateway | `Node.js` | **26.13.1** | R01 |
+| BE 운영 런타임 | `CPython` | **3.14.10** | R03 |
+| FE·BE 앱 실행 구성 | Docker Compose | Compose 파일에서 버전 미고정 | FE·BE `compose*.yaml` |
+| HTTPS 종료·공개 라우팅 | 외부 Ingress | 배포 환경에서 설정 | FE·BE production Compose 설명 |
 
 ### 3.3 계측·모니터링
 
-| 구분 | 기술·패키지 | 고정 버전 | 참조 |
+| 구분 | 기술·패키지 | 버전·설정 | 참조 |
 |---|---|---|---|
-| 기본 | `OTel Collector Contrib` | **0.166.0** | I10 |
-| 기본 | `Prometheus` | **3.13.5** | I11 |
-| 기본 | `Grafana OSS` | **13.3.2** | I13 |
-| 기본 | `Alertmanager` | **0.35.1** | I12 |
+| FE 계측 | `@vercel/otel` 및 OpenTelemetry JS 패키지 | §3.4절 버전 | package.json |
+| BE 계측 | OpenTelemetry Python SDK·자동 계측 | §3.5절 버전 | `pyproject.toml`의 `observability` 선택 그룹 |
+| OTLP 수신 주소 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Compose 환경 변수 | BE Compose |
 
 ### 3.4 Next.js 서버 계측
 
@@ -177,7 +140,7 @@
 | 서버 계측 | `@opentelemetry/sdk-metrics` | **2.12.1** | F15 |
 | 서버 계측 | `@opentelemetry/sdk-trace-base` | **2.12.1** | F16 |
 
-### 3.5 Python 서버·작업 계측
+### 3.5 Python 서버·작업 계측 (`observability` 선택 그룹)
 
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
@@ -198,6 +161,7 @@
 | Python 린트·포맷 | `ruff` | **0.17.6** | B32 |
 | 프런트엔드 테스트 | `vitest` | **5.1.2** | F21 |
 | 브라우저 E2E 테스트 | `@playwright/test` | **1.65.1** | F22 |
+| BE 개발·테스트 HTTP 클라이언트 | `httpx` | **0.28.1** | B38 |
 | Python 테스트 | `pytest` | **9.2.0** | B30 |
 | Python 비동기 테스트 | `pytest-asyncio` | **1.5.0** | B31 |
 
@@ -206,8 +170,6 @@
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
 | 보안 조회 | `pip-audit` | **2.10.1** | B33 |
-| 보안 도구 | `Trivy` | **0.76.2** | I14 |
-| 보안 도구 | `OWASP ZAP` | **2.17.0** | I15 |
 
 ## 6. 버전 없는 도구
 
@@ -217,8 +179,7 @@
 | 이슈·일정 | GitHub Issues · GitHub Projects (기준) / Jira Cloud·Jira REST API (보조 연동) |
 | 디자인·협업 | Figma |
 | CI/CD | GitHub Actions |
-| 컴퓨팅 | AWS EC2 |
-| 업무 파일 바이트 저장(증빙 원본 제외)·암호화·권한 | AWS S3, KMS, IAM |
+| 업무 파일 바이트 저장(증빙 원본 제외)·암호화·권한·백업 서명 | AWS S3, KMS, IAM |
 | Google 인증 | Google OAuth 2.0, OIDC 1.0 |
 | Google 문서·발송 | Drive API **v3**, Gmail API **v1** |
 | 서버 측 전체 선택 입력 준비 후 보고서 생성·검수 API(증빙 AI 제외) | OpenAI Responses API, Structured Outputs |
@@ -245,17 +206,17 @@
 
 고정 버전은 사용할 기술의 선정 기준이다. 실제 설치·호환성·보안·운영 검증 완료를 의미하지 않는다. 조건부 기술은 적용 조건에 따라 사용한다. 6절의 외부 서비스와 브라우저 API 규격은 고정 버전 집계에서 제외한다.
 
-| 분류 | 기존 승인(v1) | 추가 선정 | 현재 선정 목록 |
+| 분류 | 기존 참조 | 이번 추가 | 부록 참조 합계 |
 |---|---:|---:|---:|
 | 런타임·관리 도구 | 4 | 0 | 4 |
 | npm 패키지 | 26 | 1(F27) | 27 |
-| Python 패키지 | 33 | 2(B34·B35) | 35 |
+| Python 패키지 | 33 | 5(B34~B38) | 38 |
 | 인프라·보안 제품 | 15 | 0 | 15 |
 | OS 계열 | 1 | 0 | 1 |
-| 버전·계열 선정 항목 합계 | **79** | **3** | **82** |
+| 버전·계열 선정 항목 합계 | **79** | **6** | **85** |
 | 모델 ID(별도 집계) | 0 | 4(M01~M04) | 4 |
 
-v1의 승인 기록은 79개 항목에 해당한다. 신규 Python 2개(v1.1), npm 1개(v1.4)는 당시 잠금·감사에 포함되지 않는다. 모델 4개는 기본·대안·목표·임시 모델로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
+버전별 참조 목록은 런타임·npm·Python·인프라·보안·OS 패키지를 보존한다. 현재 본문에는 현행 FE·BE 선언 및 Compose에 포함된 기술을 기술한다. 모델 ID는 기본·대안·후속 목표로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
 
 참조 링크는 패키지 배포 정보, 지원 정책 또는 공식 릴리스다.
 
@@ -345,6 +306,14 @@ v1의 승인 기록은 79개 항목에 해당한다. 신규 Python 2개(v1.1), n
 | B34 | `faster-whisper` | **1.2.1** | 백엔드 | [PyPI 버전](https://pypi.org/project/faster-whisper/1.2.1/), [공식 저장소](https://github.com/SYSTRAN/faster-whisper) |
 | B35 | `docling` | **2.154.0** | 백엔드 | [PyPI 버전](https://pypi.org/project/docling/2.154.0/), [공식 저장소](https://github.com/docling-project/docling) |
 
+**현행 선언 패키지**
+
+| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
+|---|---|---|---|---|
+| B36 | `PyYAML` | **6.0.3** | 백엔드 | [PyPI 버전](https://pypi.org/project/PyYAML/6.0.3/), [요구 조건 JSON](https://pypi.org/pypi/PyYAML/6.0.3/json) |
+| B37 | `jsonschema[format]` | **4.26.0** | 백엔드 | [PyPI 버전](https://pypi.org/project/jsonschema/4.26.0/), [요구 조건 JSON](https://pypi.org/pypi/jsonschema/4.26.0/json) |
+| B38 | `httpx` | **0.28.1** | 테스트 | [PyPI 버전](https://pypi.org/project/httpx/0.28.1/), [요구 조건 JSON](https://pypi.org/pypi/httpx/0.28.1/json) |
+
 #### B.4 인프라·보안 제품·운영체제
 
 | 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
@@ -373,11 +342,11 @@ v1의 승인 기록은 79개 항목에 해당한다. 신규 Python 2개(v1.1), n
 | M01 | Whisper large-v3-turbo | `large-v3-turbo` | 기본 음성 전사 모델 | [실행기 1.2.1](https://pypi.org/project/faster-whisper/1.2.1/), [Whisper 원본](https://github.com/openai/whisper) |
 | M02 | Whisper 다국어 small | `small` | ADR-003 조건부 전환 대안 | [Whisper 원본](https://github.com/openai/whisper), [실행기 1.2.1](https://pypi.org/project/faster-whisper/1.2.1/) |
 | M03 | GPT-6 Luna | `gpt-6-luna` | 보고서 생성·검수 목표 모델(API 접근 승인 즉시 전환) | [OpenAI 모델 문서](https://developers.openai.com/api/docs/models/gpt-6-luna) |
-| M04 | GPT-5.4 mini | `gpt-5.4-mini` | 보고서 생성·검수 임시 모델(목표 모델 적용 전) | [OpenAI 모델 문서](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
+| M04 | GPT-5.4 mini | `gpt-5.4-mini` | 보고서 생성·검수 코드 기본값 | [OpenAI 모델 문서](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
 
 위 배포·모델 문서는 2026년 11월 28일 조회 기록이다. 접근 가능 여부 및 품질·보안 검증은 별도다.
 
-STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·메모리 감소 재현 조건을 충족하지 못할 경우 small로 전환하는 대안을 검토한다. small의 핵심값 품질 미달은 별도 보완·검토 사항이다. 보고서 생성·검수는 GPT-6 Luna API 접근 승인 시 즉시 전환하며, 그 전에는 GPT-5.4 mini를 공통 임시 모델로 사용한다(ADR-004). 모델을 병행 실행하도록 정한 것이 아니다.
+STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·메모리 감소 재현 조건을 충족하지 못할 경우 small로 전환하는 대안을 검토한다. small의 핵심값 품질 미달은 별도 보완·검토 사항이다. 보고서 생성·검수의 공통 기본 모델은 GPT-5.4 mini이며, GPT-6 Luna는 ADR-004의 전환 조건을 충족한 뒤 적용한다. 모델을 병행 실행하도록 정한 것이 아니다.
 
 ### C. 설정·호환성·외부 연동 규격 및 문장 부호 참조
 
@@ -399,3 +368,12 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 | C14 | 인증·브라우저 권한 | 인증 연동·세션 책임과 브라우저 폴더 접근 조건 | [문서 1](https://docs.authlib.org/en/stable/basic/install.html), [문서 2](https://nextjs.org/docs/app/guides/authentication), [문서 3](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker) |
 | C15 | 국립국어원 문장 부호 | 문장 종결, 열거, 쌍점, 빗금, 따옴표, 소괄호 및 날짜 표기의 기준 | [국립국어원 『문장 부호 해설』](https://www.korean.go.kr/front/etcData/etcDataView.do?etc_seq=431) |
 | C16 | Responses API·Structured Outputs | 보고서 구조화 생성·검수 및 모델별 추론 설정 | [Responses API](https://developers.openai.com/api/docs/guides/responses), [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [모델 설정](https://developers.openai.com/api/docs/models/gpt-6-luna) |
+
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 1.13 | 2026-11-30 | 현재 채택 기술·버전과 Compose 구성을 반영하고 공식 버전 참조를 보강 |
+| 1.12 | 2026-11-30 | ADR-001~005 및 모델 승인 시 전환 정책 반영; 기존 기술·버전 유지 |
+| 1.11 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |

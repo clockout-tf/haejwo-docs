@@ -4,22 +4,13 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.8 |
+| 현재 버전 | 1.9 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
+| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
-## 버전 이력
-
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 1.8 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 및 운영 소속 조회 흐름 보완 |
-| 1.7 | 2026-11-30 | 기존 업무 호출 순서 유지; SQ-14 운영 호출 변경 |
-| 1.6 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
-
 ---
-
-기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.10 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -790,53 +781,70 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor O as 서비스 관리자
-    participant FE as /ops UI
+    actor OP as 서비스 관리자
+    participant FE as /ops 화면
+    participant GW as Gateway
     participant API as FastAPI
     participant AUTH as auth
     participant OPS as service_ops
-    participant MOD as workflow / 공통 저장 기능
+    participant LIFE as lifecycle
+    participant USAGE as workflow·공통 저장 기능
     participant DB as PostgreSQL
-    O->>FE: 팀·소속 조회 / 가입자 확인 / 팀 관리
-    FE->>API: /api/v1/ops/* (변경: CSRF·멱등 키·expected_revision)
-    API->>AUTH: 세션 및 독립 grant 확인
-    alt 권한 없음
-        API->>OPS: 거부 감사
-        API-->>FE: 401/403
-    else 권한 있음
-        API->>OPS: 허용 조회/변경
-        OPS->>DB: TX, 최신 grant 확인
-        alt 팀 목록 또는 사용량 조회
-            OPS->>AUTH: 팀 목록 또는 팀 존재 확인
-            OPS->>MOD: 선택 팀·기간 집계 (동일 스냅샷)
-            MOD-->>OPS: AI/논리 저장량 DTO
-            OPS->>DB: 조회 감사 확정
-        else 팀 구성원·소속 조회
-            OPS->>AUTH: 기존 소속과 현재 상태 조회
-            AUTH->>DB: user_id·inactive/member/admin·revision 조회
-            Note over AUTH,DB: absent인 사용자는 목록 행으로 반환하지 않는다.
-            OPS->>DB: members_read 감사 기록
-        else 정확한 이메일로 가입자 조회
-            OPS->>AUTH: 이메일 완전 일치·선택 팀 소속 조회
-            AUTH->>DB: user_id와 absent/inactive/member/admin 조회
-            OPS->>DB: user_lookup 감사 기록, 이메일 제외
-        else 팀 등록·소속 변경·제거
-            OPS->>AUTH: 가입/기대 revision·소속·관리자 제약 검사
-            AUTH->>DB: 팀·소속·state_version 변경
-            opt 서비스 관리자가 팀 제거
-                OPS->>DB: purge_due_at 설정과 team_purge_tasks 등록
+
+    OP->>FE: 팀·소속 조회, 가입자 확인 또는 팀 관리
+    FE->>GW: /api/v1/ops/* 요청
+    GW->>API: 요청 전달
+    API->>AUTH: 세션·계정 확인
+    alt 세션 또는 계정이 유효하지 않음
+        AUTH-->>API: 인증 실패
+        API-->>GW: 401, no-store
+        GW-->>FE: 인증 오류
+    else 인증된 사용자
+        AUTH-->>API: 인증 사용자
+        API->>OPS: 운영 요청
+        OPS->>AUTH: 독립 운영 grant 재검사
+        alt grant 미인가 또는 회수
+            OPS->>DB: denied 감사 저장
+            DB-->>OPS: 저장 완료
+            OPS-->>API: 403
+            API-->>GW: 403, no-store
+            GW-->>FE: 권한 오류
+        else 운영 권한 확인
+            alt 팀·소속 목록 또는 정확 이메일 조회
+                OPS->>AUTH: 팀·현재 소속 상태 조회
+                AUTH->>DB: 활성 팀·기존 소속 조회
+                DB-->>AUTH: 팀·소속 데이터
+                AUTH-->>OPS: 허용 DTO
+                Note over AUTH,DB: absent 사용자는 구성원 목록에 포함하지 않는다.
+                Note over OPS,DB: 이메일 본문은 로그·감사에 저장하지 않는다.
+            else AI·저장량 조회
+                OPS->>USAGE: 팀·기간별 집계 요청
+                USAGE->>DB: 같은 스냅샷에서 귀속 데이터 조회
+                DB-->>USAGE: 사용량·예약 데이터
+                USAGE-->>OPS: 집계 DTO
+            else 팀 등록·소속 변경·제거
+                OPS->>AUTH: 가입·revision·소속·관리자 제약 검사 및 변경
+                AUTH->>DB: 팀·소속 변경 TX
+                DB-->>AUTH: 검증·변경 결과
+                AUTH-->>OPS: 적용 결과
+                opt 팀 제거
+                    OPS->>LIFE: 같은 TX에 삭제 작업 등록
+                    LIFE->>DB: purge_due_at·team_purge_tasks 저장
+                    DB-->>LIFE: 작업 등록 완료
+                    LIFE-->>OPS: 등록 결과
+                end
             end
-            OPS->>DB: 같은 TX 감사·멱등 결과 기록
-        end
-        alt TX 및 감사 성공
-            API-->>FE: 허용 DTO, no-store
-        else 실패
-            API-->>FE: 오류, rollback
+            OPS->>DB: 감사·멱등 결과 저장
+            Note over OPS,DB: 변경·삭제 작업·감사·멱등 결과는 같은 TX에서 확정한다.
+            DB-->>OPS: 확정 또는 rollback
+            OPS-->>API: 허용 DTO 또는 오류
+            API-->>GW: 결과, no-store
+            GW-->>FE: 결과
         end
     end
 ```
 
-권한 자체의 부여/회수는 배포 운영 절차에서 실행한다. 운영 조회에는 외부 효과가 없고 팀 제거는 개인 데이터 삭제가 아니다. 소속 목록은 기존 관계와 상태만 반환하며 `absent` 행은 만들지 않는다. 가입자 조회는 정확한 이메일만 받고, 요청 본문과 이메일을 로그·감사에 남기지 않는다. 팀 제거는 팀 접근을 해제하고 기본 90일 이내 삭제 작업을 등록한다. 귀속은 AI Job/시도 및 파일 참조·예약 생성 시 원자적으로 고정한다. 기존 업무 시퀀스는 유지한다.
+권한 자체의 부여/회수는 배포 운영 절차에서 실행한다. 운영 조회에는 외부 효과가 없고 팀 제거는 개인 데이터 삭제가 아니다. 소속 목록은 기존 관계와 상태만 반환하며 `absent` 행은 만들지 않는다. 가입자 조회는 정확한 이메일만 받고, 요청 본문과 이메일을 로그·감사에 남기지 않는다. 팀 제거는 팀 접근을 해제하고 기본 90일 이내 삭제 작업을 등록한다. 귀속은 AI Job/시도 및 파일 참조·예약 생성 시 원자적으로 고정한다.
 
 **연결 HTTP 계약**
 
@@ -873,3 +881,13 @@ sequenceDiagram
 | SQ-14 | UC-07 | 운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
 
 원본 추적·가이드·설정·단어집은 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
+
+
+## 버전 이력
+
+| 버전 | 날짜 | 변경 내용 |
+|---|---|---|
+| 1.9 | 2026-11-30 | SQ-14 운영 권한·조회·변경 흐름과 감사 경계 정리 |
+| 1.8 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 및 운영 소속 조회 흐름 보완 |
+| 1.7 | 2026-11-30 | 기존 업무 호출 순서 유지; SQ-14 운영 호출 변경 |
+| 1.6 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
