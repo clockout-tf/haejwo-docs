@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.13 |
+| 현재 버전 | 1.14 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 선정 기술·버전·모델 ID·적용 범위 |
 | 기준 | [FE dev package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py) |
@@ -76,7 +76,6 @@
 | Python 서버 측 OpenAI SDK(보고서 생성·검수) | `openai` | **3.60.0** | B13 |
 | Python 서버 측 AWS SDK | `boto3` | **1.44.12** | B14 |
 | 검색 클라이언트 | `elasticsearch` | **9.5.1** | B15 |
-| PDF 보조 처리(기존 선정 유지) | `pypdf` | **7.2.0** | B16 |
 | DOCX 처리(형식별 변환 경로 별도 설계) | `python-docx` | **1.2.0** | B17 |
 | 보고서 PDF 생성 | `reportlab` | **5.1.2** | B18 |
 | OpenAPI YAML 처리 | `PyYAML` | **6.0.3** | B36 |
@@ -89,7 +88,7 @@
 | STT 실행기(v1.1 추가 선정) | `faster-whisper` | **1.2.1** | B34, ADR-003 |
 | STT 기본 모델 | Whisper `large-v3-turbo` | `large-v3-turbo` · CPU INT8 | M01, ADR-003, BE `stt_model` 기본값 |
 | STT 조건부 전환 대안(ADR-003) | Whisper 다국어 `small` | `small` · CPU INT8 | M02, ADR-003 |
-| 텍스트 PDF → Markdown 기본 변환(v1.1 추가 선정) | `docling` | **2.154.0** | B35, ADR-004, 요구사항 v3.2 |
+| 텍스트 PDF 본문·문단·표·원문 위치 추출 | `pdfplumber` | **0.11.11** | B35, ADR-017 |
 | 보고서 생성·검수 코드 기본 모델 | GPT-5.4 mini | **`gpt-5.4-mini`** | M04, BE `generation_model`·`review_model` 기본값 |
 | 보고서 생성·검수 후속 목표 모델 | GPT-6 Luna | **`gpt-6-luna`** | M03, ADR-004 |
 
@@ -164,6 +163,7 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | BE 개발·테스트 HTTP 클라이언트 | `httpx` | **0.28.1** | B38 |
 | Python 테스트 | `pytest` | **9.2.0** | B30 |
 | Python 비동기 테스트 | `pytest-asyncio` | **1.5.0** | B31 |
+| PDF 출력 무결성 검증 전용 테스트 의존성 | `pypdf` | **7.2.0** | B16, ADR-017 |
 
 ## 5. 보안
 
@@ -216,7 +216,7 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | 버전·계열 선정 항목 합계 | **79** | **6** | **85** |
 | 모델 ID(별도 집계) | 0 | 4(M01~M04) | 4 |
 
-버전별 참조 목록은 런타임·npm·Python·인프라·보안·OS 패키지를 보존한다. 현재 본문에는 현행 FE·BE 선언 및 Compose에 포함된 기술을 기술한다. 모델 ID는 기본·대안·후속 목표로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
+버전별 참조 목록은 런타임·npm·Python·인프라·보안·OS 패키지를 보존한다. PDF 추출은 [ADR-017](adr/ADR-017.md)의 선정 기준이며, BE 반영은 [PR #45](https://github.com/clockout-tf/haejwo-be/pull/45)를 참조한다. `docling`과 PDF 추출용 모델 의존성은 제거한다. `pypdf`는 PDF 출력 무결성 검증 테스트에만 사용한다. 음성 전사용 `faster-whisper`와 모델 설정은 유지한다. 모델 ID는 기본·대안·후속 목표로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
 
 참조 링크는 패키지 배포 정보, 지원 정책 또는 공식 릴리스다.
 
@@ -280,7 +280,7 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | B13 | `openai` | **3.60.0** | 백엔드 | [버전 페이지](https://pypi.org/project/openai/3.60.0/), [요구 조건 JSON](https://pypi.org/pypi/openai/3.60.0/json) |
 | B14 | `boto3` | **1.44.12** | 백엔드 | [버전 페이지](https://pypi.org/project/boto3/1.44.12/), [요구 조건 JSON](https://pypi.org/pypi/boto3/1.44.12/json) |
 | B15 | `elasticsearch` | **9.5.1** | 백엔드 | [버전 페이지](https://pypi.org/project/elasticsearch/9.5.1/), [요구 조건 JSON](https://pypi.org/pypi/elasticsearch/9.5.1/json) |
-| B16 | `pypdf` | **7.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/pypdf/7.2.0/), [요구 조건 JSON](https://pypi.org/pypi/pypdf/7.2.0/json), [릴리스](https://github.com/py-pdf/pypdf/releases/tag/7.2.0) |
+| B16 | `pypdf` | **7.2.0** | 테스트 | [버전 페이지](https://pypi.org/project/pypdf/7.2.0/), [요구 조건 JSON](https://pypi.org/pypi/pypdf/7.2.0/json), [릴리스](https://github.com/py-pdf/pypdf/releases/tag/7.2.0) |
 | B17 | `python-docx` | **1.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/python-docx/1.2.0/), [요구 조건 JSON](https://pypi.org/pypi/python-docx/1.2.0/json) |
 | B18 | `reportlab` | **5.1.2** | 백엔드 | [버전 페이지](https://pypi.org/project/reportlab/5.1.2/), [요구 조건 JSON](https://pypi.org/pypi/reportlab/5.1.2/json) |
 | B19 | `SQLAlchemy[asyncio]` | **2.0.58** | 백엔드 | [버전 페이지](https://pypi.org/project/SQLAlchemy/2.0.58/), [요구 조건 JSON](https://pypi.org/pypi/SQLAlchemy/2.0.58/json) |
@@ -299,12 +299,14 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | B32 | `ruff` | **0.17.6** | 테스트 | [버전 페이지](https://pypi.org/project/ruff/0.17.6/), [요구 조건 JSON](https://pypi.org/pypi/ruff/0.17.6/json), [릴리스](https://github.com/astral-sh/ruff/releases/tag/0.17.6) |
 | B33 | `pip-audit` | **2.10.1** | 보안 | [버전 페이지](https://pypi.org/project/pip-audit/2.10.1/), [요구 조건 JSON](https://pypi.org/pypi/pip-audit/2.10.1/json) |
 
-**v1.1 추가 선정 패키지(v1 당시의 잠금 및 감사에 미포함)**
+**음성 전사 및 PDF 추출 선정 패키지**
+
+B34는 v1.1에서 추가했다. B35는 v1.14에서 PDF 추출 기술을 교체한 참조다. 실제 잠금 및 감사 결과는 별도 확인한다.
 
 | 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
 |---|---|---|---|---|
 | B34 | `faster-whisper` | **1.2.1** | 백엔드 | [PyPI 버전](https://pypi.org/project/faster-whisper/1.2.1/), [공식 저장소](https://github.com/SYSTRAN/faster-whisper) |
-| B35 | `docling` | **2.154.0** | 백엔드 | [PyPI 버전](https://pypi.org/project/docling/2.154.0/), [공식 저장소](https://github.com/docling-project/docling) |
+| B35 | `pdfplumber` | **0.11.11** | 백엔드 | [PyPI 버전](https://pypi.org/project/pdfplumber/0.11.11/), [공식 저장소](https://github.com/jsvine/pdfplumber) |
 
 **현행 선언 패키지**
 
@@ -374,6 +376,7 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.14 | 2026-11-30 | PDF 추출을 pdfplumber로 변경하고 pypdf를 출력 검증 테스트로 한정 |
 | 1.13 | 2026-11-30 | 현재 채택 기술·버전과 Compose 구성을 반영하고 공식 버전 참조를 보강 |
 | 1.12 | 2026-11-30 | ADR-001~005 및 모델 승인 시 전환 정책 반영; 기존 기술·버전 유지 |
 | 1.11 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |

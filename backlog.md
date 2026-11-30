@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.3 |
+| 현재 버전 | 2.4 |
 | 갱신일 | 2026-11-30 |
 | 책임 | BL 작업 묶음·담당 팀·3일 실행 계획·요구사항/이슈/인수 연결 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [요구사항 추적](requirements-traceability.md), [AGENTS.md](AGENTS.md) |
@@ -203,6 +203,8 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 
 - [ ] `BL-010-T01` 형식별 표/한글/실패 fixture(1일).
 - [ ] `BL-010-T02` 동시 quota·중복·권한 시험(1–2일).
+
+PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복 문자열, 빈 셀·병합 범위와 페이지별 구조 불확실성을 검증한다. 선 없는 표·복잡한 중첩 표·회전·다단 문서와 스캔 PDF는 별도 검증이 필요하다. [BE PR #45](https://github.com/clockout-tf/haejwo-be/pull/45)의 PoC는 제공된 두 자료에 한정되며 인수 완료를 뜻하지 않는다.
 
 **인수 연결:** AT-01, AT-03, AT-06 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #21](https://github.com/clockout-tf/haejwo-be/issues/21), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
 
@@ -635,7 +637,7 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 
 **목표:** 가상 어댑터 시험과 실제 연동 시험을 구분하여 AT-01~42 전수 인수, 2026-12-28 평가 준비.
 
-**수용 기준:** 실제 Google External/Testing 계정·권한/Drive/Gmail, Chrome·Edge 마이크/PC, STT/Docling/OpenAI, PDF·Slack/Discord, 삭제/복원·권한·성능/비용·CI/보안 결과를 커밋과 환경별 증적 연결. Google 테스트 사용자 100명·7일 만료는 평가 전 재확인, 공개 OAuth 심사 완료는 평가 선행 조건 아님. 모든 AT 통과/승인 또는 명시된 실패·보류 보고; 테스트 가상 데이터만.
+**수용 기준:** 실제 Google External/Testing 계정·권한/Drive/Gmail, Chrome·Edge 마이크/PC, STT/pdfplumber/OpenAI, PDF·Slack/Discord, 삭제/복원·권한·성능/비용·CI/보안 결과를 커밋과 환경별 증적 연결. Google 테스트 사용자 100명·7일 만료는 평가 전 재확인, 공개 OAuth 심사 완료는 평가 선행 조건 아님. 모든 AT 통과/승인 또는 명시된 실패·보류 보고; 테스트 가상 데이터만.
 
 - [ ] `BL-041-T01` S7: 실제 Google·브라우저·AI 증적(3일).
 - [ ] `BL-041-T02` S8: 통합 AT 전수 및 결함 수정(3일).
@@ -741,6 +743,7 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.4 | 2026-11-30 | pdfplumber 추출 및 별도 검증 범위를 백로그에 연결 |
 | 2.3 | 2026-11-30 | FE/BE dev 루트의 AGENTS.md·CONVENTIONS.md 현황을 반영하고 BL-046을 현행성 검토로 조정 |
 | 2.2 | 2026-11-30 | FE/BE 코딩 컨벤션 파일 복구 작업과 확인 범위 추가 |
 | 2.1 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제와 소속 조회 인수 작업 연결 |

@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.9 |
+| 현재 버전 | 1.10 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [API v1.10](api.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.2](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.12](system-architecture.md), [API v1.10](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -250,13 +250,13 @@ classDiagram
         <<interface>>
         +transcribe(audio, dictionary) TranscriptResult
     }
-    class DoclingAdapter
+    class PdfPlumberAdapter
     class FasterWhisperAdapter
     DocumentService --> FileStorage
     DocumentService --> DocumentExtractor
     TranscriptionService --> FileStorage
     TranscriptionService --> SpeechRecognizer
-    DoclingAdapter ..|> DocumentExtractor
+    PdfPlumberAdapter ..|> DocumentExtractor
     FasterWhisperAdapter ..|> SpeechRecognizer
 ```
 
@@ -275,7 +275,7 @@ classDiagram
 | `FileStorage` | `calculate_logical_usage`: 사용자별 논리 참조 사용량 산정 |
 | `FileStorage` | `put_staged`, `attach_ref`: 임시 바이트 저장·참조 확정 |
 | `FileStorage` | `read_bytes`, `purge_if_unreferenced`: 내부 읽기·유효 참조 없는 객체 정리 |
-| `DocumentExtractor.extract` | 허용 바이트를 본문·표·근거 위치로 변환. DoclingAdapter는 텍스트 PDF 경로를 구현한다. |
+| `DocumentExtractor.extract` | 허용 바이트를 본문·표·근거 위치로 변환. PdfPlumberAdapter는 텍스트 PDF 경로를 구현한다. |
 | `SpeechRecognizer.transcribe` | 검증 음성과 단어집으로 원문·자동 보정·시간 구간 생성. FasterWhisperAdapter가 선정 STT를 연결한다. |
 | PC command 연결 | workflow가 요청·실행권·결과를 관리하고 실제 파일 조작은 활성 브라우저가 수행한다. |
 
@@ -758,6 +758,7 @@ classDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.10 | 2026-11-30 | 텍스트 PDF 추출 어댑터를 PdfPlumberAdapter로 변경 |
 | 1.9 | 2026-11-30 | 운영 클래스 의존 관계와 팀 삭제 작업을 모듈별로 정리 |
 | 1.8 | 2026-11-30 | 마지막 관리자 탈퇴·팀 백업·독립 팀 삭제 및 소속 조회 책임 추가 |
 | 1.7 | 2026-11-30 | 기존 업무 클래스 유지; 서비스 운영 책임만 계약에 맞춰 수정 |
