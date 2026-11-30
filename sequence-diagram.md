@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.7 |
+| 현재 버전 | 1.8 |
 | 갱신일 | 2026-11-30 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
 | 상태 | 현행 설계 기준 |
@@ -13,12 +13,13 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.8 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 및 운영 소속 조회 흐름 보완 |
 | 1.7 | 2026-11-30 | 기존 업무 호출 순서 유지; SQ-14 운영 호출 변경 |
 | 1.6 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
 
 ---
 
-기준: 기능 요구사항 v3.1 · 유스케이스 v2.4 · 시스템 구조도 v2.8 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
+기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.10 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -134,7 +135,7 @@ sequenceDiagram
     end
 ```
 
-공개 로그인 시작도 JSON 크기 제한을 적용한다. GET 및 OAuth callback은 별도 계약을 따른다. multipart 파일/필드 개수·구문 오류는 400, 필드 스키마 오류는 422. 자세한 수치와 예외는 API v1.8 참조.
+공개 로그인 시작도 JSON 크기 제한을 적용한다. GET 및 OAuth callback은 별도 계약을 따른다. multipart 파일/필드 개수·구문 오류는 400, 필드 스키마 오류는 422. 자세한 수치와 예외는 API v1.10 참조.
 
 ## 3. SQ-02 예약 실행 및 활성 슬롯
 
@@ -721,23 +722,55 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor U as 소유자
-    participant A as FastAPI lifecycle
+    actor U as 탈퇴 사용자
+    participant FE as 마이페이지
+    participant API as FastAPI
+    participant LIFE as lifecycle
+    participant AUTH as auth
     participant D as PostgreSQL
     participant W as Worker
     participant S as S3 및 검색/캐시
-    U->>A: POST /deletions/preview
-    A->>D: 권한 및 영향 범위 조회
-    A-->>U: 삭제 범위와 영향 digest
-    U->>A: POST /deletions/{deletion_id}/confirm
-    A->>D: TX 영향 재검사와 접근 차단·실행권 무효화·정리 Job 등록
-    A-->>U: 삭제 접수
-    W->>D: 독립 만료 대상 및 유효 하위와 작업 참조 검사
-    W->>S: 만료 콘텐츠/파생 데이터 및 유효 참조 없는 바이트 정리
-    W->>D: TX 저장소별 성공 또는 실패 기록
+    U->>FE: 회원 탈퇴 선택
+    FE->>API: POST /deletions/preview
+    API->>LIFE: previewDeletion
+    LIFE->>D: 개인 영향·마지막 관리자 팀·digest·revision 조회
+    LIFE-->>API: 삭제 영향 범위
+    API-->>FE: 영향 범위와 선택 가능한 팀
+    opt 마지막 관리자 팀이 있음
+        loop 팀별 백업·삭제 시점 선택
+            FE->>U: 백업 확인 또는 건너뛰기, 즉시 삭제 또는 90일 보존
+            opt 백업 다운로드 선택
+                FE->>API: POST /deletions/{deletion_id}/teams/{org_id}/backup
+                API->>LIFE: exportTeamBackup
+                LIFE->>D: 계정·digest·팀 revision·마지막 관리자 재검사
+                LIFE-->>FE: 허용된 팀 데이터 ZIP, no-store
+            end
+        end
+    end
+    FE->>API: POST /deletions/{deletion_id}/confirm + team_dispositions
+    API->>LIFE: confirmDeletion
+    LIFE->>D: TX 최신 영향·digest·팀 revision·마지막 관리자 여부 재검사
+    alt 영향 또는 revision 변경
+        LIFE-->>API: 409 DELETE_IMPACT_CHANGED
+        API-->>FE: 새 미리보기 요구, 삭제 미실행
+    else 확인 가능
+        LIFE->>AUTH: TX 계정 접근·세션·팀 소속 회수
+        AUTH->>D: 개인 접근 차단 및 팀 접근 해제
+        LIFE->>D: 같은 TX 개인 deletion_tasks 및 팀별 team_purge_tasks 등록
+        Note over LIFE,D: delete_now는 purge_due_at을 현재로 설정. retain_90d는 최대 90일로 설정하며 기존 만료일은 연장하지 않는다.
+        LIFE-->>API: 탈퇴와 팀 삭제 접수
+        API-->>FE: 202 삭제 접수
+        W->>D: 계정 상태와 무관하게 개인 삭제 작업 실행
+        W->>D: purge_due_at이 지난 팀 삭제 작업 조회
+        W->>S: 팀 데이터와 파생 데이터 정리
+        W->>D: TX 팀 메타데이터·소속·단어집·귀속 정리 및 작업 결과 기록
+    end
 ```
 
-- 삭제 영향 범위를 조회하고 최종 확인 시 다시 검사한다. 논리 접근 차단과 정리 Job 등록을 함께 확정한다.
+- 삭제 영향 범위를 조회하고 최종 확인 시 digest, 팀 revision, 마지막 관리자 여부를 다시 검사한다. 하나라도 바뀌면 409로 새 미리보기를 요구한다.
+- 팀별 백업은 탈퇴 확정 전에만 다운로드한다. 백업 실패는 탈퇴를 막지 않으며 사용자는 백업을 건너뛸 수 있다. 서버는 장기 백업 사본을 남기지 않는다.
+- 최종 확인은 개인 삭제와 팀 삭제 작업을 같은 트랜잭션에 등록한다. 개인 작업은 계정 상태와 무관하게 실행하고, 팀 작업은 `purge_due_at`을 기준으로 별도 실행한다.
+- `delete_now`는 접근을 즉시 막고 팀 삭제 작업의 기한을 현재로 둔다. `retain_90d`도 기존 데이터 만료 기한을 연장하지 않는다.
 - Worker는 개별 기한과 유효 하위·파일 참조를 검사하여 만료 콘텐츠·식별정보를 제거하고 최소 관계만 유지한다. 유효 참조 없는 저장 바이트를 정리하며 실패 저장소만 재처리한다.
 - 늦은 Job 결과, 검색·캐시·백업의 재노출을 차단한다. 승인 보고서와 원본·첨부를 각각 인가하고 외부 사본을 임의 회수하지 않는다.
 - 세부 독립 만료/삭제 조건: BR-15/16, 상태 전이 9절, ERD 10절. UC-06-05~09, BR-01/15/16, AT-11/17/20/31/33.
@@ -747,6 +780,7 @@ sequenceDiagram
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
 | [`previewDeletion`](api.md#op-previewDeletion) | `POST /deletions/preview` |
+| [`exportTeamBackup`](api.md#op-exportTeamBackup) | `POST /deletions/{deletion_id}/teams/{org_id}/backup` |
 | [`confirmDeletion`](api.md#op-confirmDeletion) | `POST /deletions/{deletion_id}/confirm` |
 | [`getDeletion`](api.md#op-getDeletion) | `GET /deletions/{deletion_id}` |
 
@@ -763,8 +797,8 @@ sequenceDiagram
     participant OPS as service_ops
     participant MOD as workflow / 공통 저장 기능
     participant DB as PostgreSQL
-    O->>FE: 팀 조회 / 등록 / 제거 / 사용량
-    FE->>API: /api/v1/ops/* (변경: CSRF·멱등 키)
+    O->>FE: 팀·소속 조회 / 가입자 확인 / 팀 관리
+    FE->>API: /api/v1/ops/* (변경: CSRF·멱등 키·expected_revision)
     API->>AUTH: 세션 및 독립 grant 확인
     alt 권한 없음
         API->>OPS: 거부 감사
@@ -774,13 +808,25 @@ sequenceDiagram
         OPS->>DB: TX, 최신 grant 확인
         alt 팀 목록 또는 사용량 조회
             OPS->>AUTH: 팀 목록 또는 팀 존재 확인
-            OPS->>MOD: 선택 팀/기간 집계 (동일 스냅샷)
+            OPS->>MOD: 선택 팀·기간 집계 (동일 스냅샷)
             MOD-->>OPS: AI/논리 저장량 DTO
             OPS->>DB: 조회 감사 확정
+        else 팀 구성원·소속 조회
+            OPS->>AUTH: 기존 소속과 현재 상태 조회
+            AUTH->>DB: user_id·inactive/member/admin·revision 조회
+            Note over AUTH,DB: absent인 사용자는 목록 행으로 반환하지 않는다.
+            OPS->>DB: members_read 감사 기록
+        else 정확한 이메일로 가입자 조회
+            OPS->>AUTH: 이메일 완전 일치·선택 팀 소속 조회
+            AUTH->>DB: user_id와 absent/inactive/member/admin 조회
+            OPS->>DB: user_lookup 감사 기록, 이메일 제외
         else 팀 등록·소속 변경·제거
             OPS->>AUTH: 가입/기대 revision·소속·관리자 제약 검사
-            AUTH->>DB: 팀·소속·state_version 확정 후보
-            OPS->>DB: 동일 TX 감사·멱등 결과 기록
+            AUTH->>DB: 팀·소속·state_version 변경
+            opt 서비스 관리자가 팀 제거
+                OPS->>DB: purge_due_at 설정과 team_purge_tasks 등록
+            end
+            OPS->>DB: 같은 TX 감사·멱등 결과 기록
         end
         alt TX 및 감사 성공
             API-->>FE: 허용 DTO, no-store
@@ -790,7 +836,19 @@ sequenceDiagram
     end
 ```
 
-권한 자체의 부여/회수는 배포 운영 절차에서 실행한다. 운영 조회에는 외부 효과가 없고 팀 제거는 개인 데이터 삭제가 아니다. 귀속은 AI Job/시도 및 파일 참조·예약 생성 시 원자적으로 고정한다. 기존 업무 시퀀스는 유지한다.
+권한 자체의 부여/회수는 배포 운영 절차에서 실행한다. 운영 조회에는 외부 효과가 없고 팀 제거는 개인 데이터 삭제가 아니다. 소속 목록은 기존 관계와 상태만 반환하며 `absent` 행은 만들지 않는다. 가입자 조회는 정확한 이메일만 받고, 요청 본문과 이메일을 로그·감사에 남기지 않는다. 팀 제거는 팀 접근을 해제하고 기본 90일 이내 삭제 작업을 등록한다. 귀속은 AI Job/시도 및 파일 참조·예약 생성 시 원자적으로 고정한다. 기존 업무 시퀀스는 유지한다.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`listOpsTeams`](api.md#op-listOpsTeams) | `GET /ops/teams` |
+| [`listOpsTeamMembers`](api.md#op-listOpsTeamMembers) | `GET /ops/teams/{org_id}/members` |
+| [`lookupOpsUser`](api.md#op-lookupOpsUser) | `POST /ops/users/lookup` |
+| [`createOpsTeam`](api.md#op-createOpsTeam) | `POST /ops/teams` |
+| [`retireOpsTeam`](api.md#op-retireOpsTeam) | `POST /ops/teams/{org_id}/retire` |
+| [`setOpsMembership`](api.md#op-setOpsMembership) | `PUT /ops/teams/{org_id}/members/{user_id}` |
+| [`getOpsUsage`](api.md#op-getOpsUsage) | `GET /ops/usage` |
 
 ### 연동 해제·백업 서명·대조 호출
 
@@ -811,6 +869,7 @@ sequenceDiagram
 | SQ-04~06 | DF-01~03, UC-01-08~12, UC-02, UC-03, UC-04-01/02 | 파일 예약, PC, 전사, AI 생성·검수 |
 | SQ-07~09 | DF-04, UC-04-03~21 | 편집·승인·발송·저장·수신 |
 | SQ-10~11 | DF-05, UC-05 | 증빙 규칙·독립 판정·SSE/채널 |
-| SQ-12~13 | DF-06, UC-06 | 백업·복원·보존·삭제 |
+| SQ-12~13 | DF-06, UC-06 | 백업·복원·보존·개인 및 팀 삭제 |
+| SQ-14 | UC-07 | 운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
 
-원본 추적·가이드·설정·단어집·관리자 조회는 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
+원본 추적·가이드·설정·단어집은 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.

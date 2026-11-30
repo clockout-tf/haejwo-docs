@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.9 |
+| 현재 버전 | 1.10 |
 | 갱신일 | 2026-11-30 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
 | 상태 | 현행 설계 기준 |
@@ -13,13 +13,14 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.10 | 2026-11-30 | 팀 revision 및 expected_revision 최솟값을 1로 통일; SQ-13/14 흐름 갱신 |
 | 1.9 | 2026-11-30 | 탈퇴 API 팀 선택·백업 및 운영 소속 조회 API 추가; 총 132 operation |
 | 1.8 | 2026-11-30 | 기존 업무 124개 유지; 운영 API 5개 및 상한 2차 검토 |
 | 1.7 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
 
 ---
 
-기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.9 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
+기준: 기능 요구사항 v3.2 · 유스케이스 v2.5 · 시스템 구조도 v2.10 · 기술 스택 v1.12 · ADR-003~005 · 개발 인계 v1.3의 코드 규칙. 현행 문서의 최신 버전을 기준으로 해석한다.
 
 **목차**
 
@@ -52,7 +53,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.8.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 현재 코드의 계약 변경 및 확인된 오류 경로를 반영한 개정안이다. 정적 정합성은 확인했으나 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.9.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 현재 코드의 계약 변경 및 확인된 오류 경로를 반영한 개정안이다. 정적 정합성은 확인했으나 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -3673,7 +3674,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.8.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.9.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -5787,7 +5788,7 @@ required: [checks]
 |---|---|---|---|
 | `org_id` | UUID | 필수 / 불허 | 팀 ID |
 | `name` | 문자열 | 필수 / 불허 | 팀 이름 |
-| `revision` | 정수 | 필수 / 불허 | 미리보기 시점 팀 변경 버전 |
+| `revision` | 정수 | 필수 / 불허 | 미리보기 시점 팀 변경 버전; minimum=1 |
 
 <a id="schema-DeleteResource"></a>
 #### 삭제 영향 대상 — `DeleteResource`
@@ -5816,7 +5817,7 @@ required: [checks]
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `org_id` | UUID | 필수 / 불허 | 마지막 관리자인 팀 ID |
-| `expected_revision` | 정수 | 필수 / 불허 | 미리보기의 팀 변경 버전 |
+| `expected_revision` | 정수 | 필수 / 불허 | 미리보기의 팀 변경 버전; minimum=1 |
 | `backup_choice` | 문자열(열거값) | 필수 / 불허 | `acknowledged` 또는 `skip` |
 | `retention` | 문자열(열거값) | 필수 / 불허 | `delete_now` 또는 `retain_90d` |
 
@@ -5826,7 +5827,7 @@ required: [checks]
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `impact_digest` | 문자열 | 필수 / 불허 | 탈퇴 영향 확인용 SHA-256 digest |
-| `expected_revision` | 정수 | 필수 / 불허 | 해당 팀의 미리보기 시점 변경 버전 |
+| `expected_revision` | 정수 | 필수 / 불허 | 해당 팀의 미리보기 시점 변경 버전; minimum=1 |
 
 <a id="schema-Deletion"></a>
 #### 삭제 작업 상태 — `Deletion`
@@ -6292,7 +6293,7 @@ required: [checks]
 | `status` | string | 팀 상태; active, retired |
 | `active_member_count` | integer · int64 | 활성 구성원 수; minimum=0 |
 | `active_admin_count` | integer · int64 | 활성 팀 관리자 수; minimum=0 |
-| `revision` | integer · int64 | 팀 변경 버전; minimum=0 |
+| `revision` | integer · int64 | 팀 변경 버전; minimum=1 |
 | `purge_due_at` | UTC 시각 / null | 팀 데이터 삭제 기한. active이면 null, retired이면 예정 시각. |
 
 <a id="schema-OpsTeamList"></a>
@@ -6323,7 +6324,7 @@ required: [checks]
 | 필드 | 타입 | 의미·제약 |
 |---|---|---|
 | `org_id` | string · uuid | 팀 ID |
-| `revision` | integer · int64 | 조회한 팀 변경 버전 |
+| `revision` | integer · int64 | 조회한 팀 변경 버전; minimum=1 |
 | `items` | array of OpsTeamMember | 기존 소속 목록; maxItems=100 |
 | `next_cursor` | string/null | 불투명 다음 커서 |
 
@@ -6374,7 +6375,7 @@ required: [checks]
 
 | 필드 | 타입 | 의미·제약 |
 |---|---|---|
-| `expected_revision` | integer · int64 | 조회한 팀 변경 버전; minimum=0 |
+| `expected_revision` | integer · int64 | 조회한 팀 변경 버전; minimum=1 |
 
 <a id="schema-OpsMembershipSet"></a>
 #### OpsMembershipSet
@@ -6383,7 +6384,7 @@ required: [checks]
 
 | 필드 | 타입 | 의미·제약 |
 |---|---|---|
-| `expected_revision` | integer · int64 | 조회한 팀 변경 버전; minimum=0 |
+| `expected_revision` | integer · int64 | 조회한 팀 변경 버전; minimum=1 |
 | `expected_state` | string | 현재 소속 상태; absent, inactive, member, admin |
 | `state` | string | 목표 소속 상태; inactive, member, admin |
 
