@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.14 |
+| 현재 버전 | 1.15 |
 | 갱신일 | 2026-12-01 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.6](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.14](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.7](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.14](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -3563,6 +3563,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-02, AT-38. 전체 사용자 목록이나 부분 검색은 제공하지 않는다. 정확한 이메일만 조회하고, 요청 본문은 애플리케이션·접근 로그에 남기지 않는다. 선택적으로 `org_id`를 보내면 해당 팀의 현재 소속 상태를 반환한다. 조회 결과는 `user_lookup`으로 감사하며 이메일은 감사 이벤트에 기록하지 않는다.
 
+이메일을 대소문자 구분 없이 완전 일치로 비교한다. 같은 이메일을 가진 활성 계정이 여러 개면 임의의 계정을 선택하지 않는다. `422 VALIDATION_ERROR`와 중복 안내를 반환하며 계정 UUID나 이메일은 오류 응답에 포함하지 않는다.
+
 - 입력: `X-Haejwo-User` (header, 선택), `X-CSRF-Token` (header, 필수)
 - 본문: [`OpsUserLookup`](#schema-OpsUserLookup) · 최대 16 KiB
 - 응답: 200 [`OpsUserLookupResult`](#schema-OpsUserLookupResult)
@@ -6568,6 +6570,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.15 | 2026-12-01 | 동일 이메일의 여러 계정 조회 차단과 중복 안내 명시 |
 | 1.14 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.13 | 2026-12-01 | 운영 사용량 조회 시점 명시 |
 | 1.12 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
