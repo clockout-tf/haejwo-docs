@@ -7,7 +7,7 @@
 | 현재 버전 | 1.10 |
 | 갱신일 | 2026-12-01 |
 | 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
-| 기준 | [기능 요구사항 v3.4](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [API v1.12](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.5](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [API v1.13](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---

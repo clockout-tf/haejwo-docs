@@ -7,7 +7,7 @@
 | 현재 버전 | 1.9 |
 | 갱신일 | 2026-12-01 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항 v3.4](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [ERD v1.10](erd.md), [기술 스택 v1.14](tech-stack.md) |
+| 기준 | [기능 요구사항 v3.5](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [ERD v1.10](erd.md), [기술 스택 v1.14](tech-stack.md) |
 | 상태 | 현행 설계 기준 |
 
 ---

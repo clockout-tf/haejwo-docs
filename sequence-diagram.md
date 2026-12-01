@@ -7,7 +7,7 @@
 | 현재 버전 | 1.10 |
 | 갱신일 | 2026-12-01 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.4](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.5](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -126,7 +126,7 @@ sequenceDiagram
     end
 ```
 
-공개 로그인 시작도 JSON 크기 제한을 적용한다. GET 및 OAuth callback은 별도 계약을 따른다. multipart 파일/필드 개수·구문 오류는 400, 필드 스키마 오류는 422. 자세한 수치와 예외는 [API v1.12](api.md) 참조.
+공개 로그인 시작도 JSON 크기 제한을 적용한다. GET 및 OAuth callback은 별도 계약을 따른다. multipart 파일/필드 개수·구문 오류는 400, 필드 스키마 오류는 422. 자세한 수치와 예외는 [API v1.13](api.md) 참조.
 
 ## 3. SQ-02 예약 실행 및 활성 슬롯
 

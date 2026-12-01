@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: 해줘 API 계약
-  version: 1.11.0
+  version: 1.11.1
   description: 개인별 AI 사용량과 팀별 저장량을 구분한 HTTP 설계 계약. 총 133 operation. 운영 API의 구현·런타임 인수 검증은 미완료다.
   x-document-info:
-    current_version: 1.11.0
+    current_version: 1.11.1
     updated_at: '2026-12-01'
     responsibility: HTTP 기계 판독 계약
-    basis: 상세 기능 · 유스케이스 · 시스템 구조도 · API v1.12 · ADR-018
+    basis: 상세 기능 · 유스케이스 · 시스템 구조도 · API v1.13 · ADR-018
     status: 현행 설계 기준
 servers:
 - url: /api/v1
@@ -9902,6 +9902,7 @@ paths:
       x-ui-error-action: 가입·소속 결과와 운영 감사 상태를 확인하고 이메일은 다시 필요할 때만 입력한다.
   /ops/users/{user_id}/ai-usage:
     get:
+      x-ui-refresh-policy: 최초 진입·화면 새로고침·브라우저 새로고침 시 요청한다. 사용자와 기간 변경은 다음 새로고침에 적용하고 주기적 자동 조회는 하지 않는다.
       tags:
       - 서비스 운영 관리
       summary: 개인별 AI 사용량 조회
@@ -9988,6 +9989,7 @@ paths:
       x-ui-error-action: 사용자와 기간, 서비스 관리자 권한 및 운영 감사 상태를 확인한다.
   /ops/usage:
     get:
+      x-ui-refresh-policy: 최초 진입·화면 새로고침·브라우저 새로고침 시 요청한다. 팀 변경은 다음 새로고침에 적용하고 주기적 자동 조회는 하지 않는다.
       tags:
       - 서비스 운영 관리
       summary: 팀별 저장소 사용량 조회
@@ -16748,6 +16750,9 @@ x-request-body-policy:
   protected_mutations: 경로/쿼리 검증 후 본문 읽기 전에 세션·선택 계정·Origin·CSRF 검사, dispatch 및 TX 확정 시 재검사
   ops_json_max_bytes: 16384
 x-version-history:
+- version: 1.11.1
+  date: '2026-12-01'
+  change: 운영 사용량 조회 시점 명시
 - version: 1.11.0
   date: '2026-12-01'
   change: 개인 AI 사용량과 팀 저장량 조회를 분리하고 USD 표시 및 귀속 완전성 추가
