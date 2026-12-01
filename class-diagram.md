@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.11 |
+| 현재 버전 | 1.12 |
 | 갱신일 | 2026-12-01 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [기능 요구사항 v3.5](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [API v1.13](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.6](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.14](system-architecture.md), [API v1.14](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -727,7 +727,7 @@ classDiagram
 
 `auth`가 팀과 독립 운영 grant를 소유하며 `service_ops`가 팀 변경·소속 조회·정확 이메일 가입자 조회·허용 집계·감사를 조율한다. 소속 목록에는 UUID와 상태만 포함한다. 이메일 조회는 완전 일치이며 요청 본문·이메일을 로그나 감사 이벤트에 저장하지 않는다. `workflow`의 AI 사용량 책임과 공통 저장 기능은 각각 귀속·집계를 제공한다. `lifecycle`은 팀 백업과 계정 독립 `team_purge_tasks` 처리를 담당한다. 일반 팀 제거는 기본 90일 이내 삭제를 예약하고, 마지막 관리자 탈퇴는 `delete_now` 또는 `retain_90d`를 반영한다. 기존 모듈에 역의존을 추가하지 않는다. 감사 실패는 조회/변경을 중단한다.
 
-프런트엔드 `/ops`의 `OpsPage`, `useOpsTeams`, `listTeamMembers`, `lookupUser`, `createTeam`, `retireTeam`, `setTeamMembership`, `useOpsUsage`, `getOpsUserAiUsage`는 `features/service-ops`에 두고 OpenAPI 생성 타입을 사용한다. 개인 AI 사용량에는 사용자 ID를, 팀 저장량에는 선택한 팀 ID를 전달한다. 이메일로 조회한 가입 사용자 ID와 해당 팀의 소속 상태를 지정 동작에만 전달한다. 기존 `/admin` 화면 및 업무 모듈은 유지한다. 운영 권한은 UI 추정으로 결정하지 않는다.
+프런트엔드 `/ops`의 `OpsPage`, `useOpsTeams`, `listTeamMembers`, `lookupUser`, `createTeam`, `retireTeam`, `setTeamMembership`, `useOpsUsage`, `getOpsUserAiUsage`는 `features/service-ops`에 두고 OpenAPI 생성 타입을 사용한다. 개인 AI와 개인 저장량에는 사용자 ID를, 저장량 팀 필터에는 선택한 팀 ID를 전달한다. 이메일로 조회한 가입 사용자 ID와 해당 팀의 소속 상태를 지정 동작에만 전달한다. 기존 `/admin` 화면 및 업무 모듈은 유지한다. 운영 권한은 UI 추정으로 결정하지 않는다.
 
 기존 클래스 다이어그램은 설계 책임과 공개 기능 수준에서 유지한다. 새 운영 클래스/메서드는 구현 대상 설계이며 현재 코드에 존재한다고 간주하지 않는다.
 
@@ -758,6 +758,7 @@ classDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.12 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.11 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
 | 1.10 | 2026-11-30 | 텍스트 PDF 추출 어댑터를 PdfPlumberAdapter로 변경 |
 | 1.9 | 2026-11-30 | 운영 클래스 의존 관계와 팀 삭제 작업을 모듈별로 정리 |

@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.13 |
+| 현재 버전 | 1.14 |
 | 갱신일 | 2026-12-01 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.5](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.6](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.14](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -43,7 +43,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.11.1](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 팀 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.12.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -98,7 +98,7 @@
 
 ### 요청 상한 2차 검토
 
-기존 업무 API 수(124)는 요청량 상한이 아니다. 운영 API 7개는 최소 범위다. 50 MB 단일 파일·51 MB multipart는 업무 파일 상한과 일치하므로 유지한다. 한 보고서 20개·2 GiB/사용자 저장 제한은 전송 1회의 크기와 구분한다. JSON 2 MB는 보고서 편집·구조화 본문을 고려한 업무 경로 초기값으로 유지하되 실제 p95 및 메모리 사용량으로 확인한다. 신규 운영 명령은 작은 필드만 필요하므로 16 KiB로 제한한다. 목록 기본 20/최대 100, AI 조회 최대 31일/최근 90일, 저장량은 현재치로 제한한다. 무제한 전체 목록·다운로드는 없다.
+기존 업무 API 수(124)는 요청량 상한이 아니다. 운영 API 8개는 최소 범위다. 50 MB 단일 파일·51 MB multipart는 업무 파일 상한과 일치하므로 유지한다. 한 보고서 20개·2 GiB/사용자 저장 제한은 전송 1회의 크기와 구분한다. JSON 2 MB는 보고서 편집·구조화 본문을 고려한 업무 경로 초기값으로 유지하되 실제 p95 및 메모리 사용량으로 확인한다. 신규 운영 명령은 작은 필드만 필요하므로 16 KiB로 제한한다. 목록 기본 20/최대 100, AI 조회 최대 31일/최근 90일, 저장량은 현재치로 제한한다. 무제한 전체 목록·다운로드는 없다.
 
 기존 AI 64k 입력/8k 출력, Job당 USD 0.30 및 사용자 동시 호출 1개는 현재 초기값 유지. 첨부 ADR-004의 단가 기준 미캐시 최대 1회 mini $0.084, Luna $0.0104이며 3회 각각 $0.252/$0.0312이다. 0.30은 Job 단위(생성·검수 각각)로 전체 보고서 비용 상한이 아니다. 모델 사용량 및 제공자 과금은 실제 값으로 확정하며 가격·컨텍스트 미확인 시 호출 금지. 현재 구현은 UTF-8 바이트 수+스키마/지시문+4096으로 보수 추정하므로 긴 한국어 자료의 과도 차단 여부를 검증한다. 사용자/팀/서비스 총 예산과 처리량은 실측·운영 예산 승인 후 확정한다. [ADR-016](adr/ADR-016.md) 및 [backlog BL-044](backlog.md#bl-044) 참조.
 
@@ -3503,7 +3503,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 조회 결과는 안전한 집계/팀 메타데이터로 제한한다. 변경은 Origin/CSRF·멱등 키·기대 revision을 검사하고 감사와 같은 TX에서 확정한다. 감사 실패는 500 및 결과 미공개/롤백. 운영 권한 부여·회수는 배포 운영자의 제한된 절차로만 실행한다. 팀 소속 등록에 필요한 UUID는 등록 요청자가 제공하며 실제 가입 계정 및 활성 상태를 검증한다. 이메일/Google 도메인 자동 매칭으로 관리자 권한을 부여하지 않는다. 
 
-개인 AI 사용량과 팀 저장량 화면은 최초 진입, 화면의 새로고침 버튼, 브라우저 페이지 새로고침 시 조회 요청을 보낸다. 조회에 필요한 사용자·팀·기간이 준비된 후 요청한다. 대상·기간 변경은 다음 새로고침 요청에 적용하며 주기적 자동 조회는 하지 않는다. 각 조회 요청은 DB의 집계 결과와 기준 시각 `as_of`를 반환한다.
+개인 AI 사용량과 저장량 화면은 최초 진입, 화면의 새로고침 버튼, 브라우저 페이지 새로고침 시 조회 요청을 보낸다. 조회에 필요한 사용자·팀·기간이 준비된 후 요청한다. 대상·기간 변경은 다음 새로고침 요청에 적용하며 주기적 자동 조회는 하지 않는다. 각 조회 요청은 DB의 집계 결과와 기준 시각 `as_of`를 반환한다.
 
 운영 JSON 변경 본문은 최대 16,384 bytes. 기존 업무 경로의 본문 상한과 오류 코드는 유지한다. 팀 제거는 소속·권한을 즉시 해제하고 기본 90일 안에 팀 데이터 삭제를 예약한다. 개인 자료 삭제·탈퇴·승인은 별도 처리한다. Job/외부 연동/개인 삭제 상세, 전역 사용자 목록·부분 검색, 운영 감사 조회, 강제 업무 처리 API는 제공하지 않는다. 제거된 팀은 `purge_due_at`까지 허용된 팀 메타데이터·집계를 조회할 수 있고, 삭제 완료 후 목록에서 빠진다.
 
@@ -3516,7 +3516,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [팀 제거](#op-retireOpsTeam) | `POST /ops/teams/{org_id}/retire` | 200 [`OpsTeam`](#schema-OpsTeam) |
 | [팀 구성원·팀 관리자 변경](#op-setOpsMembership) | `PUT /ops/teams/{org_id}/members/{user_id}` | 200 [`OpsTeam`](#schema-OpsTeam) |
 | [개인별 AI 사용량 조회](#op-getOpsUserAiUsage) | `GET /ops/users/{user_id}/ai-usage` | 200 [`OpsUserAiUsage`](#schema-OpsUserAiUsage) |
-| [팀별 저장소 사용량 조회](#op-getOpsUsage) | `GET /ops/usage` | 200 [`OpsUsage`](#schema-OpsUsage) |
+| [서비스·개인 저장량 및 팀 필터 조회](#op-getOpsUsage) | `GET /ops/usage` | 200 [`OpsUsage`](#schema-OpsUsage) |
 
 <a id="op-listOpsTeams"></a>
 #### 팀 목록 조회
@@ -3648,22 +3648,17 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 
 <a id="op-getOpsUsage"></a>
-#### 팀별 저장소 사용량 조회
+#### 서비스·개인 저장량 및 팀 필터 조회
 
 `GET /ops/usage` · `getOpsUsage`
 
-권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-05, AT-40. `org_id` 생략은 최초부터 미귀속인 저장 기록만 의미한다. 존재하지 않는 팀은 404다. 저장량은 DB 스냅샷 `as_of`의 유효 논리 참조·예약을 기준으로 한다. 소속 변경은 발생 당시 저장 귀속을 바꾸지 않는다. retired 팀은 `purge_due_at`까지 조회할 수 있고, 팀 정리 완료 후 `purged` 귀속은 팀·미귀속 집계에서 제외한다. 조회와 거절을 감사하며 감사 실패 시 응답을 차단한다.
+활성 세션과 독립 서비스 관리자 권한을 검사한다. `scope=service`는 서비스 전체의 논리 사용량과 물리 S3 사용량을 구분한다. `scope=user`는 `user_id`가 필요하며 해당 개인의 논리 사용량을 반환한다. `scope=team`은 `org_id`가 필요하며 현재 해당 팀에 소속된 개인 사용량을 단일 팀 소속과 다중 팀 소속으로 나누어 반환한다. 다른 범위의 식별자나 누락된 식별자는 422다. 존재하지 않거나 비활성인 사용자·팀은 404다.
 
-- 입력: `X-Haejwo-User` (header, 선택), `org_id` (query, 선택)
-- 응답: 200 [`OpsUsage`](#schema-OpsUsage)
+논리 사용량은 유효한 개인별 파일 참조와 예약을 DB 읽기 시점 `as_of`에서 집계한다. 팀 필터는 팀 소유량이 아니다. 다중 소속 사용자는 여러 팀 필터에 나타날 수 있으므로 팀별 수치를 서로 더하지 않는다. 개인별 파일 사용량 합계는 S3 물리 사용량과 같다고 보장하지 않는다. 물리 사용량은 S3에서 확인된 값과 별도 기준 시각을 제공한다. 확인할 수 없는 경우 `status=unavailable`, `bytes=null`, `as_of=null`을 반환한다. 조회와 거절을 감사하고 감사 실패 시 응답을 차단한다.
 
-| HTTP | 오류 코드 |
-|---|---|
-| 401 | `AUTH_REQUIRED`, `SESSION_EXPIRED` |
-| 403 | `ACCESS_DENIED` |
-| 500 | `INTERNAL_ERROR` |
-| 422 | `VALIDATION_ERROR` |
-| 404 | `RESOURCE_NOT_FOUND` |
+- 입력: `X-Haejwo-User` (선택), `scope` (`service`, `user`, `team`; 필수), `user_id` 또는 `org_id` (scope에 따라 필수)
+- 응답: 200 [`OpsUsage`](#schema-OpsUsage), `Cache-Control: no-store`
+- 오류: 401 `AUTH_REQUIRED`, `SESSION_EXPIRED`; 403 `ACCESS_DENIED`; 404 `RESOURCE_NOT_FOUND`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR`.
 
 <a id="op-getOpsUserAiUsage"></a>
 #### 개인별 AI 사용량 조회
@@ -3710,7 +3705,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.11.1](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.12.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -6452,13 +6447,15 @@ required: [checks]
 <a id="schema-OpsUsage"></a>
 #### OpsUsage
 
-팀 또는 미귀속의 저장량
+`scope`에 따라 서로 다른 응답을 반환한다. 각 스키마의 상세 필수 조건은 OpenAPI를 따른다.
 
-| 필드 | 타입 | 의미·제약 |
+| scope | 필드 | 의미 |
 |---|---|---|
-| `org_id` | string/null · uuid | 팀 ID; 미귀속이면 null |
-| `as_of` | string · date-time | UTC DB 집계 기준 시각 |
-| `storage` | OpsStorageUsage | 하위 스키마 참조 |
+| `service` | `as_of`, `storage`, `physical` | 논리 사용량 합계와 별도 S3 물리 사용량 |
+| `user` | `as_of`, `user_id`, `storage` | 선택한 개인의 논리 사용량 |
+| `team` | `as_of`, `org_id`, `single_team`, `multi_team` | 현재 구성원 중 단일·다중 팀 소속자의 논리 사용량 |
+
+`storage`, `single_team`, `multi_team`은 각각 사용량과 예약량을 포함하는 `OpsStorageUsage`다. `physical`은 확인 상태·물리 바이트·측정 시각을 포함한다. 미확인은 0으로 표시하지 않는다.
 
 <a id="schema-OpsUserAiUsage"></a>
 #### OpsUserAiUsage
@@ -6571,6 +6568,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.14 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.13 | 2026-12-01 | 운영 사용량 조회 시점 명시 |
 | 1.12 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
 | 1.11 | 2026-11-30 | 문서 목록과 추적 설정 응답에 제한 사유와 마지막 원문 확인 성공 시각 추가 |
