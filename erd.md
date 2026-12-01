@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.9 |
-| 갱신일 | 2026-11-30 |
+| 현재 버전 | 1.10 |
+| 갱신일 | 2026-12-01 |
 | 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
-| 기준 | [기능 요구사항 v3.3](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.12](system-architecture.md), [API v1.11](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.4](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [API v1.12](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -763,17 +763,14 @@ erDiagram
         timestamptz unknown_since "외부 결과 불명확 최초 시각 · NULL 허용"
         integer reconcile_count "현재 불명확 처리의 자동 조회 대조 횟수 0~3 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         timestamptz next_reconcile_at "다음 결과 조회 시각 · NULL 허용"
-        uuid usage_org_id FK "발생 시점 팀 귀속 · NULL과 사용량 상태로 구분"
-        text usage_attribution "team/unassigned/purged"
     }
 ```
-- 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 및 `usage_attribution='purged'`만 유지하고 나머지는 NULL. 접근 가능한 정상 행에서는 `owner_id`, `kind`, `target_id`, `effect_key`, `status`, `attempt_count`, `recovery_round`, `lease_epoch`, `input_ref`, `reconcile_count` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
+- 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state만 유지하고 나머지는 NULL. 접근 가능한 정상 행에서는 `owner_id`, `kind`, `target_id`, `effect_key`, `status`, `attempt_count`, `recovery_round`, `lease_epoch`, `input_ref`, `reconcile_count` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
 | FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
 |---|---|---|---|
-| `usage_org_id` → [`organizations`](#table-organizations).`id` | RESTRICT | 허용 | 사용량 귀속만; 팀 삭제는 관련 유효 참조 종료 이후. |
 | `owner_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
 | `workflow_id` → [`workflows`](#table-workflows).`id` | SET NULL | 허용 | 업무 관계 제거가 유효 승인 후속 처리의 자동 취소가 되지 않도록 해당 승인 ID 조건으로 판단. |
 | `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | SET NULL | 허용 | 실행이 삭제/만료되면 해당 실행의 미완료 Job 취소/불명확 처리; 유효 승인 후속 Job은 독립. |
@@ -788,7 +785,7 @@ erDiagram
 - error_info는 code/origin/stage/resolution_owner/retryable/message/request_id/external_result를 포함하고 error_code와 일치. 권한·만료·실행권 재검사 후 결과 확정.
 - 보존: [R90](#r90).
 
-- `usage_org_id`와 `usage_attribution`은 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. NULL은 `unassigned`와 `purged`를 구분하지 못하므로 집계에서 `usage_attribution`을 반드시 검사한다. 개인 소유·인가에 사용하지 않는다.
+- AI 사용량의 개인 귀속은 [서비스 운영 데이터](#서비스-운영-데이터)의 정책에 따라 `owner_id`로 확인한다. 팀별 AI 귀속은 기록하지 않는다.
 
 <a id="table-job_attempts"></a>
 ### 서버 작업 실행 시도 — `job_attempts`
@@ -822,16 +819,15 @@ erDiagram
         bigint actual_cost_microusd "확인된 실제 비용 마이크로 USD · NULL 허용"
         text usage_state "AI 사용량 확인 상태 reserved/confirmed/unknown/not_started · NULL 허용"
         jsonb pricing_snapshot "적용 모델·단가·계산 근거의 고정 기록 · NULL 허용"
-        uuid usage_org_id FK "발생 시점 팀 귀속 · NULL과 사용량 상태로 구분"
-        text usage_attribution "team/unassigned/purged"
+        uuid usage_user_id FK "AI 사용량의 개인 소유자 · 비AI·삭제 최소 행은 NULL 허용"
     }
 ```
 **외래 키 및 삭제**
 
 | FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
 |---|---|---|---|
-| `usage_org_id` → [`organizations`](#table-organizations).`id` | RESTRICT | 허용 | 사용량 귀속만; 팀 삭제는 관련 유효 참조 종료 이후. |
 | `job_id` → [`jobs`](#table-jobs).`id` | RESTRICT | 불허 | Job의 내용이 만료되어도 유효한 독립 시도 이력에 ID 연결만 유지. 새 작업 실행 불가. |
+| `usage_user_id` → [`users`](#table-users).`id` | RESTRICT | 조건부 허용 | AI 시도 생성 시 Job 소유자를 고정한다. 비AI 시도·개인 삭제 및 만료로 정리된 최소 행은 NULL. 계정 삭제 전 개인 기록을 기존 정책대로 정리한다. |
 
 
 - UQ(job_id,recovery_round,attempt_no).
@@ -844,7 +840,7 @@ erDiagram
 - 외부 접수/실패/불명확을 구분하며 민감 원문·토큰은 저장하지 않는다.
 - 보존: [R90](#r90).
 
-- `usage_org_id`와 `usage_attribution`은 [서비스 운영 데이터](#서비스-운영-데이터)의 귀속 정책을 따른다. NULL은 `unassigned`와 `purged`를 구분하지 못하므로 집계에서 `usage_attribution`을 반드시 검사한다. 개인 소유·인가에 사용하지 않는다.
+- AI 시도는 생성 시 Job의 `owner_id`를 `usage_user_id`로 고정한다. 부모 Job이 먼저 최소 관계 행으로 정리돼도 유효한 시도는 소유자를 유지하며 자체 만료·탈퇴 정책을 따른다. 소유자가 확인되지 않는 과거 시도는 추정해 귀속하지 않는다. 팀 소속 변경·팀 삭제는 개인 AI 기록을 변경하지 않는다.
 
 <a id="table-pc_commands"></a>
 ### 브라우저 PC 파일 조작 요청 — `pc_commands`
@@ -2628,28 +2624,31 @@ erDiagram
     }
 ```
 
-#### 팀별 사용량 귀속
+#### 개인 AI 및 팀별 저장량 귀속
 
-각 테이블의 `usage_org_id`는 최초 귀속 팀을 참조하고 `usage_attribution`은 `team`, `unassigned`, `purged`를 구분한다.
+AI 시도는 생성 시 Job의 개인 소유자를 고정한다. 파일 참조·예약의 `usage_org_id`는 최초 귀속 팀을 참조하고 `usage_attribution`은 `team`, `unassigned`, `purged`를 구분한다.
 
 ```mermaid
 erDiagram
-    ORGANIZATIONS o|--o{ JOBS : "Job 귀속"
-    ORGANIZATIONS o|--o{ JOB_ATTEMPTS : "AI 사용량 귀속"
+    USERS ||--o{ JOBS : "개인 소유"
+    USERS o|--o{ JOB_ATTEMPTS : "AI 사용량 소유자"
+    JOBS ||--o{ JOB_ATTEMPTS : "AI 시도"
     ORGANIZATIONS o|--o{ FILE_REFS : "저장량 귀속"
     ORGANIZATIONS o|--o{ UPLOAD_RESERVATIONS : "예약 귀속"
     ORGANIZATIONS {
         uuid id PK
     }
+    USERS {
+        uuid id PK
+    }
     JOBS {
         uuid id PK
-        uuid usage_org_id FK "NULL 허용"
-        text usage_attribution
+        uuid owner_id FK
     }
     JOB_ATTEMPTS {
         uuid id PK
-        uuid usage_org_id FK "NULL 허용"
-        text usage_attribution
+        uuid job_id FK
+        uuid usage_user_id FK "비AI·삭제 최소 행 NULL"
     }
     FILE_REFS {
         uuid id PK
@@ -2681,11 +2680,11 @@ erDiagram
 
 #### 사용량 귀속 및 조회
 
-- AI: `jobs.usage_org_id`에 Job 등록 당시 소유자의 유일한 활성 팀을 고정하고 `job_attempts.usage_org_id`에 복사한다. 동일 효과의 재시도·복구는 원 귀속을 유지한다. `usage_attribution`은 `team`, `unassigned`, `purged` 중 하나다. 신규/기존 기록은 팀 귀속이면 `team`, 팀 없음이면 `unassigned`로 기록하며 소급 배분하지 않는다.
+- AI: 시도 생성 시 `jobs.owner_id`를 `job_attempts.usage_user_id`에 고정한다. 동일 효과의 재시도·복구 시도도 같은 개인 소유자에게 귀속하며, 팀 소속에 따라 배분하거나 팀별 합계를 만들지 않는다. 기존 시도는 Job 소유자가 확인되는 경우에만 보충하고 확인 불가 기록은 추측하지 않는다. 개인 기록은 기존 보존·탈퇴 정책을 따른다.
 - 저장: `upload_reservations.usage_org_id`를 용량 예약 시 고정하고 성공한 `file_refs`에 복사한다. 예약 없는 서버 생성 파일은 논리 참조 등록 시 같은 규칙을 쓴다. 논리 참조 재사용에는 새 계량이 없다. 각 `usage_org_id`는 nullable FK → organizations.id RESTRICT이며 권한/소유권과 무관하다.
-- `jobs`, `job_attempts`, `file_refs`, `upload_reservations`에서 팀 삭제 시 `usage_org_id=NULL`, `usage_attribution='purged'`로 바꾼다. 최초부터 미귀속인 행은 `unassigned`를 유지한다. 팀 삭제 후 `purged` 행을 미귀속 통계에 합치지 않는다. 개인 용량 제한과 AI 비용 제한에 쓰는 사용자 기록은 삭제하지 않는다.
-- `auth`는 사용자의 활성 팀과 가입 상태를 확인하는 공개 읽기 기능을 제공한다. 귀속 고정과 소속 변경은 사용자 잠금을 공통으로 사용하며, 단일 팀 조회 결과가 확정된 TX에서 사용량 행을 생성한다. `CHECK (usage_attribution IN ('team','unassigned','purged'))`와 `CHECK ((usage_attribution='team') = (usage_org_id IS NOT NULL))`를 적용한다. 팀 삭제 작업은 네 테이블의 귀속을 원자적으로 정리한다. 운영 집계 인덱스는 `(usage_org_id, usage_attribution, started_at)` on `job_attempts`, `(usage_org_id, usage_attribution, expires_at)` on `file_refs`/`upload_reservations`를 사용한다.
-- 동일 DB 읽기 스냅샷 `as_of`에서 `usage_attribution='team'`인 유효 `job_attempts.started_at`의 UTC [start,end)만 팀별 집계한다. `confirmed`의 실제 입력·출력·비용, `reserved/unknown`의 예약 금액, `unknown` 건수를 분리한다. 미귀속 집계에는 `usage_attribution='unassigned'`만 포함한다. 기간은 최대 31일 및 최근 90일 내. 저장량은 동일 시점의 유효 논리 참조별 `file_blobs.size_bytes`와 유효 예약의 신고 바이트 합이다. 개인별 2 GiB 제한은 기존 사용자 기록으로 계산한다.
+- `file_refs`, `upload_reservations`에서 팀 삭제 시 `usage_org_id=NULL`, `usage_attribution='purged'`로 바꾼다. 최초부터 미귀속인 행은 `unassigned`를 유지한다. 팀 삭제 후 `purged` 행을 미귀속 통계에 합치지 않는다. 개인 AI 사용량 및 개인 용량·AI 비용 제한 기록은 팀 삭제로 변경하지 않는다.
+- `auth`는 사용자의 활성 팀과 가입 상태를 확인하는 공개 읽기 기능을 제공한다. 저장량 귀속 고정과 소속 변경은 사용자 잠금을 공통으로 사용한다. 파일 참조·예약에 `CHECK (usage_attribution IN ('team','unassigned','purged'))`와 `CHECK ((usage_attribution='team') = (usage_org_id IS NOT NULL))`를 적용한다. 팀 삭제 작업은 두 테이블의 저장 귀속을 원자적으로 정리한다. 운영 집계 인덱스는 `job_attempts(usage_user_id, started_at)`와 `file_refs`/`upload_reservations`의 `(usage_org_id, usage_attribution, expires_at)`을 사용한다.
+- 동일 DB 읽기 스냅샷 `as_of`에서 요청한 사용자에게 귀속된 유효 `job_attempts.started_at` UTC [start,end)만 개인별 집계한다. `confirmed`의 실제 입력·출력·USD 비용, `reserved/unknown`의 예약 금액, `unknown` 건수를 분리한다. 소유자를 확인할 수 없는 과거 AI 시도로 인해 기간의 완전성을 보장하지 못하면 API는 `coverage='partial'`을 표시한다. 기간은 최대 31일 및 최근 90일 내다. 저장량은 동일 시점의 유효 논리 참조별 `file_blobs.size_bytes`와 유효 예약의 신고 바이트 합이다. 개인별 2 GiB 제한은 기존 사용자 기록으로 계산한다.
 
 관련: OPS-01~06, UC-07, BR-21~24, AT-37~41. 기존 90일 보존 정책 유지.
 
@@ -2815,6 +2814,7 @@ P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 �
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.10 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
 | 1.9 | 2026-11-30 | 원본 문서의 마지막 추적 검사 성공 시각과 제한 사유 산출 기준 추가 |
 | 1.8 | 2026-11-30 | 운영 권한·감사와 사용량 귀속 ERD를 분리하고 FK 없는 삭제 작업 연결 제거 |
 | 1.7 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 작업·사용량 귀속 상태 추가 |

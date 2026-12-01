@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.11 |
-| 갱신일 | 2026-11-30 |
+| 현재 버전 | 1.12 |
+| 갱신일 | 2026-12-01 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.3](feature-specification.md), [유스케이스 v2.6](use-cases.md), [시스템 구조도 v2.12](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.4](feature-specification.md), [유스케이스 v2.7](use-cases.md), [시스템 구조도 v2.13](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -43,7 +43,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.10.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 현재 코드의 계약 변경 및 확인된 오류 경로를 반영한 개정안이다. 정적 정합성은 확인했으나 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.11.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 팀 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -3513,7 +3513,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [팀 등록](#op-createOpsTeam) | `POST /ops/teams` | 201 [`OpsTeam`](#schema-OpsTeam) |
 | [팀 제거](#op-retireOpsTeam) | `POST /ops/teams/{org_id}/retire` | 200 [`OpsTeam`](#schema-OpsTeam) |
 | [팀 구성원·팀 관리자 변경](#op-setOpsMembership) | `PUT /ops/teams/{org_id}/members/{user_id}` | 200 [`OpsTeam`](#schema-OpsTeam) |
-| [팀별 AI·저장소 사용량 조회](#op-getOpsUsage) | `GET /ops/usage` | 200 [`OpsUsage`](#schema-OpsUsage) |
+| [개인별 AI 사용량 조회](#op-getOpsUserAiUsage) | `GET /ops/users/{user_id}/ai-usage` | 200 [`OpsUserAiUsage`](#schema-OpsUserAiUsage) |
+| [팀별 저장소 사용량 조회](#op-getOpsUsage) | `GET /ops/usage` | 200 [`OpsUsage`](#schema-OpsUsage) |
 
 <a id="op-listOpsTeams"></a>
 #### 팀 목록 조회
@@ -3645,13 +3646,13 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 
 <a id="op-getOpsUsage"></a>
-#### 팀별 AI·저장소 사용량 조회
+#### 팀별 저장소 사용량 조회
 
 `GET /ops/usage` · `getOpsUsage`
 
-권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-04/05, AT-40. org_id 생략은 최초부터 미귀속인 행만 의미. 존재하지 않는 팀 404. UTC [period_start,period_end), 최대 31일, 종료≤as_of, 시작≥as_of−90일. AI는 시작 시각과 유효한 시도 기준, 저장소는 동일 DB 스냅샷 현재치. 확인 비용·미정산 예약·unknown 분리. 소속 변경은 발생 당시 귀속을 바꾸지 않는다. retired 팀은 `purge_due_at`까지 조회할 수 있고, 팀 정리 완료 후 `purged` 귀속은 팀·미귀속 집계에서 제외한다. 조회·변경·거절을 감사하며 감사 실패 시 응답/변경을 차단한다.
+권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-05, AT-40. `org_id` 생략은 최초부터 미귀속인 저장 기록만 의미한다. 존재하지 않는 팀은 404다. 저장량은 DB 스냅샷 `as_of`의 유효 논리 참조·예약을 기준으로 한다. 소속 변경은 발생 당시 저장 귀속을 바꾸지 않는다. retired 팀은 `purge_due_at`까지 조회할 수 있고, 팀 정리 완료 후 `purged` 귀속은 팀·미귀속 집계에서 제외한다. 조회와 거절을 감사하며 감사 실패 시 응답을 차단한다.
 
-- 입력: `X-Haejwo-User` (header, 선택), `org_id` (query, 선택), `period_start` (query, 필수), `period_end` (query, 필수)
+- 입력: `X-Haejwo-User` (header, 선택), `org_id` (query, 선택)
 - 응답: 200 [`OpsUsage`](#schema-OpsUsage)
 
 | HTTP | 오류 코드 |
@@ -3662,9 +3663,52 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 422 | `VALIDATION_ERROR` |
 | 404 | `RESOURCE_NOT_FOUND` |
 
+<a id="op-getOpsUserAiUsage"></a>
+#### 개인별 AI 사용량 조회
+
+`GET /ops/users/{user_id}/ai-usage` · `getOpsUserAiUsage`
+
+권한: 활성 세션과 독립 서비스 관리자 grant. UC-07-04, AT-40. 선택한 활성 사용자의 AI 시도만 소유자 기준으로 집계한다. 팀 소속·변경·삭제는 귀속에 영향을 주지 않으며 팀별 합계는 제공하지 않는다. 존재하지 않거나 비활성인 사용자는 404다. UTC `[period_start,period_end)`, 시작 < 종료, 최대 31일, 종료 시각은 `as_of` 이내, 시작 시각은 `as_of` 기준 최근 90일 이내다. 확인된 토큰·비용과 미정산 예약 비용·사용량 미확인 건수를 구분한다. 조회·거절을 `usage_read`로 감사하고 감사 실패 시 응답하지 않는다. 원문·이름·이메일·전역 사용자 목록은 반환하지 않는다. 비용은 마이크로 USD 정수이며 화면에는 `값 / 1,000,000` 달러로 표시한다. 원화 환산은 하지 않는다.
+
+- 입력: `X-Haejwo-User` (header, 선택), `user_id` (path, 필수), `period_start` (query, 필수), `period_end` (query, 필수)
+- 응답: 200 [`OpsUserAiUsage`](#schema-OpsUserAiUsage), `Cache-Control: no-store`
+- 사용자는 기존 팀 소속 목록의 ID 또는 정확한 이메일 조회 결과의 ID로 지정한다. 이 API는 사용자 검색 기능을 추가하지 않는다.
+- 조회 기간에 개인 소유자를 복구할 수 없는 유효한 과거 AI 시도(`confirmed`, `reserved`, `unknown`)가 하나라도 있으면 해당 기간을 조회한 모든 사용자에게 `coverage=partial`을 반환한다. 해당 시도를 특정 사용자에게 추측해 배분하지 않는다. 화면은 부분 집계임을 알리고 확인된 항목만 합산한다. 그런 시도가 없으면 `coverage=complete`다. `unknown_attempt_count`는 선택한 사용자의 소유자가 확인된 시도만 센다.
+
+| HTTP | 오류 코드 |
+|---|---|
+| 401 | `AUTH_REQUIRED`, `SESSION_EXPIRED` |
+| 403 | `ACCESS_DENIED` |
+| 404 | `RESOURCE_NOT_FOUND` |
+| 422 | `VALIDATION_ERROR` |
+| 500 | `INTERNAL_ERROR` |
+
+응답 예시의 `250000` 마이크로 USD는 0.25달러다. 예약 비용은 확인 비용에 더하지 않는다.
+
+```json
+{
+  "data": {
+    "user_id": "11111111-1111-4111-8111-111111111111",
+    "period_start": "2026-11-01T00:00:00Z",
+    "period_end": "2026-12-01T00:00:00Z",
+    "as_of": "2026-12-01T01:00:00Z",
+    "coverage": "complete",
+    "ai": {
+      "confirmed_input_tokens": 1000,
+      "confirmed_output_tokens": 500,
+      "confirmed_cost_microusd": 250000,
+      "reserved_cost_microusd": 50000,
+      "unknown_attempt_count": 1
+    }
+  },
+  "request_id": "22222222-2222-4222-8222-222222222222",
+  "server_time": "2026-12-01T01:00:00Z"
+}
+```
+
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.10.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.11.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -6406,16 +6450,27 @@ required: [checks]
 <a id="schema-OpsUsage"></a>
 #### OpsUsage
 
-팀 또는 미귀속의 사용량
+팀 또는 미귀속의 저장량
 
 | 필드 | 타입 | 의미·제약 |
 |---|---|---|
 | `org_id` | string/null · uuid | 팀 ID; 미귀속이면 null |
-| `period_start` | string · date-time | AI 조회 기간 시작 포함 |
-| `period_end` | string · date-time | AI 조회 기간 종료 미포함 |
 | `as_of` | string · date-time | UTC DB 집계 기준 시각 |
-| `ai` | OpsAiUsage | 하위 스키마 참조 |
 | `storage` | OpsStorageUsage | 하위 스키마 참조 |
+
+<a id="schema-OpsUserAiUsage"></a>
+#### OpsUserAiUsage
+
+한 사용자의 AI 사용량. 팀별 합계와 개인 업무 원문은 포함하지 않는다.
+
+| 필드 | 타입 | 의미·제약 |
+|---|---|---|
+| `user_id` | string · uuid | 조회한 활성 사용자 ID |
+| `period_start` | string · date-time | 조회 기간 시작 포함 |
+| `period_end` | string · date-time | 조회 기간 종료 미포함 |
+| `as_of` | string · date-time | UTC DB 집계 기준 시각 |
+| `coverage` | string | 조회 기간의 귀속 완전성. `complete` 또는 `partial` |
+| `ai` | OpsAiUsage | 확인 토큰·마이크로 USD 비용·예약 비용·미확인 건수 |
 
 ## 5. 주요 요청 예시와 구현 경계
 
@@ -6514,6 +6569,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.12 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
 | 1.11 | 2026-11-30 | 문서 목록과 추적 설정 응답에 제한 사유와 마지막 원문 확인 성공 시각 추가 |
 | 1.10 | 2026-11-30 | 팀 revision 및 expected_revision 최솟값을 1로 통일; SQ-13/14 흐름 갱신 |
 | 1.9 | 2026-11-30 | 탈퇴 API 팀 선택·백업 및 운영 소속 조회 API 추가; 총 132 operation |
