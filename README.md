@@ -35,6 +35,8 @@
 | 15 | [AGENTS](AGENTS.md) | 협업과 에이전트 개발 규칙 |
 | 16 | [Google OAuth 설정](google-oauth-setup.md) | 환경 설정 및 권한 동의 |
 
+일일 작업 기록은 [변경 기록 양식](changelog/TEMPLATE.md)을 따라 날짜별 폴더에 작성한다.
+
 ## 기준 원본
 
 제품 정책은 상세 기능 명세, HTTP 요청·응답은 OpenAPI, 데이터와 상태·호출·코드 책임은 각각의 설계 문서가 기준이다. PDF는 별도 산출물이며 Markdown 합본이 아니다. 요구사항 정의의 변경은 해당 Markdown 책임 문서에도 반영한다.
