@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 프로젝트명 | 해줘 — 지능형 문서 요약 및 딜리버리 앱 |
-| 팀명 | 해줘 팀 |
+| 팀명 | 칼퇴추진위원회 |
 | 기본 제공 보고 업무 | 주간보고서(개인), 정기보고서(제출), 회의록, 지출결의서 |
 | 사용 AI 모델 | OpenAI Responses API·Structured Outputs (`gpt-5.4-mini` 기본 모델, `gpt-6-luna` 승인 후 전환 목표), faster-whisper `large-v3-turbo` (CPU INT8) |
 | 기술 스택 | Next.js, React, TypeScript, FastAPI, SQLAlchemy, Celery, PostgreSQL, Redis, Elasticsearch, AWS S3·KMS·IAM |

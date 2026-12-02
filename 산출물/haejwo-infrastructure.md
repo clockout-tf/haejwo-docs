@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 프로젝트명 | 해줘 — 지능형 문서 요약 및 딜리버리 앱 |
-| 팀명 | 해줘 팀 |
+| 팀명 | 칼퇴추진위원회 |
 | 관측 대상 | Gateway·Next.js, FastAPI, Celery Worker/Beat, PostgreSQL·Redis·Elasticsearch·S3, AI 생성·검수·음성 전사, Kubernetes 서비스 및 워크로드 |
 | 활용 도구 | OpenTelemetry, OTel Collector, Prometheus, Grafana, Alertmanager (관측 구성 기준) |
 | 대시보드 링크 | |
