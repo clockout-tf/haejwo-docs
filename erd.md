@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.12 |
-| 갱신일 | 2026-12-01 |
+| 현재 버전 | 1.13 |
+| 갱신일 | 2026-12-02 |
 | 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
-| 기준 | [기능 요구사항 v3.7](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.14](system-architecture.md), [API v1.15](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [API v1.16](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -57,6 +57,7 @@ PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이�
 - [사용자 설정 — `user_settings`](#table-user_settings)
 - [부재 기간 — `absence_periods`](#table-absence_periods)
 - [보고서 양식 — `report_templates`](#table-report_templates)
+- [양식 원본 파일 — `report_template_assets`](#table-report_template_assets)
 - [등록 기기 — `devices`](#table-devices)
 - [입력·저장 위치 — `sources`](#table-sources)
 - [외부 알림 목적지 — `channel_destinations`](#table-channel_destinations)
@@ -155,6 +156,8 @@ erDiagram
     USERS ||--o{ CHANNEL_DESTINATIONS : "연결"
     USERS ||--o{ ABSENCE_PERIODS : "설정"
     USERS ||--o{ DEVICES : "사용"
+    USERS |o--o{ REPORT_TEMPLATES : "개인 양식 소유"
+    REPORT_TEMPLATES ||--o{ REPORT_TEMPLATE_ASSETS : "버전별 원본"
 ```
 
 **테이블별 컬럼 및 제약**
@@ -403,7 +406,8 @@ erDiagram
 erDiagram
     report_templates {
         uuid id PK "보고서 양식 식별자"
-        text template_key "양식의 논리적 식별 키"
+        uuid owner_id FK "NULL 허용 · 공용이면 NULL, 개인이면 소유자"
+        text template_key "같은 소유 범위 안에서 버전을 묶는 키"
         integer version "버전"
         jsonb schema "양식 항목·형식 정의"
         boolean enabled "활성화"
@@ -411,11 +415,47 @@ erDiagram
     }
 ```
 
-- 양식 버전의 최초 등록 시각을 보존한다. 양식 정의의 사용 여부는 `enabled`로 관리하며 업무 버전 만료와 구분한다.
+**외래 키 및 삭제**
 
-- UQ(template_key,version).
-- 승인된 양식의 항목·형식 규칙만 관리.
+| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
+|---|---|---|---|
+| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 공용 양식만 허용 | 계정 삭제 시 개인 양식 참조부터 정리한다. 소유자 변경이나 NULL 전환으로 개인 양식을 공개할 수 없다. |
+
+- 기존 행과 MVP 운영 등록 행은 공용(`owner_id IS NULL`)이다. 이관 시 기존 ID와 버전을 유지한다.
+- 양식 버전의 최초 등록 시각을 보존한다. 양식 정의의 사용 여부는 `enabled`로 관리하며 업무 버전 만료와 구분한다.
+- 기존 전역 유일 제약을 부분 유일 인덱스 두 개로 교체한다. 공용은 `UNIQUE(template_key, version) WHERE owner_id IS NULL`, 개인은 `UNIQUE(owner_id, template_key, version) WHERE owner_id IS NOT NULL`이다. 서로 다른 소유자는 공용 양식이나 다른 사람과 같은 키로 v1을 가질 수 있다.
+- 승인된 양식의 항목·형식·검증 규칙은 버전별로 관리한다.
+- 버전별 DOCX 위치·반복 행 매핑은 등록 정의의 비공개 스키마 확장 키 `x-docx-mapping`에 둔다. 공개 `Template.schema`를 만드는 모든 조회는 이 키를 제외한다. 기존 공개 `title`·`sections`를 읽는 클라이언트와 저장된 정의를 지원한다.
 - 양식별 필수 입력 파일 지정 필드/테이블 없음.
+
+신규 선택 목록은 활성 버전 중 공용이거나 작성자가 소유한 행만 반환한다. 상세 조회와 즉시·예약 업무 시작 시에도 버전 ID로 소유 범위를 확인한다. 등록 충돌·버전 활성화는 같은 소유 범위와 키 안에서 처리한다. 개인 등록 기능은 후속이며 해당 기능에서 서버가 인증된 사용자를 소유자로 지정한다.
+
+<a id="table-report_template_assets"></a>
+### 양식 원본 파일 — `report_template_assets`
+
+담당: `settings`. 한 `report_templates.id`는 특정 양식 버전이다. 활성 버전에는 MD 작성 기준과 DOCX 출력 원본이 한 개씩 있다. 항목·형식·검증 규칙은 기존 `report_templates.schema`에 둔다.
+
+```mermaid
+erDiagram
+    report_templates ||--o{ report_template_assets : "버전별 원본"
+    report_template_assets {
+        uuid id PK
+        uuid template_id FK
+        text asset_role "markdown 또는 docx"
+        text object_key "비공개 S3 키"
+        text filename "파일명"
+        text media_type "MIME 유형"
+        text sha256 "파일 바이트의 SHA-256"
+        bigint size_bytes "원본 바이트 수"
+        timestamptz created_at "등록 시각 UTC"
+    }
+```
+
+모든 컬럼은 NOT NULL이다. FK는 `report_templates.id`를 참조하며 `UNIQUE(template_id, asset_role)`, `UNIQUE(object_key)`를 적용한다. 빈 파일을 거부하고 SHA-256을 64자리 16진수로 검증한다. 두 원본을 검증한 후 같은 트랜잭션에서 파일 관계를 확정하고 버전을 활성화한다. 기존에 파일 관계가 없는 버전은 마이그레이션 시 임의 양식으로 연결하지 않는다. 운영자가 원본을 검증해 연결할 때까지 해당 버전의 신규 생성·출력을 차단하고 기존 정식 본문과 승인 출력은 보존한다.
+
+MD는 `text/markdown`, DOCX는 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`으로 등록한다.
+
+파일의 소유 범위는 부모 버전에서 확인한다. 공용 원본은 개인 용량(2 GiB)과 90일 만료·삭제·탈퇴 대상에서 제외하고 기존 실행·정식본이 참조하는 버전을 보존한다. 후속 개인 양식도 같은 버전 FK와 두 자산 역할을 사용한다. 개인 원본은 공용 `system/templates/`와 분리해 소유자의 파일 참조·용량·삭제 정책에 연결한다.
 
 <a id="table-devices"></a>
 ### 등록 기기 — `devices`
@@ -1518,7 +1558,7 @@ erDiagram
 - 현재 독립 검토자는 review_assignments에 별도 저장.
 - 확정 후 본문/구성 변경 금지.
 - UUID 기준; 외부 재등록 번호 충돌 허용 가능하므로 전역 번호 unique 금지.
-- body JSON은 미확정 후보와 실제 ID를 구분한다. 필수 확정 값이 없으면 승인 금지. SourceRef.locator는 원문 내부 페이지/문단/표 셀/발화 시간이다. 실제 양식 4종은 미확정.
+- body JSON은 미확정 후보와 실제 ID를 구분한다. 필수 확정 값이 없으면 승인 금지. SourceRef.locator는 원문 내부 페이지/문단/표 셀/발화 시간이다. 각 정식 버전은 고정한 양식 버전의 스키마로 검증한 본문을 저장한다.
 - 보존: [R90](#r90).
 
 <a id="table-report_checks"></a>
@@ -2786,6 +2826,7 @@ P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 �
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.13 | 2026-12-02 | 양식 원본 관계, 소유 범위별 버전 유일 제약과 공용 원본 보존 기준 추가 |
 | 1.12 | 2026-12-01 | 동일 이메일의 별도 계정과 운영 조회 제한 명시 |
 | 1.11 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.10 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |

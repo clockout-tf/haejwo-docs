@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.11 |
-| 갱신일 | 2026-12-01 |
+| 현재 버전 | 1.12 |
+| 갱신일 | 2026-12-02 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.6](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.11](system-architecture.md), [기술 스택 v1.13](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -322,6 +322,7 @@ sequenceDiagram
     participant A as FastAPI
     participant W as Worker
     participant D as PostgreSQL
+    participant T as settings · 양식 조회
     participant L as OpenAI
     B->>A: POST /runs/{run_id}/input-selection/complete
     A->>D: TX 선택 종료 및 탐색/전체 입력/전사 상태 검사
@@ -334,8 +335,10 @@ sequenceDiagram
     else 전체 준비 및 유효 입력 1개 이상
         A->>D: TX 입력 버전 고정 및 생성 Job 한 번 등록
         W->>D: 실행권 획득 및 허용 근거 조회
+        W->>T: 고정한 양식 ID의 정의와 MD 요청
+        T-->>W: 스키마와 검증된 MD 또는 조회·무결성 오류
         W->>W: 입력 복귀 및 실제 토큰과 비용 검사
-        alt 처리 한도 충족
+        alt 양식 검증 성공 및 처리 한도 충족
             W->>D: TX 비용 예약 및 호출 시작 기록
             W->>L: 구조화 초안 생성 요청
             L-->>W: 초안 JSON 및 확인된 사용량
@@ -346,7 +349,7 @@ sequenceDiagram
                 L-->>W: 수정 후보와 근거 및 사용량
                 W->>D: TX 최초 검수 결과·비용 저장
             end
-        else 한도 초과 또는 설정 없음
+        else 양식 읽기·무결성 실패, 한도 초과 또는 설정 없음
             W->>D: TX 해결 대기 및 원인 기록
         end
     end
@@ -357,6 +360,7 @@ sequenceDiagram
 - 예약 실행에서도 Worker가 탐색·선정 종료를 기록하고 같은 준비 검사 기능을 호출한다. 선택 종료·목록 확정·전체 비제외 입력·전사 유효성·유효 입력 1개 이상을 같은 실행 잠금에서 검사한다.
 - 실패·검색 0건은 구분한다. 범위 변경·재확보·명시 제외 이후 재검사하고, 조건 충족 때만 입력 버전을 고정해 생성 Job을 한 번 등록한다(BR-04).
 - 고정 정보: 대상 목록, 원본·전사·추출 버전, 양식·모델·프롬프트·단어집 버전. 중요한 근거 누락 시 ADR-004 입력 복귀 기준을 적용한다.
+- 즉시 시작과 예약 회차 모두 작성자에게 허용된 양식 버전 ID를 실행에 고정한다. Worker도 해당 작성자의 권한으로 버전 정의와 원본을 조회한다. Worker는 MD 무결성 확인 → 구조화 본문 생성·검증·저장 → 출력 단계에서 같은 버전의 DOCX 검증 → 허용 필드·반복 행 매핑 → PDF 준비 순서로 처리한다. 실패한 단계는 같은 버전으로 복구한다. 승인 후 발송은 고정 PDF를 읽는다.
 - 생성 결과 저장과 최초 검수 Job 등록은 같은 TX다. 검수 실패는 검수만 복구하며 성공한 초안을 다시 생성하지 않는다. 미확정 후보와 승인 필수값 검증은 BR-08과 API의 ReportBody/ConfirmedReportBody를 따른다.
 - UC-03-01~03, UC-04-01/02, BR-04/07/18, AT-06/08.
 
@@ -888,6 +892,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.12 | 2026-12-02 | 고정 양식 조회와 무결성 검증을 생성·출력 순서에 반영 |
 | 1.11 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.10 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
 | 1.9 | 2026-11-30 | SQ-14 운영 권한·조회·변경 흐름과 감사 경계 정리 |

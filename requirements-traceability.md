@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.3 |
-| 갱신일 | 2026-11-30 |
+| 현재 버전 | 1.4 |
+| 갱신일 | 2026-12-02 |
 | 책임 | 요구사항·인수 조건·작업 및 합반 목표/인계 증빙의 설계 부합 여부 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조](system-architecture.md), [개발 백로그](backlog.md) |
 | 상태 | 현행 설계 기준 |
@@ -27,6 +27,8 @@
 | OPS-07 | UC-07-07 | AT-42 | [BL-042](backlog.md#bl-042) | [#10](https://github.com/clockout-tf/haejwo-fe/issues/10) | 공개 정적 화면 |
 
 ## 인수 조건과 작업 연결
+
+[BL-006](backlog.md#bl-006)은 기본 양식 4종의 버전 고정·본문 생성·대상별 PDF·예약 회차 및 개인 파일 삭제 경계를 다룬다. 확장 기준은 다섯 번째 공용 양식의 등록·출력과 소유자 간 조회·선택 격리로 검증한다. 개인 등록·관리는 후속 범위다. 격리 저장소와 실제 S3에서 수행한 결과는 [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87)에서 구분한다.
 
 | 인수 ID | BL 작업 |
 |---|---|
@@ -59,10 +61,10 @@
 | AT-27 | [BL-011](backlog.md#bl-011), [BL-019](backlog.md#bl-019), [BL-031](backlog.md#bl-031) |
 | AT-28 | [BL-026](backlog.md#bl-026), [BL-028](backlog.md#bl-028) |
 | AT-29 | [BL-004](backlog.md#bl-004), [BL-026](backlog.md#bl-026), [BL-028](backlog.md#bl-028) |
-| AT-30 | [BL-013](backlog.md#bl-013), [BL-020](backlog.md#bl-020), [BL-035](backlog.md#bl-035) |
+| AT-30 | [BL-006](backlog.md#bl-006), [BL-013](backlog.md#bl-013), [BL-020](backlog.md#bl-020), [BL-035](backlog.md#bl-035) |
 | AT-31 | [BL-004](backlog.md#bl-004), [BL-033](backlog.md#bl-033) |
 | AT-32 | [BL-028](backlog.md#bl-028), [BL-029](backlog.md#bl-029), [BL-042](backlog.md#bl-042) |
-| AT-33 | [BL-030](backlog.md#bl-030), [BL-032](backlog.md#bl-032), [BL-033](backlog.md#bl-033), [BL-035](backlog.md#bl-035), [BL-038](backlog.md#bl-038), [BL-039](backlog.md#bl-039), [BL-040](backlog.md#bl-040), [BL-042](backlog.md#bl-042), [BL-043](backlog.md#bl-043) |
+| AT-33 | [BL-006](backlog.md#bl-006), [BL-030](backlog.md#bl-030), [BL-032](backlog.md#bl-032), [BL-033](backlog.md#bl-033), [BL-035](backlog.md#bl-035), [BL-038](backlog.md#bl-038), [BL-039](backlog.md#bl-039), [BL-040](backlog.md#bl-040), [BL-042](backlog.md#bl-042), [BL-043](backlog.md#bl-043) |
 | AT-34 | [BL-015](backlog.md#bl-015), [BL-016](backlog.md#bl-016) |
 | AT-35 | [BL-002](backlog.md#bl-002), [BL-003](backlog.md#bl-003), [BL-006](backlog.md#bl-006), [BL-007](backlog.md#bl-007), [BL-016](backlog.md#bl-016), [BL-020](backlog.md#bl-020), [BL-024](backlog.md#bl-024), [BL-025](backlog.md#bl-025), [BL-034](backlog.md#bl-034), [BL-036](backlog.md#bl-036) |
 | AT-36 | [BL-002](backlog.md#bl-002), [BL-024](backlog.md#bl-024), [BL-025](backlog.md#bl-025) |
@@ -124,6 +126,7 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.4 | 2026-12-02 | 양식 버전별 생성·예약·개인 삭제 경계의 인수 기준에 BL-006 연결 |
 | 1.3 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제·소속 조회 인수 연결 보완 |
 | 1.2 | 2026-11-30 | 팀·최소 운영 계약 및 원문 합반 목표 전체 연결 |
 | 1.1 | 2026-11-30 | 직전 기준선 |

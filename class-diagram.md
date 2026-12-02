@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.12 |
-| 갱신일 | 2026-12-01 |
+| 현재 버전 | 1.13 |
+| 갱신일 | 2026-12-02 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [기능 요구사항 v3.6](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.14](system-architecture.md), [API v1.14](api.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [API v1.16](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -123,7 +123,7 @@ classDiagram
 | `AuthService` | `get_integration`, `revoke_integration`: 연동 권한 조회와 해제 |
 | `AuthService` | `logout`: 세션 종료 |
 | `SettingsService` | `get_settings`, `update_settings`: 설정 조회와 변경 |
-| `SettingsService` | `snapshot`: 실행용 설정·양식 버전 고정 |
+| `SettingsService` | `snapshot`: 작성자의 소유 범위와 선택 가능 여부를 확인하고 실행용 설정·양식 버전을 고정 |
 | `SettingsService` | `get_alert_policy`: 수신자 알림 정책 조회 |
 | `SettingsService` | `update_guide`: 가이드 진행 저장 |
 | `WorkflowService` | `start_workflow`, `start_occurrence`: 즉시 업무·예약 회차 시작 |
@@ -290,7 +290,7 @@ classDiagram
 
 기존 모듈 소유 구조와 역할을 유지한다. `workflow.start_workflow`/PC 수집/GoogleAdapter는 실행 시 고정한 `title_query`를 적용한다. `document.change_impacts`는 사용된 원본 버전에서 변경 영향을 계산한다.
 
-`transcription.dictionary_for_run`은 조직의 양식 범위(ID 또는 key) 활성 버전을 먼저, 조직 공통 범위를 다음으로 선택하며 동일 우선순위 복수 후보는 오류로 해결을 요청한다. `fixed_dictionary`는 실행 시 고정한 버전과 현재 조직 권한을 재검사한다. 보고서 검수 조회는 정식본/임시본의 edit/draft 쌍을 구분한다. PDF 렌더러는 공개 범위로 투영된 구조화 표를 출력한다.
+`transcription.dictionary_for_run`은 조직의 양식 범위(버전 ID 또는 공용 양식 키) 활성 버전을 먼저, 조직 공통 범위를 다음으로 선택하며 동일 우선순위 복수 후보는 오류로 해결을 요청한다. 후속 개인 양식에는 해당 양식 버전 ID로 지정한 범위만 일치시키며 이름이 같은 공용 키는 적용하지 않는다. `fixed_dictionary`는 실행 시 고정한 버전과 현재 조직 권한을 재검사한다. 보고서 검수 조회는 정식본/임시본의 edit/draft 쌍을 구분한다. PDF 렌더러는 공개 범위로 투영된 구조화 표를 출력한다.
 
 `GoogleAdapter`는 저장 전 제공자 ID 할당, 동일 ID 조회 및 만료 토큰 갱신을 담당한다. `workers.engine`은 Job 종류별 실행 한도, `workers.reconciliation`은 읽기 전용 대조를 담당한다. `platform/storage/files.py`의 staged 물리 삭제 예약·후속 정리는 DB 확정 후 삭제를 보장하는 데 사용한다. 전체 모듈 경계 정합화와 운영 검증은 별도 미완 상태이다.
 
@@ -409,7 +409,7 @@ classDiagram
 - `ReportGenerator.generate`는 구조화 초안을, `ReportInspector.check`는 수정 후보와 근거를 반환한다. 하나의 `OpenAIReportAdapter`로 구현할 수 있다. 모델 ID는 `GENERATION_MODEL`, `REVIEW_MODEL` 설정과 기술 스택/ADR을 따른다.
 - `InputSelector.select`는 전체 준비된 고정 입력에서 허용 근거를 구성한다. `fallback_if_missing`은 ADR-004의 중요 근거·부정 표현 누락 시 전체 유효 본문으로 복귀한다. `ReportService`는 상태 전이 4절의 입력/출력 및 모델별 실제 한도, 비용 상한을 검사하고 workflow의 공개 Job 기능에 비용 예약·사용량을 전달한다. 초과하면 Job을 해결 대기로 기록한다. 다른 자료를 조용히 제외하지 않는다.
 - `OpenAIReportAdapter`는 요청/응답 ID와 실제 제공자 사용량을 반환하며, 제공자 SDK의 숨은 재시도를 비활성화해 기존 Job 최대 시도 횟수와 비용을 초과하지 않게 한다. 확인할 수 없는 사용량은 0으로 반환하지 않는다. 형식·의미·검수 오류를 구분하고 성공한 생성은 반복하지 않는다.
-- `PdfRenderer.render`는 JSON 변경 없이 ReportLab으로 대상별 PDF 바이트를 만든다. 공개 범위를 반영한 입력만 렌더러에 전달하며 승인용 고정 해시·첨부를 ReportService가 검사한다. 숨긴 내용은 PDF 텍스트 계층과 메타데이터에도 넣지 않는다.
+- `PdfRenderer.render`는 고정된 양식 버전의 DOCX에 수신자별로 허용된 본문과 반복 행을 매핑해 PDF를 만든다. 보고서 본문은 변경하지 않는다. ReportService가 승인용 고정 해시·첨부를 검사한다. 숨긴 내용은 PDF 텍스트 계층과 메타데이터에도 넣지 않는다.
 
 **보고서 PDF 초기 출력 계약**
 
@@ -423,7 +423,7 @@ classDiagram
 | 페이지 | 문단·긴 표의 자동 줄바꿈·페이지 분할, 표 머리글 반복. 지나치게 긴 행은 안전하게 분할한다. 이름/행이 길어도 잘라내거나 겹치게 하지 않는다. |
 | 검증 | 누락 글리프·비정상 레이아웃·분할 불가·폰트 오류 시 출력 준비 실패로 기록하고 검토 요청을 차단한다. 임의 대체 글꼴로 이미 검토한 출력물을 교체하지 않는다. |
 
-초기 구현용 기본값이며 실제 양식 4종·디자인을 확정하지 않는다. 폰트 포함 및 실제 한글 PDF는 구현 후 렌더링하여 검사한다. 검토한 PDF, 승인 고정 PDF, 실제 발송 PDF는 동일 바이트·SHA-256을 사용한다.
+위 기준은 4종의 DOCX 매핑 후에도 적용한다. 실제 한글 PDF에서 글꼴 포함 여부, 반복 행의 페이지 분할 및 출력값을 검사한다. 검토한 PDF, 승인 고정 PDF, 실제 발송 PDF는 동일 바이트·SHA-256을 사용한다.
 
 ## 6. 전달·증빙·알림
 
@@ -758,6 +758,7 @@ classDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.13 | 2026-12-02 | 고정 DOCX 원본의 공개 범위별 필드·반복 행 매핑 책임 명시 |
 | 1.12 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.11 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
 | 1.10 | 2026-11-30 | 텍스트 PDF 추출 어댑터를 PdfPlumberAdapter로 변경 |

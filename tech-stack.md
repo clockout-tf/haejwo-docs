@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.14 |
-| 갱신일 | 2026-11-30 |
+| 현재 버전 | 1.15 |
+| 갱신일 | 2026-12-02 |
 | 책임 | 선정 기술·버전·모델 ID·적용 범위 |
 | 기준 | [FE dev package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py) |
 | 상태 | 현행 설계 기준 |
@@ -76,8 +76,8 @@
 | Python 서버 측 OpenAI SDK(보고서 생성·검수) | `openai` | **3.60.0** | B13 |
 | Python 서버 측 AWS SDK | `boto3` | **1.44.12** | B14 |
 | 검색 클라이언트 | `elasticsearch` | **9.5.1** | B15 |
-| DOCX 처리(형식별 변환 경로 별도 설계) | `python-docx` | **1.2.0** | B17 |
-| 보고서 PDF 생성 | `reportlab` | **5.1.2** | B18 |
+| DOCX 처리·출력 양식 필드 및 반복 행 매핑 | `python-docx` | **1.2.0** | B17 |
+| 보고서 PDF 생성(양식별 DOCX 매핑 결과와 한글 레이아웃 대조 필요) | `reportlab` | **5.1.2** | B18 |
 | OpenAPI YAML 처리 | `PyYAML` | **6.0.3** | B36 |
 | 요청·응답 스키마 검증 | `jsonschema[format]` | **4.26.0** | B37 |
 
@@ -376,6 +376,7 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.15 | 2026-12-02 | DOCX 출력 양식 필드 매핑과 PDF 검증의 기술 적용 범위 명시 |
 | 1.14 | 2026-11-30 | PDF 추출을 pdfplumber로 변경하고 pypdf를 출력 검증 테스트로 한정 |
 | 1.13 | 2026-11-30 | 현재 채택 기술·버전과 Compose 구성을 반영하고 공식 버전 참조를 보강 |
 | 1.12 | 2026-11-30 | ADR-001~005 및 모델 승인 시 전환 정책 반영; 기존 기술·버전 유지 |

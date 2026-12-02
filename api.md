@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.15 |
-| 갱신일 | 2026-12-01 |
+| 현재 버전 | 1.16 |
+| 갱신일 | 2026-12-02 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.7](feature-specification.md), [유스케이스 v2.8](use-cases.md), [시스템 구조도 v2.14](system-architecture.md), [기술 스택 v1.14](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -43,7 +43,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.12.0](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.12.2](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -731,7 +731,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 화면: 허용된 양식 목록과 선택을 확인한다.
 
-- 양식 항목·형식 조회.
+- 요청자가 접근할 수 있는 버전의 항목·형식을 반환한다. 소유 범위 밖의 ID는 없는 ID와 동일하게 404 `RESOURCE_NOT_FOUND`로 처리한다. 응답은 기존 `Template` 5개 필드만 사용한다. S3 키·객체 URL·자격증명·내부 DOCX 매핑은 공개하지 않는다. MVP의 공용 양식은 운영 스크립트로 등록한다. 개인 양식 등록·관리 API는 후속 범위다.
 - 필수 입력 자료 설정 없음.
 
 <a id="op-startChannelConnection"></a>
@@ -830,7 +830,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 화면: 현재 계정의 네 영역을 갱신한다.
 
-- 통합 메인 4개 영역.
+- 통합 메인 4개 영역. `templates`는 요청자가 선택할 수 있는 활성 버전 목록이다. 기본 4종 외에 등록된 공용 양식도 같은 목록에 표시한다.
 - 본인 활성 run과 배정 검토 독립.
 
 <a id="op-listWorkflows"></a>
@@ -3707,7 +3707,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.12.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.12.2](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -3963,7 +3963,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
-| `template_id` | UUID | 선택 / 불허 | 보고서 양식 식별자 |
+| `template_id` | UUID | 선택 / 불허 | 작성자가 선택할 수 있는 활성 양식의 버전 ID. 개인 기본값·일정 저장과 예약 회차 시작 시 권한을 확인한다. |
 | `reviewer_id` | UUID | 선택 / 불허 | 업무별 독립 보고서 검토자 식별자 |
 | `recipients` | [`RecipientInput`](#schema-RecipientInput) 목록 | 필수 / 불허 | 수신 대상 목록 |
 | `input_source_ids` | UUID 목록 | 필수 / 불허 | 자동 수집에 사용하는 입력 위치 식별자 목록 |
@@ -4091,13 +4091,13 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 <a id="schema-Template"></a>
 #### 보고서 양식 — `Template`
 
-- 보고서 양식. schema는 보고서 필수 항목/형식만 정의.
+- 보고서 양식. schema는 공개 항목·형식과 검증 규칙을 반환한다.
 - 필수 입력 파일 정의 없음.
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `id` | UUID | 필수 / 불허 | 보고서 양식의 고유 ID. |
-| `template_key` | 문자열 | 필수 / 불허 | 양식의 논리적 식별 키 |
+| `template_key` | 문자열 | 필수 / 불허 | 같은 소유 범위 안에서 버전을 묶는 키. 선택과 조회에는 버전 ID를 사용한다. |
 | `version` | 32비트 정수 | 필수 / 불허 | 버전 |
 | `title` | 문자열 | 필수 / 불허 | 실제 제목 |
 | `schema` | 객체 | 필수 / 불허 | 양식 항목·형식 정의 |
@@ -4187,7 +4187,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
-| `template_id` | UUID | 필수 / 불허 | 보고서 양식 식별자 |
+| `template_id` | UUID | 필수 / 불허 | 작성자가 선택할 수 있는 활성 양식의 버전 ID. 업무 시작 시 권한을 확인하고 실행에 고정한다. |
 | `source_ids` | UUID 목록 | 필수 / 불허 | 입력·저장 위치 식별자 목록 |
 | `period_start` | UTC 시각 | 선택 / 불허 | 보고 기간 시작 |
 | `period_end` | UTC 시각 | 선택 / 불허 | 보고 기간 종료 |
@@ -4348,7 +4348,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `checklist` | [`Request`](#schema-Request) 목록 | 필수 / 불허 | 체크리스트 |
 | `review_pending` | [`ReviewSummary`](#schema-ReviewSummary) 목록 | 필수 / 불허 | 본인에게 배정된 검토 대기 업무 목록 |
 | `defaults` | [`ReportDefaults`](#schema-ReportDefaults) | 필수 / 불허 | 기본값 |
-| `templates` | [`Template`](#schema-Template) 목록 | 필수 / 불허 | 양식 목록 |
+| `templates` | [`Template`](#schema-Template) 목록 | 필수 / 불허 | 요청자가 선택할 수 있는 활성 양식 버전 목록 |
 
 ### 4.3 입력 자료·원본·녹음·PC
 
@@ -4963,7 +4963,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 생성 및 편집용 보고서 JSON.
 - 필수 양식/실제 후속 실행의 미확정 값은 승인 전 해소.
-- 양식별 데이터 타입·필수 항목은 기존 버전 정의에서 검증하며 양식 4종은 임의 확정하지 않는다.
+- 양식별 데이터 타입·필수 항목은 업무 시작 시 고정한 MVP 양식 버전의 JSON Schema에서 검증한다.
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
@@ -6538,7 +6538,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 ## 6. 상세 설계 및 검증 범위
 
 - 계약의 UUID·시각·필수 값·enum은 OpenAPI 기반 타입으로 검증하되 서버가 업무별 인가·상태·무결성을 다시 검증한다. `json` 조건/설정/양식의 세부 허용 규칙은 실제 양식과 제공자 계약에 맞춰 구체화한다.
-- P-01~12는 확정 정책이다. 입력 유형별 필수 식별자, 반려 입력, 증빙 rule_key별 rule_parameters는 OpenAPI의 조건부 스키마와 서버 검사로 확인한다. 실제 4종 양식·운영 자원·시간 설정은 후속 구현에서 구체화한다.
+- P-01~12는 확정 정책이다. 입력 유형별 필수 식별자, 반려 입력, 증빙 rule_key별 rule_parameters는 OpenAPI의 조건부 스키마와 서버 검사로 확인한다. 기본 제공 양식 4종은 [상세 기능 §2](feature-specification.md#2-반복-보고-업무와-양식)를 따르며 운영 자원·시간 설정은 별도 검증한다.
 - OAuth redirect/cookie/CSRF, actual MIME/첨부·파일 검증·OpenAPI 생성 타입, 오류 응답·SSE·PC·다중 탭은 실제 구현 후 통합 검증한다. /health는 최소 상태만 제공하며 배포·보안 상세는 ARCH-04/05 담당 팀 범위다.
 - 경로·메서드·스키마는 구현 전 개정 계약안이다. `openapi.yaml`을 HTTP 입력/출력 기준으로 사용한다. 실제 FastAPI router/OpenAPI 생성 결과와 일치시키고 계약 변경 시 두 문서를 함께 갱신한다.
 
@@ -6570,6 +6570,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.16 | 2026-12-02 | 양식 조회의 공개 필드와 내부 S3·DOCX 정보 경계 명시 |
 | 1.15 | 2026-12-01 | 동일 이메일의 여러 계정 조회 차단과 중복 안내 명시 |
 | 1.14 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.13 | 2026-12-01 | 운영 사용량 조회 시점 명시 |
