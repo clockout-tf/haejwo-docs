@@ -6334,12 +6334,15 @@ required: [checks]
 <a id="schema-OpsTeamList"></a>
 #### OpsTeamList
 
-페이지별 팀 목록
+페이지별 팀 목록과 전체 팀 수. 활성 팀과 제거 후 삭제 대기 팀을 포함하고 영구 삭제된 팀은 제외한다. 커서와 페이지 크기는 전체 팀 수에 영향을 주지 않는다.
 
 | 필드 | 타입 | 의미·제약 |
 |---|---|---|
+| `total_count` | integer · int64 | 필수, minimum=0. 활성 팀과 삭제 대기 팀의 전체 수 |
 | `items` | array of OpsTeam | 팀 목록; maxItems=100 |
 | `next_cursor` | string/null | 불투명 다음 커서 |
+
+응답의 `data` 예시: `{"total_count": 0, "items": [], "next_cursor": null}`.
 
 <a id="schema-OpsTeamMember"></a>
 #### OpsTeamMember
