@@ -1,0 +1,96 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AiUsage.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "#8 개인 AI 사용량",
+      "w": 1440,
+      "x": 0,
+      "y": 1200
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "#5 개요 (/ops)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Storage.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "#9 저장량 (서비스·개인·팀 필터)",
+      "w": 1440,
+      "x": 1520,
+      "y": 1200
+    },
+    "TeamDetail.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "#6 팀 상세·구성원",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "TeamRemove.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "#6 팀 제거 확인",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "Teams.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "#6 팀 목록·등록",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-01T09:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "heading": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "해줘 · 서비스 관리자 화면 와이어프레임 (v2 · 팀장님 결정 + OpenAPI v1.12.0 반영)",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "memo": {
+      "fill": "orange",
+      "size": 24,
+      "text": "읽는 법 (v2)\n· [N], [0.00] 같은 대괄호 값은 자리표시자예요.\n· 회색 작은 글씨 'API:' 는 실제 계약(v1.12.0)의 operationId예요.\n· 왼쪽 메뉴로 화면 이동 (Play).\n· 조회는 첫 진입·새로고침 버튼·브라우저 새로고침 때만. 조건을 바꾸면 다음 새로고침에 반영.\n· 사용자 이름·이메일 목록은 없어요. 사용자는 UUID로 표시해요.\n· #7 Job 운영은 계약 범위 밖이라 뺐어요.\n· 자세한 내용: 10-서비스관리자-확정사항.md",
+      "w": 460,
+      "x": 3040,
+      "y": 1200
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Teams.dc.html",
+    "TeamDetail.dc.html",
+    "TeamRemove.dc.html",
+    "AiUsage.dc.html",
+    "Storage.dc.html"
+  ],
+  "pages": [],
+  "title": "서비스 관리자 와이어프레임"
+}

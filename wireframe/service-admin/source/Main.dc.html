@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>서비스 운영 개요</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F4F2;font-family:'Noto Sans KR',system-ui,sans-serif;color:#1F1F1E}
+a{color:#2F5BD3}a:hover{color:#1E3F9E}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F4F2; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #1F1F1E">
+
+  <nav aria-label="서비스 관리자 메뉴" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #D9D9D6; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+      <div style="width: 32px; height: 32px; border: 1px dashed #8A8A85; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5F5F5B">로고</div>
+      <div style="display: flex; flex-direction: column">
+        <strong style="font-size: 15px">해줘</strong>
+        <span style="font-size: 12px; color: #5F5F5B">서비스 운영 관리</span>
+      </div>
+    </div>
+    <a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #E8EDFB; color: #1E3F9E; font-weight: 700; text-decoration: none; font-size: 14px">개요</a>
+    <a href="Teams.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">팀 관리</a>
+    <a href="AiUsage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개인 AI 사용량</a>
+    <a href="Storage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">저장량</a>
+    <div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6E6E3; font-size: 12px; color: #5F5F5B; display: flex; flex-direction: column; gap: 6px">
+      <span>서비스 관리자로 로그인됨</span>
+      <a href="#" style="font-size: 12px">내 업무 화면으로</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #5F5F5B; letter-spacing: 0.04em">서비스 운영 관리 · #5</span>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">개요</h1>
+        <span style="font-size: 13px; color: #5F5F5B">기준 시각 as_of [YYYY-MM-DD HH:mm UTC] · 자동 갱신 없음</span>
+      </div>
+      <button type="button" style="min-height: 44px; padding: 0 18px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px; color: #1F1F1E">새로고침</button>
+    </header>
+
+    <section aria-labelledby="svc-storage" style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+        <h2 id="svc-storage" style="margin: 0; font-size: 16px">서비스 저장량</h2>
+        <a href="Storage.dc.html" style="font-size: 13px">저장량 화면 →</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">S3 물리 용량</span>
+          <strong style="font-size: 28px">[0.0] GB</strong>
+          <span style="font-size: 12px; color: #5F5F5B">측정 [YYYY-MM-DD HH:mm UTC]</span>
+        </div>
+        <div style="border: 1px dashed #8A8A85; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; background: #FAFAF8">
+          <span style="font-size: 13px; color: #5F5F5B">S3 물리 용량 (확인 불가일 때)</span>
+          <strong style="font-size: 28px; color: #5F5F5B">미확인</strong>
+          <span style="font-size: 12px; color: #5F5F5B">0으로 표시하지 않아요 · physical.status = unavailable</span>
+        </div>
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">개인별 사용량 합계 (논리)</span>
+          <strong style="font-size: 28px">[0.0] GB</strong>
+          <span style="font-size: 12px; color: #5F5F5B">업로드 예약 [0.0] GB 별도</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #5F5F5B; line-height: 1.6">물리 용량과 논리 합계는 기준이 달라 서로 다를 수 있어요. 물리 용량에는 예약량이 포함되지 않아요.</p>
+      <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: getOpsUsage?scope=service → storage(used_bytes, reserved_bytes) · physical(status, bytes, as_of)</span>
+    </section>
+
+    <section aria-labelledby="team-status" style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+        <h2 id="team-status" style="margin: 0; font-size: 16px">팀 현황</h2>
+        <a href="Teams.dc.html" style="font-size: 13px">팀 관리 →</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">활성 팀</span>
+          <strong style="font-size: 28px">[N]</strong>
+        </div>
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">삭제 대기 팀 (retired)</span>
+          <strong style="font-size: 28px">[N]</strong>
+          <span style="font-size: 12px; color: #5F5F5B">가장 빠른 삭제 예정 [YYYY-MM-DD]</span>
+        </div>
+        <div style="border: 1px solid #F3C99A; background: #FFF7ED; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #8A3B00">팀 관리자 0명인 활성 팀</span>
+          <strong style="font-size: 28px; color: #8A3B00">[N]</strong>
+          <span style="font-size: 12px; color: #8A3B00">active_admin_count = 0</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #5F5F5B; line-height: 1.6">확인 필요: listOpsTeams는 페이지 방식(최대 100개)이라 전체 개수를 주지 않아요. 모든 페이지를 불러와 셀지, "불러온 [N]개 기준"으로 표시할지 정해야 해요.</p>
+      <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: listOpsTeams → status, active_member_count, active_admin_count, purge_due_at</span>
+    </section>
+
+    <section aria-labelledby="shortcuts" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+      <h2 id="shortcuts" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">바로 가기</h2>
+      <a href="Teams.dc.html" style="display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 20px; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; text-decoration: none; color: #1F1F1E">
+        <strong style="font-size: 15px">팀 등록 →</strong>
+        <span style="font-size: 13px; color: #5F5F5B">정확한 이메일로 첫 팀 관리자 확인</span>
+      </a>
+      <a href="AiUsage.dc.html" style="display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 20px; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; text-decoration: none; color: #1F1F1E">
+        <strong style="font-size: 15px">개인 AI 사용량 조회 →</strong>
+        <span style="font-size: 13px; color: #5F5F5B">사용자 1명 · UTC 최대 31일</span>
+      </a>
+      <a href="Storage.dc.html" style="display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 20px; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; text-decoration: none; color: #1F1F1E">
+        <strong style="font-size: 15px">팀 필터 저장량 →</strong>
+        <span style="font-size: 13px; color: #5F5F5B">단일·다중 소속 구분</span>
+      </a>
+    </section>
+
+    <div style="border: 1px dashed #BDBDB8; border-radius: 8px; padding: 12px 16px; font-size: 12px; color: #5F5F5B; line-height: 1.7">권한 없음(403 ACCESS_DENIED) → 이 화면 대신 "서비스 관리자 권한이 없습니다" 안내. /me.is_service_admin은 메뉴 표시용 힌트일 뿐, 실제 판단은 서버가 해요.<br>v1 초안에서 뺀 것: 전체 AI 비용·활성 사용자·실패 Job·상위 팀·최근 이력 (계약에 API 없음)</div>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서비스 관리자 와이어프레임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+body{margin:0;background:#F4F4F2;font-family:'Noto Sans KR',system-ui,sans-serif;color:#1F1F1E}
+a{color:#2F5BD3}a:hover{color:#1E3F9E}
+.wf-bar{position:sticky;top:0;z-index:10;background:#1F1F1E;color:#FFF;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.wf-bar h1{margin:0;font-size:14px;font-weight:700;flex:1 1 280px}
+.wf-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.wf-tab{min-height:32px;padding:0 12px;border:1px solid #5F5F5B;border-radius:999px;background:transparent;color:#FFF;font:inherit;font-size:12px;cursor:pointer}
+.wf-tab[aria-current="true"]{background:#FFF;color:#1F1F1E;border-color:#FFF;font-weight:700}
+.wf-memo{background:#FFF7ED;border-bottom:1px solid #F3C99A;color:#8A3B00;font-size:12px;line-height:1.7;padding:8px 16px;white-space:pre-line}
+.wf-memo summary{cursor:pointer;font-weight:700}
+#wf-screen{position:relative}
+</style>
+</head>
+<body>
+<div class="wf-bar"><h1>해줘 · 서비스 관리자 화면 와이어프레임 (v2 · 팀장님 결정 + OpenAPI v1.12.0 반영)</h1><nav class="wf-tabs" aria-label="화면 선택"><button type="button" class="wf-tab" data-go="Main">#5 개요 (/ops)</button><button type="button" class="wf-tab" data-go="Teams">#6 팀 목록·등록</button><button type="button" class="wf-tab" data-go="TeamDetail">#6 팀 상세·구성원</button><button type="button" class="wf-tab" data-go="TeamRemove">#6 팀 제거 확인</button><button type="button" class="wf-tab" data-go="AiUsage">#8 개인 AI 사용량</button><button type="button" class="wf-tab" data-go="Storage">#9 저장량 (서비스·개인·팀 필터)</button></nav></div>
+<details class="wf-memo"><summary>읽는 법</summary>읽는 법 (v2)
+· [N], [0.00] 같은 대괄호 값은 자리표시자예요.
+· 회색 작은 글씨 &#x27;API:&#x27; 는 실제 계약(v1.12.0)의 operationId예요.
+· 왼쪽 메뉴로 화면 이동 (Play).
+· 조회는 첫 진입·새로고침 버튼·브라우저 새로고침 때만. 조건을 바꾸면 다음 새로고침에 반영.
+· 사용자 이름·이메일 목록은 없어요. 사용자는 UUID로 표시해요.
+· #7 Job 운영은 계약 범위 밖이라 뺐어요.
+· 자세한 내용: 10-서비스관리자-확정사항.md</details>
+<div id="wf-screen"></div>
+<template id="tpl-Main">
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F4F2; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #1F1F1E">
+
+  <nav aria-label="서비스 관리자 메뉴" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #D9D9D6; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+      <div style="width: 32px; height: 32px; border: 1px dashed #8A8A85; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5F5F5B">로고</div>
+      <div style="display: flex; flex-direction: column">
+        <strong style="font-size: 15px">해줘</strong>
+        <span style="font-size: 12px; color: #5F5F5B">서비스 운영 관리</span>
+      </div>
+    </div>
+    <a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #E8EDFB; color: #1E3F9E; font-weight: 700; text-decoration: none; font-size: 14px">개요</a>
+    <a href="Teams.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">팀 관리</a>
+    <a href="AiUsage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개인 AI 사용량</a>
+    <a href="Storage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">저장량</a>
+    <div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6E6E3; font-size: 12px; color: #5F5F5B; display: flex; flex-direction: column; gap: 6px">
+      <span>서비스 관리자로 로그인됨</span>
+      <a href="#" style="font-size: 12px">내 업무 화면으로</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #5F5F5B; letter-spacing: 0.04em">서비스 운영 관리 · #5</span>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">개요</h1>
+        <span style="font-size: 13px; color: #5F5F5B">기준 시각 as_of [YYYY-MM-DD HH:mm UTC] · 자동 갱신 없음</span>
+      </div>
+      <button type="button" style="min-height: 44px; padding: 0 18px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px; color: #1F1F1E">새로고침</button>
+    </header>
+
+    <section aria-labelledby="svc-storage" style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+        <h2 id="svc-storage" style="margin: 0; font-size: 16px">서비스 저장량</h2>
+        <a href="Storage.dc.html" style="font-size: 13px">저장량 화면 →</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">S3 물리 용량</span>
+          <strong style="font-size: 28px">[0.0] GB</strong>
+          <span style="font-size: 12px; color: #5F5F5B">측정 [YYYY-MM-DD HH:mm UTC]</span>
+        </div>
+        <div style="border: 1px dashed #8A8A85; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; background: #FAFAF8">
+          <span style="font-size: 13px; color: #5F5F5B">S3 물리 용량 (확인 불가일 때)</span>
+          <strong style="font-size: 28px; color: #5F5F5B">미확인</strong>
+          <span style="font-size: 12px; color: #5F5F5B">0으로 표시하지 않아요 · physical.status = unavailable</span>
+        </div>
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">개인별 사용량 합계 (논리)</span>
+          <strong style="font-size: 28px">[0.0] GB</strong>
+          <span style="font-size: 12px; color: #5F5F5B">업로드 예약 [0.0] GB 별도</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #5F5F5B; line-height: 1.6">물리 용량과 논리 합계는 기준이 달라 서로 다를 수 있어요. 물리 용량에는 예약량이 포함되지 않아요.</p>
+      <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: getOpsUsage?scope=service → storage(used_bytes, reserved_bytes) · physical(status, bytes, as_of)</span>
+    </section>
+
+    <section aria-labelledby="team-status" style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+        <h2 id="team-status" style="margin: 0; font-size: 16px">팀 현황</h2>
+        <a href="Teams.dc.html" style="font-size: 13px">팀 관리 →</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">활성 팀</span>
+          <strong style="font-size: 28px">[N]</strong>
+        </div>
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #5F5F5B">삭제 대기 팀 (retired)</span>
+          <strong style="font-size: 28px">[N]</strong>
+          <span style="font-size: 12px; color: #5F5F5B">가장 빠른 삭제 예정 [YYYY-MM-DD]</span>
+        </div>
+        <div style="border: 1px solid #F3C99A; background: #FFF7ED; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; color: #8A3B00">팀 관리자 0명인 활성 팀</span>
+          <strong style="font-size: 28px; color: #8A3B00">[N]</strong>
+          <span style="font-size: 12px; color: #8A3B00">active_admin_count = 0</span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #5F5F5B; line-height: 1.6">확인 필요: listOpsTeams는 페이지 방식(최대 100개)이라 전체 개수를 주지 않아요. 모든 페이지를 불러와 셀지, "불러온 [N]개 기준"으로 표시할지 정해야 해요.</p>
+      <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: listOpsTeams → status, active_member_count, active_admin_count, purge_due_at</span>
+    </section>
+
+    <section aria-labelledby="shortcuts" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+      <h2 id="shortcuts" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">바로 가기</h2>
+      <a href="Teams.dc.html" style="display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 20px; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; text-decoration: none; color: #1F1F1E">
+        <strong style="font-size: 15px">팀 등록 →</strong>
+        <span style="font-size: 13px; color: #5F5F5B">정확한 이메일로 첫 팀 관리자 확인</span>
+      </a>
+      <a href="AiUsage.dc.html" style="display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 20px; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; text-decoration: none; color: #1F1F1E">
+        <strong style="font-size: 15px">개인 AI 사용량 조회 →</strong>
+        <span style="font-size: 13px; color: #5F5F5B">사용자 1명 · UTC 최대 31일</span>
+      </a>
+      <a href="Storage.dc.html" style="display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 20px; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; text-decoration: none; color: #1F1F1E">
+        <strong style="font-size: 15px">팀 필터 저장량 →</strong>
+        <span style="font-size: 13px; color: #5F5F5B">단일·다중 소속 구분</span>
+      </a>
+    </section>
+
+    <div style="border: 1px dashed #BDBDB8; border-radius: 8px; padding: 12px 16px; font-size: 12px; color: #5F5F5B; line-height: 1.7">권한 없음(403 ACCESS_DENIED) → 이 화면 대신 "서비스 관리자 권한이 없습니다" 안내. /me.is_service_admin은 메뉴 표시용 힌트일 뿐, 실제 판단은 서버가 해요.<br>v1 초안에서 뺀 것: 전체 AI 비용·활성 사용자·실패 Job·상위 팀·최근 이력 (계약에 API 없음)</div>
+
+  </main>
+</div>
+</template>
+<template id="tpl-Teams">
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F4F2; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #1F1F1E">
+
+  <nav aria-label="서비스 관리자 메뉴" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #D9D9D6; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+      <div style="width: 32px; height: 32px; border: 1px dashed #8A8A85; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5F5F5B">로고</div>
+      <div style="display: flex; flex-direction: column">
+        <strong style="font-size: 15px">해줘</strong>
+        <span style="font-size: 12px; color: #5F5F5B">서비스 운영 관리</span>
+      </div>
+    </div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개요</a>
+    <a href="Teams.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #E8EDFB; color: #1E3F9E; font-weight: 700; text-decoration: none; font-size: 14px">팀 관리</a>
+    <a href="AiUsage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개인 AI 사용량</a>
+    <a href="Storage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">저장량</a>
+    <div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6E6E3; font-size: 12px; color: #5F5F5B; display: flex; flex-direction: column; gap: 6px">
+      <span>서비스 관리자로 로그인됨</span>
+      <a href="#" style="font-size: 12px">내 업무 화면으로</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #5F5F5B; letter-spacing: 0.04em">서비스 운영 관리 · #6</span>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">팀 관리</h1>
+        <span style="font-size: 13px; color: #5F5F5B">팀 이름은 중복될 수 있어요. 팀은 ID로 구분해요.</span>
+      </div>
+      <button type="button" style="min-height: 44px; padding: 0 18px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px">새로고침</button>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+      <section aria-labelledby="team-list" style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="team-list" style="margin: 0; font-size: 16px">팀 목록 <span style="font-weight: 400; color: #5F5F5B; font-size: 14px">불러온 [N]개</span></h2>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 680px">
+            <thead>
+              <tr style="text-align: left; color: #5F5F5B; font-size: 12px">
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500">팀 이름 · ID</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500">상태</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500; text-align: right">활성 구성원</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500; text-align: right">팀 관리자</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500">삭제 예정</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500; text-align: right">작업</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template data-for="rows" data-as="r">
+                <tr>
+                  <td style="padding: 12px 4px; border-bottom: 1px solid #EFEFEC">
+                    <div style="display: flex; flex-direction: column; gap: 2px">
+                      <a href="TeamDetail.dc.html">[팀 이름]</a>
+                      <span style="font-size: 12px; color: #6B6B66; font-family: ui-monospace, monospace">[ID 앞 8자리]</span>
+                    </div>
+                  </td>
+                  <td style="padding: 12px 4px; border-bottom: 1px solid #EFEFEC"><span style="font-size: 12px; border: 1px solid {{ r.border }}; color: {{ r.color }}; border-radius: 999px; padding: 2px 10px">{{ r.status }}</span></td>
+                  <td style="padding: 12px 4px; border-bottom: 1px solid #EFEFEC; text-align: right">[N]</td>
+                  <td style="padding: 12px 4px; border-bottom: 1px solid #EFEFEC; text-align: right">{{ r.admins }}</td>
+                  <td style="padding: 12px 4px; border-bottom: 1px solid #EFEFEC; color: #5F5F5B">{{ r.purge }}</td>
+                  <td style="padding: 8px 4px; border-bottom: 1px solid #EFEFEC; text-align: right">
+                    <template data-if="r.active">
+                      <a href="TeamRemove.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid #D9A3A3; border-radius: 8px; color: #9B1C1C; text-decoration: none; font-size: 13px">제거</a>
+                    </template>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; justify-content: center">
+          <button type="button" style="min-height: 44px; padding: 0 20px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px">더 보기</button>
+        </div>
+        <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: listOpsTeams?cursor&amp;limit (기본 20, 최대 100) · 검색·정렬 파라미터 없음</span>
+      </section>
+
+      <section aria-labelledby="new-team" style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <h2 id="new-team" style="margin: 0; font-size: 16px">새 팀 등록</h2>
+
+        <form style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid #EFEFEC">
+          <span style="font-size: 12px; color: #5F5F5B">1단계 · 첫 팀 관리자 확인</span>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">가입자 이메일 (정확히 입력)
+            <input type="email" placeholder="name@[도메인]" autocomplete="off" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px; box-sizing: border-box">
+          </label>
+          <button type="submit" style="min-height: 44px; border: 1px solid #2F5BD3; border-radius: 8px; background: #FFFFFF; color: #2F5BD3; font-size: 14px; font-weight: 700">가입 계정 확인</button>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="border: 1px solid #B7D7C2; background: #F1F8F3; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #1E5631">가입 계정 확인됨 · ID <span style="font-family: ui-monospace, monospace">[UUID 앞 8자리]</span></div>
+            <div style="border: 1px solid #D9D9D6; background: #FAFAF8; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #5F5F5B">결과 예시: 가입 계정이 없어요 (user_id = null) · 초대 기능은 없어요</div>
+          </div>
+          <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: lookupOpsUser (POST, CSRF) · 부분 검색 없음 · 입력값은 저장·URL에 남기지 않음</span>
+        </form>
+
+        <form style="display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 12px; color: #5F5F5B">2단계 · 팀 정보</span>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">팀 이름 (1~100자)
+            <input type="text" maxlength="100" placeholder="[팀 이름]" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px; box-sizing: border-box">
+          </label>
+          <p style="margin: 0; font-size: 12px; color: #5F5F5B; line-height: 1.6">본인을 첫 관리자로 지정할 수 없어요.</p>
+          <button type="submit" style="min-height: 44px; border: none; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-size: 14px; font-weight: 700">팀 등록</button>
+          <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: createOpsTeam {name, initial_admin_user_id} · Idempotency-Key + CSRF → 201</span>
+        </form>
+      </section>
+    </div>
+
+  </main>
+</div>
+</template>
+<template id="tpl-TeamDetail">
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F4F2; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #1F1F1E">
+
+  <nav aria-label="서비스 관리자 메뉴" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #D9D9D6; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+      <div style="width: 32px; height: 32px; border: 1px dashed #8A8A85; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5F5F5B">로고</div>
+      <div style="display: flex; flex-direction: column">
+        <strong style="font-size: 15px">해줘</strong>
+        <span style="font-size: 12px; color: #5F5F5B">서비스 운영 관리</span>
+      </div>
+    </div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개요</a>
+    <a href="Teams.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #E8EDFB; color: #1E3F9E; font-weight: 700; text-decoration: none; font-size: 14px">팀 관리</a>
+    <a href="AiUsage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개인 AI 사용량</a>
+    <a href="Storage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">저장량</a>
+    <div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6E6E3; font-size: 12px; color: #5F5F5B; display: flex; flex-direction: column; gap: 6px">
+      <span>서비스 관리자로 로그인됨</span>
+      <a href="#" style="font-size: 12px">내 업무 화면으로</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+    <a href="Teams.dc.html" style="font-size: 13px; align-self: flex-start">← 팀 목록</a>
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #5F5F5B; letter-spacing: 0.04em">서비스 운영 관리 · #6 · 팀 상세</span>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">[팀 이름]</h1>
+        <span style="font-size: 13px; color: #5F5F5B; font-family: ui-monospace, monospace">ID [팀 UUID] · revision [N]</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" style="min-height: 44px; padding: 0 18px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px">새로고침</button>
+        <a href="TeamRemove.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #D9A3A3; border-radius: 8px; color: #9B1C1C; text-decoration: none; font-size: 14px">팀 제거</a>
+      </div>
+    </header>
+
+    <section aria-label="팀 요약" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+      <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; color: #5F5F5B">상태</span>
+        <strong style="font-size: 22px">활성</strong>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; color: #5F5F5B">활성 구성원</span>
+        <strong style="font-size: 22px">[N]명</strong>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; color: #5F5F5B">팀 관리자</span>
+        <strong style="font-size: 22px">[N]명</strong>
+      </div>
+      <a href="Storage.dc.html" style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: #1F1F1E">
+        <span style="font-size: 13px; color: #5F5F5B">이 팀 저장량 보기</span>
+        <strong style="font-size: 16px; color: #2F5BD3">팀 필터로 이동 →</strong>
+      </a>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+      <section aria-labelledby="members" style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 id="members" style="margin: 0; font-size: 16px">구성원</h2>
+        <p style="margin: 0; font-size: 12px; color: #5F5F5B; line-height: 1.6">이름·이메일은 제공되지 않아요. 사용자 ID로 표시해요. 소속이 없는 사람(absent)은 목록에 없어요.</p>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 600px">
+            <thead>
+              <tr style="text-align: left; color: #5F5F5B; font-size: 12px">
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500">사용자 ID</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500">현재 상태</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500">상태 변경</th>
+                <th style="padding: 8px 4px; border-bottom: 1px solid #D9D9D6; font-weight: 500; text-align: right">조회</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template data-for="members" data-as="m">
+                <tr>
+                  <td style="padding: 10px 4px; border-bottom: 1px solid #EFEFEC; font-family: ui-monospace, monospace; font-size: 13px">[UUID 앞 8자리]…</td>
+                  <td style="padding: 10px 4px; border-bottom: 1px solid #EFEFEC"><span style="font-size: 12px; border: 1px solid #BDBDB8; border-radius: 999px; padding: 2px 10px">{{ m.label }}</span></td>
+                  <td style="padding: 6px 4px; border-bottom: 1px solid #EFEFEC">
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+                      <label style="font-size: 12px; color: #5F5F5B; display: flex; align-items: center; gap: 6px">변경
+                        <select style="min-height: 36px; padding: 0 8px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 13px">
+                          <option>구성원 (member)</option>
+                          <option>팀 관리자 (admin)</option>
+                          <option>비활성 (inactive)</option>
+                        </select>
+                      </label>
+                      <button type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid #2F5BD3; border-radius: 8px; background: #FFFFFF; color: #2F5BD3; font-size: 13px">적용</button>
+                    </div>
+                  </td>
+                  <td style="padding: 6px 4px; border-bottom: 1px solid #EFEFEC; text-align: right; white-space: nowrap">
+                    <a href="AiUsage.dc.html" style="font-size: 13px">AI</a>
+                    <span style="color: #BDBDB8"> · </span>
+                    <a href="Storage.dc.html" style="font-size: 13px">저장량</a>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <div style="background: #FFF7ED; border: 1px solid #F3C99A; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #8A3B00; line-height: 1.6">변경 실패 예시 (409 INVALID_STATE): 마지막 팀 관리자는 강등·제거할 수 없어요 / 다른 사람이 먼저 변경했어요. 최신 상태를 다시 불러오세요. [새로고침]</div>
+        <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: listOpsTeamMembers (user_id, state) · setOpsMembership {expected_revision, expected_state, state} · 본인 소속 변경 불가</span>
+      </section>
+
+      <section aria-labelledby="add-member" style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 id="add-member" style="margin: 0; font-size: 16px">구성원 추가</h2>
+        <form style="display: flex; flex-direction: column; gap: 10px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">가입자 이메일 (정확히 입력)
+            <input type="email" autocomplete="off" placeholder="name@[도메인]" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px; box-sizing: border-box">
+          </label>
+          <button type="submit" style="min-height: 44px; border: 1px solid #2F5BD3; border-radius: 8px; background: #FFFFFF; color: #2F5BD3; font-size: 14px; font-weight: 700">확인</button>
+        </form>
+        <div style="border: 1px solid #D9D9D6; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 13px">ID <span style="font-family: ui-monospace, monospace">[UUID 앞 8자리]</span> · 이 팀 소속: <strong>없음 (absent)</strong></span>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">추가할 상태
+            <select style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px">
+              <option>구성원 (member)</option>
+              <option>팀 관리자 (admin)</option>
+            </select>
+          </label>
+          <button type="button" style="min-height: 44px; border: none; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-size: 14px; font-weight: 700">팀에 추가</button>
+        </div>
+        <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: lookupOpsUser {email, org_id} → membership.state · setOpsMembership (expected_state = absent)</span>
+      </section>
+    </div>
+
+  </main>
+</div>
+</template>
+<template id="tpl-TeamRemove">
+<div style="position: relative; min-height: 100vh; background: #F4F4F2; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #1F1F1E; display: flex; flex-wrap: wrap">
+
+  <div aria-hidden="true" style="flex: 1 1 220px; background: #FFFFFF; border-right: 1px solid #D9D9D6; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+    <div style="height: 32px; width: 120px; background: #E6E6E3; border-radius: 8px"></div>
+    <div style="height: 40px; background: #EFEFEC; border-radius: 8px"></div>
+    <div style="height: 40px; background: #E8EDFB; border-radius: 8px"></div>
+    <div style="height: 40px; background: #EFEFEC; border-radius: 8px"></div>
+    <div style="height: 40px; background: #EFEFEC; border-radius: 8px"></div>
+  </div>
+  <div aria-hidden="true" style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+    <div style="height: 36px; width: 240px; background: #E6E6E3; border-radius: 8px"></div>
+    <div style="height: 520px; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px"></div>
+  </div>
+
+  <div style="position: absolute; inset: 0; background: rgba(20, 20, 19, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 80px 16px; box-sizing: border-box">
+    <div role="dialog" aria-modal="true" aria-labelledby="remove-title" style="width: 100%; max-width: 580px; background: #FFFFFF; border-radius: 16px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; color: #5F5F5B">{{ stepText }} · #6</span>
+        <h2 id="remove-title" style="margin: 0; font-size: 20px">[팀 이름] 팀을 제거할까요?</h2>
+        <span style="font-size: 12px; color: #6B6B66; font-family: ui-monospace, monospace">ID [팀 UUID 앞 8자리] · revision [N]</span>
+      </div>
+
+      <div style="display: flex; gap: 8px" aria-hidden="true">
+        <div style="flex: 1; height: 4px; border-radius: 999px; background: #2F5BD3"></div>
+        <div style="flex: 1; height: 4px; border-radius: 999px; background: {{ bar2 }}"></div>
+        <div style="flex: 1; height: 4px; border-radius: 999px; background: {{ bar3 }}"></div>
+      </div>
+
+      <template data-if="isStep1">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 12px">
+              <dt style="font-size: 12px; color: #5F5F5B">활성 구성원</dt>
+              <dd style="margin: 4px 0 0; font-size: 20px; font-weight: 700">[N]명</dd>
+            </div>
+            <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 12px">
+              <dt style="font-size: 12px; color: #5F5F5B">팀 관리자</dt>
+              <dd style="margin: 4px 0 0; font-size: 20px; font-weight: 700">[N]명</dd>
+            </div>
+          </dl>
+          <ul style="margin: 0; padding: 14px 16px 14px 32px; background: #FAFAF8; border: 1px solid #D9D9D6; border-radius: 10px; font-size: 14px; line-height: 1.8">
+            <li><strong>즉시</strong> 팀이 비활성화되고, 모든 구성원의 팀 접근과 팀 관리자 권한이 해제돼요.</li>
+            <li>팀 데이터는 <strong>기본 90일 안에 삭제</strong>돼요. 삭제 전까지 목록에서 "제거됨"으로 보여요.</li>
+            <li>구성원 각자의 <strong>개인 업무와 자료는 유지</strong>돼요.</li>
+          </ul>
+          <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">미리보기 API 없음 → OpsTeam의 active_member_count · active_admin_count 사용</span>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap">
+            <a href="Teams.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid #BDBDB8; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">취소</a>
+            <button type="button" onClick="{{ toStep2 }}" style="min-height: 44px; padding: 0 18px; border: none; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-size: 14px; font-weight: 700">다음</button>
+          </div>
+        </div>
+      </template>
+
+      <template data-if="isStep2">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <p style="margin: 0; font-size: 14px; line-height: 1.7">되돌릴 수 없는 작업이에요. 확인을 위해 팀 이름을 그대로 입력하세요.</p>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">팀 이름 입력
+            <input type="text" placeholder="[팀 이름]" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px; box-sizing: border-box">
+          </label>
+          <span style="font-size: 12px; color: #5F5F5B">팀 이름 확인은 화면에서만 하는 안전장치예요 (API에는 보내지 않음).</span>
+          <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: retireOpsTeam {expected_revision} · Idempotency-Key + CSRF</span>
+          <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap">
+            <button type="button" onClick="{{ toStep1 }}" style="min-height: 44px; padding: 0 18px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px">이전</button>
+            <button type="button" onClick="{{ toStep3 }}" style="min-height: 44px; padding: 0 18px; border: none; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 14px; font-weight: 700">팀 제거 확정</button>
+          </div>
+        </div>
+      </template>
+
+      <template data-if="isStep3">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="border: 1px solid #B7D7C2; background: #F1F8F3; border-radius: 10px; padding: 14px 16px; font-size: 14px; color: #1E5631; line-height: 1.7">팀을 제거했어요. 팀 데이터 삭제 예정: <strong>[YYYY-MM-DD HH:mm UTC]</strong> (purge_due_at)</div>
+          <div style="background: #FFF7ED; border: 1px solid #F3C99A; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #8A3B00; line-height: 1.6">실패 예시 · 409: 다른 사람이 먼저 이 팀을 변경했거나 이미 제거됐어요. 팀 목록을 새로고침한 뒤 다시 확인하세요.</div>
+          <div style="display: flex; justify-content: flex-end">
+            <a href="Teams.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700">팀 목록으로</a>
+          </div>
+        </div>
+      </template>
+
+    </div>
+  </div>
+</div>
+</template>
+<template id="tpl-AiUsage">
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F4F2; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #1F1F1E">
+
+  <nav aria-label="서비스 관리자 메뉴" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #D9D9D6; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+      <div style="width: 32px; height: 32px; border: 1px dashed #8A8A85; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5F5F5B">로고</div>
+      <div style="display: flex; flex-direction: column">
+        <strong style="font-size: 15px">해줘</strong>
+        <span style="font-size: 12px; color: #5F5F5B">서비스 운영 관리</span>
+      </div>
+    </div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개요</a>
+    <a href="Teams.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">팀 관리</a>
+    <a href="AiUsage.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #E8EDFB; color: #1E3F9E; font-weight: 700; text-decoration: none; font-size: 14px">개인 AI 사용량</a>
+    <a href="Storage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">저장량</a>
+    <div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6E6E3; font-size: 12px; color: #5F5F5B; display: flex; flex-direction: column; gap: 6px">
+      <span>서비스 관리자로 로그인됨</span>
+      <a href="#" style="font-size: 12px">내 업무 화면으로</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+    <header style="display: flex; flex-direction: column; gap: 4px">
+      <span style="font-size: 12px; color: #5F5F5B; letter-spacing: 0.04em">서비스 운영 관리 · #8 · 조회 전용</span>
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700">개인 AI 사용량</h1>
+      <span style="font-size: 13px; color: #5F5F5B">사용자 1명의 AI 사용량만 조회해요. 팀별 합계는 제공하지 않아요. 비용은 USD예요.</span>
+    </header>
+
+    <section aria-labelledby="cond" style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <h2 id="cond" style="margin: 0; font-size: 16px">조회 조건</h2>
+
+      <fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+        <legend style="font-size: 13px; font-weight: 700; padding: 0; margin-bottom: 8px">사용자 선택</legend>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px" aria-label="선택 방법">
+          <button type="button" onClick="{{ useEmail }}" aria-pressed="{{ emailOn }}" style="min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ emailBorder }}; background: {{ emailBg }}; color: {{ emailColor }}; font-size: 13px">정확한 이메일로 찾기</button>
+          <button type="button" onClick="{{ useTeam }}" aria-pressed="{{ teamOn }}" style="min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ teamBorder }}; background: {{ teamBg }}; color: {{ teamColor }}; font-size: 13px">팀 구성원에서 고르기</button>
+        </div>
+        <template data-if="emailOn">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5F5F5B; flex: 1 1 280px">이메일
+              <input type="email" autocomplete="off" placeholder="name@[도메인]" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px; box-sizing: border-box">
+            </label>
+            <button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #2F5BD3; border-radius: 8px; background: #FFFFFF; color: #2F5BD3; font-size: 14px">확인</button>
+          </div>
+          <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: lookupOpsUser → user_id (없으면 "가입 계정 없음")</span>
+        </template>
+        <template data-if="teamOn">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5F5F5B; flex: 1 1 220px">팀
+              <select style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px">
+                <option>[팀 이름] · [ID 앞 8자리]</option>
+              </select>
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5F5F5B; flex: 1 1 220px">구성원 (사용자 ID)
+              <select style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px; font-family: ui-monospace, monospace">
+                <option>[UUID 앞 8자리] · 구성원</option>
+              </select>
+            </label>
+          </div>
+          <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: listOpsTeams → listOpsTeamMembers (user_id만, 이메일 없음)</span>
+        </template>
+        <div style="font-size: 13px">선택된 사용자: <span style="font-family: ui-monospace, monospace; background: #F1F1EE; padding: 2px 8px; border-radius: 6px">[사용자 UUID]</span></div>
+      </fieldset>
+
+      <fieldset style="border: none; margin: 0; padding: 16px 0 0; border-top: 1px solid #EFEFEC; display: flex; flex-direction: column; gap: 10px">
+        <legend style="font-size: 13px; font-weight: 700; padding: 0; margin-bottom: 8px">기간 (UTC 기준)</legend>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5F5F5B">시작 (포함)
+            <input type="datetime-local" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5F5F5B">종료 (미포함)
+            <input type="datetime-local" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px">
+          </label>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 13px">최근 7일</button>
+            <button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 13px">최근 30일</button>
+          </div>
+        </div>
+        <span style="font-size: 12px; color: #5F5F5B">최대 31일 · 최근 90일 안에서 선택 · 시작이 종료보다 빨라야 해요</span>
+        <span style="font-size: 12px; color: #9B1C1C">입력 오류 예시: 기간이 31일을 넘었어요. (화면에서 먼저 막고, 서버는 422로 거절)</span>
+      </fieldset>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid #EFEFEC">
+        <span style="font-size: 13px; color: #8A3B00; background: #FFF7ED; border: 1px solid #F3C99A; border-radius: 8px; padding: 8px 12px">조건이 바뀌었어요. 새로고침하면 반영돼요.</span>
+        <button type="button" style="min-height: 44px; padding: 0 20px; border: none; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-size: 14px; font-weight: 700">새로고침 (조회)</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="result" style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h2 id="result" style="margin: 0; font-size: 16px">조회 결과</h2>
+        <span style="font-size: 12px; color: #5F5F5B; font-family: ui-monospace, monospace">user [UUID 앞 8자리] · [YYYY-MM-DD HH:mm] ~ [YYYY-MM-DD HH:mm) UTC · as_of [HH:mm UTC]</span>
+      </div>
+
+      <div role="status" style="background: #FFF7ED; border: 1px solid #F3C99A; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #8A3B00; line-height: 1.6"><strong>부분 집계</strong> (coverage = partial) · 이 기간의 일부 사용량이 아직 개인에게 귀속되지 않았어요. 값이 실제보다 적을 수 있어요.</div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #5F5F5B">확정 비용</span>
+          <strong style="font-size: 26px">$[0.000000]</strong>
+          <span style="font-size: 12px; color: #5F5F5B">confirmed_cost_microusd ÷ 1,000,000</span>
+        </div>
+        <div style="border: 1px dashed #8A8A85; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #5F5F5B">예약 비용 (미정산)</span>
+          <strong style="font-size: 26px; color: #5F5F5B">$[0.000000]</strong>
+          <span style="font-size: 12px; color: #5F5F5B">확정 비용과 더하지 않아요</span>
+        </div>
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #5F5F5B">확정 입력 토큰</span>
+          <strong style="font-size: 26px">[N]</strong>
+        </div>
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #5F5F5B">확정 출력 토큰</span>
+          <strong style="font-size: 26px">[N]</strong>
+        </div>
+        <div style="border: 1px solid #D9D9D6; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #5F5F5B">사용량 미확인 시도</span>
+          <strong style="font-size: 26px">[N]건</strong>
+          <span style="font-size: 12px; color: #5F5F5B">unknown_attempt_count</span>
+        </div>
+      </div>
+      <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: getOpsUserAiUsage /ops/users/{user_id}/ai-usage?period_start&amp;period_end · 없거나 비활성 사용자 404</span>
+    </section>
+
+  </main>
+</div>
+</template>
+<template id="tpl-Storage">
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F4F2; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #1F1F1E">
+
+  <nav aria-label="서비스 관리자 메뉴" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #D9D9D6; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+      <div style="width: 32px; height: 32px; border: 1px dashed #8A8A85; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5F5F5B">로고</div>
+      <div style="display: flex; flex-direction: column">
+        <strong style="font-size: 15px">해줘</strong>
+        <span style="font-size: 12px; color: #5F5F5B">서비스 운영 관리</span>
+      </div>
+    </div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개요</a>
+    <a href="Teams.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">팀 관리</a>
+    <a href="AiUsage.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1F1F1E; text-decoration: none; font-size: 14px">개인 AI 사용량</a>
+    <a href="Storage.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; background: #E8EDFB; color: #1E3F9E; font-weight: 700; text-decoration: none; font-size: 14px">저장량</a>
+    <div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E6E6E3; font-size: 12px; color: #5F5F5B; display: flex; flex-direction: column; gap: 6px">
+      <span>서비스 관리자로 로그인됨</span>
+      <a href="#" style="font-size: 12px">내 업무 화면으로</a>
+    </div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #5F5F5B; letter-spacing: 0.04em">서비스 운영 관리 · #9 · 조회 전용</span>
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700">저장량</h1>
+        <span style="font-size: 13px; color: #5F5F5B">기준 시각 as_of [YYYY-MM-DD HH:mm UTC] · 자동 갱신 없음</span>
+      </div>
+      <button type="button" style="min-height: 44px; padding: 0 18px; border: none; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-size: 14px; font-weight: 700">새로고침 (조회)</button>
+    </header>
+
+    <div role="tablist" aria-label="조회 범위" style="display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #D9D9D6">
+      <template data-for="tabs" data-as="t">
+        <button type="button" role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="min-height: 44px; padding: 0 18px; border: none; border-bottom: 3px solid {{ t.line }}; background: none; font-size: 14px; font-weight: {{ t.weight }}; color: {{ t.color }}">{{ t.label }}</button>
+      </template>
+    </div>
+
+    <template data-if="isService">
+      <section aria-label="서비스 전체" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5F5F5B">S3 물리 용량</span>
+            <strong style="font-size: 30px">[0.0] GB</strong>
+            <span style="font-size: 12px; color: #5F5F5B">측정 [YYYY-MM-DD HH:mm UTC] · 예약량 미포함</span>
+          </div>
+          <div style="background: #FAFAF8; border: 1px dashed #8A8A85; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5F5F5B">S3 물리 용량 · 확인 불가일 때</span>
+            <strong style="font-size: 30px; color: #5F5F5B">미확인</strong>
+            <span style="font-size: 12px; color: #5F5F5B">physical.status = unavailable → 0으로 표시 금지</span>
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5F5F5B">개인별 사용량 합계 (논리)</span>
+            <strong style="font-size: 30px">[0.0] GB</strong>
+            <span style="font-size: 12px; color: #5F5F5B">업로드 예약 [0.0] GB 별도</span>
+          </div>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #5F5F5B; line-height: 1.6; background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 10px; padding: 12px 14px">물리 용량(S3 실측)과 논리 합계(파일 참조 크기의 합)는 기준이 달라요. 두 값을 같은 숫자로 맞추거나 더하지 않아요.</p>
+        <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: getOpsUsage?scope=service → {as_of, storage{used_bytes, reserved_bytes}, physical{status, bytes, as_of}}</span>
+      </section>
+    </template>
+
+    <template data-if="isUser">
+      <section aria-label="개인" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 16px">사용자 선택</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5F5F5B; flex: 1 1 280px">정확한 이메일
+              <input type="email" autocomplete="off" placeholder="name@[도메인]" style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; font-size: 14px; box-sizing: border-box">
+            </label>
+            <button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #2F5BD3; border-radius: 8px; background: #FFFFFF; color: #2F5BD3; font-size: 14px">확인</button>
+          </div>
+          <span style="font-size: 12px; color: #5F5F5B">또는 팀 상세의 구성원 목록에서 [저장량]을 눌러 들어와요.</span>
+          <div style="font-size: 13px">선택된 사용자: <span style="font-family: ui-monospace, monospace; background: #F1F1EE; padding: 2px 8px; border-radius: 6px">[사용자 UUID]</span></div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5F5F5B">사용량</span>
+            <strong style="font-size: 30px">[0.00] GB</strong>
+            <span style="font-size: 12px; color: #5F5F5B">개인 한도 2GB 기준 [00]%</span>
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5F5F5B">업로드 예약</span>
+            <strong style="font-size: 30px">[0.00] GB</strong>
+          </div>
+        </div>
+        <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: getOpsUsage?scope=user&amp;user_id= → {as_of, user_id, storage} · 한도 % 표시는 확인 필요</span>
+      </section>
+    </template>
+
+    <template data-if="isTeam">
+      <section aria-label="팀 필터" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5F5F5B; flex: 1 1 280px">팀
+            <select style="min-height: 44px; padding: 0 12px; border: 1px solid #BDBDB8; border-radius: 8px; background: #FFFFFF; font-size: 14px">
+              <option>[팀 이름] · [ID 앞 8자리]</option>
+            </select>
+          </label>
+          <span style="font-size: 13px; color: #8A3B00; background: #FFF7ED; border: 1px solid #F3C99A; border-radius: 8px; padding: 8px 12px">팀을 바꿨어요. 새로고침하면 반영돼요.</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+          <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5F5F5B">이 팀에만 속한 구성원</span>
+            <strong style="font-size: 30px">[0.0] GB</strong>
+            <span style="font-size: 12px; color: #5F5F5B">예약 [0.0] GB · single_team</span>
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5F5F5B">다른 팀에도 속한 구성원</span>
+            <strong style="font-size: 30px">[0.0] GB</strong>
+            <span style="font-size: 12px; color: #5F5F5B">예약 [0.0] GB · multi_team</span>
+          </div>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #D9D9D6; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #1F1F1E; line-height: 1.7">
+          <strong>이 값은 "팀 사용량"이 아니에요.</strong> 현재 이 팀 구성원들의 <em>개인</em> 사용량이에요. 다른 팀에도 속한 구성원의 사용량은 그 팀 필터에도 똑같이 나와요. 그래서 <strong>팀별 값을 더해 서비스 전체 사용량으로 쓰지 않아요.</strong> 두 값을 합친 "팀 합계" 칸도 일부러 두지 않았어요.
+        </div>
+        <span style="font-size: 11px; color: #6B6B66; font-family: ui-monospace, monospace">API: getOpsUsage?scope=team&amp;org_id= → {as_of, org_id, single_team, multi_team} · 없거나 비활성 팀 404</span>
+      </section>
+    </template>
+
+  </main>
+</div>
+</template>
+
+<script>
+class DCLogic {
+  constructor(props) { this.props = props || {}; this.state = {}; }
+  setState(p) { Object.assign(this.state, p); render(); }
+  renderVals() { return {}; }
+}
+const Classes = {
+"Main": (function(){ 
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+ return Component; })(),
+"Teams": (function(){ 
+class Component extends DCLogic {
+  renderVals() {
+    const act = { status: '활성', active: true, border: '#BDBDB8', color: '#1F1F1E', purge: '—', admins: '[N]' };
+    return {
+      rows: [
+        act,
+        act,
+        { status: '활성', active: true, border: '#F3C99A', color: '#8A3B00', purge: '—', admins: '0 (주의)' },
+        act,
+        { status: '제거됨 (retired)', active: false, border: '#D9D9D6', color: '#5F5F5B', purge: '[YYYY-MM-DD]', admins: '0' },
+        act
+      ]
+    };
+  }
+}
+ return Component; })(),
+"TeamDetail": (function(){ 
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      members: [
+        { label: '팀 관리자' }, { label: '구성원' }, { label: '구성원' },
+        { label: '구성원' }, { label: '비활성' }, { label: '구성원' }
+      ]
+    };
+  }
+}
+ return Component; })(),
+"TeamRemove": (function(){ 
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 1 };
+  }
+  renderVals() {
+    const s = this.state.step;
+    const texts = { 1: '단계 1 / 2 · 영향 확인', 2: '단계 2 / 2 · 최종 확인', 3: '완료' };
+    return {
+      stepText: texts[s],
+      isStep1: s === 1,
+      isStep2: s === 2,
+      isStep3: s === 3,
+      bar2: s >= 2 ? '#2F5BD3' : '#E6E6E3',
+      bar3: s >= 3 ? '#2F5BD3' : '#E6E6E3',
+      toStep1: () => this.setState({ step: 1 }),
+      toStep2: () => this.setState({ step: 2 }),
+      toStep3: () => this.setState({ step: 3 })
+    };
+  }
+}
+ return Component; })(),
+"AiUsage": (function(){ 
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'email' };
+  }
+  renderVals() {
+    const email = this.state.mode === 'email';
+    const on = { border: '#2F5BD3', bg: '#E8EDFB', color: '#1E3F9E' };
+    const off = { border: '#BDBDB8', bg: '#FFFFFF', color: '#1F1F1E' };
+    const e = email ? on : off;
+    const t = email ? off : on;
+    return {
+      emailOn: email,
+      teamOn: !email,
+      emailBorder: e.border, emailBg: e.bg, emailColor: e.color,
+      teamBorder: t.border, teamBg: t.bg, teamColor: t.color,
+      useEmail: () => this.setState({ mode: 'email' }),
+      useTeam: () => this.setState({ mode: 'team' })
+    };
+  }
+}
+ return Component; })(),
+"Storage": (function(){ 
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'service' };
+  }
+  renderVals() {
+    const cur = this.state.tab;
+    const defs = [
+      { id: 'service', label: '서비스 전체' },
+      { id: 'user', label: '개인' },
+      { id: 'team', label: '팀 필터' }
+    ];
+    return {
+      tabs: defs.map((d) => ({
+        label: d.label,
+        selected: d.id === cur,
+        line: d.id === cur ? '#2F5BD3' : 'transparent',
+        weight: d.id === cur ? 700 : 400,
+        color: d.id === cur ? '#1E3F9E' : '#5F5F5B',
+        pick: () => this.setState({ tab: d.id })
+      })),
+      isService: cur === 'service',
+      isUser: cur === 'user',
+      isTeam: cur === 'team'
+    };
+  }
+}
+ return Component; })()
+};
+const instances = {};
+let current = location.hash.slice(1) in Classes ? location.hash.slice(1) : "Main";
+function ev(expr, scope) { return new Function('s', 'with(s){return (' + expr + ')}')(scope); }
+function interp(str, scope) {
+  const whole = str.match(/^\s*\{\{\s*(.*?)\s*\}\}\s*$/);
+  if (whole) return ev(whole[1], scope);
+  return str.replace(/\{\{\s*(.*?)\s*\}\}/g, (_, e) => ev(e, scope));
+}
+function build(nodes, scope, parent) {
+  for (const n of nodes) {
+    if (n.nodeType === 3) { parent.appendChild(document.createTextNode(interp(n.nodeValue, scope))); continue; }
+    if (n.nodeType !== 1) continue;
+    if (n.tagName === 'TEMPLATE' && n.dataset.for) {
+      for (const item of ev(n.dataset.for, scope)) build(n.content.childNodes, Object.assign({}, scope, {[n.dataset.as]: item}), parent);
+      continue;
+    }
+    if (n.tagName === 'TEMPLATE' && n.dataset.if) { if (ev(n.dataset.if, scope)) build(n.content.childNodes, scope, parent); continue; }
+    const el = document.createElementNS(n.namespaceURI, n.tagName.toLowerCase());
+    for (const a of n.attributes) {
+      const v = a.value.includes('{{') ? interp(a.value, scope) : a.value;
+      if (a.name === 'onclick') { if (typeof v === 'function') el.addEventListener('click', v); continue; }
+      el.setAttribute(a.name, String(v));
+    }
+    build(n.childNodes, scope, el);
+    parent.appendChild(el);
+  }
+}
+function render() {
+  if (!instances[current]) instances[current] = new Classes[current]({});
+  const root = document.getElementById('wf-screen');
+  root.textContent = '';
+  build(document.getElementById('tpl-' + current).content.childNodes, instances[current].renderVals(), root);
+  document.querySelectorAll('.wf-tab').forEach(b => b.setAttribute('aria-current', String(b.dataset.go === current)));
+}
+function go(name) { if (!(name in Classes)) return; current = name; history.replaceState(null, '', '#' + name); render(); window.scrollTo(0, 0); }
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-go]');
+  if (tab) { go(tab.dataset.go); return; }
+  const a = e.target.closest('a[href]');
+  if (!a) return;
+  const m = a.getAttribute('href').match(/^(\w+)\.dc\.html$/);
+  if (m) { e.preventDefault(); go(m[1]); }
+  else if (a.getAttribute('href') === '#') e.preventDefault();
+});
+document.addEventListener('submit', e => e.preventDefault());
+render();
+</script>
+</body>
+</html>
