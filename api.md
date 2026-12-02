@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.16 |
-| 갱신일 | 2026-12-02 |
+| 현재 버전 | 1.17 |
+| 갱신일 | 2026-12-03 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.17](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -114,6 +114,7 @@
 | `origin` | - `client`: 브라우저·클라이언트 요청 조건<br>- `backend`: FastAPI·Worker 등 서버 처리<br>- `external_service`: 외부 제공자<br>- `network`: 연결 문제<br>- `undetermined`: 확인된 근거로 발생 위치를 확정할 수 없음 |
 | `resolution_owner` | - `user`: 사용자 조작·선택·권한 승인<br>- `frontend`: 프런트엔드 프로그램의 상태 조회·연결 처리<br>- `backend`: 서버의 안전한 복구·검사<br>- `external_service`: 외부 제공자 측 해결<br>- `operator`: 운영 담당자 확인<br>- `undetermined`: 해결 주체를 확정할 수 없음 |
 | `retryable` | 실패한 동작을 안전하게 다시 실행할 수 있는지 여부. 브라우저의 자동 재호출 지시가 아니다. |
+| `Retry-After` | 응답 헤더. SSE 입장 거절 429에서 재요청까지 기다릴 정수 초를 전달한다. 브라우저 EventSource는 응답 상태·헤더를 JavaScript에 노출하지 않으므로 자동 재연결을 닫고 REST 동기화 후 클라이언트의 제어된 재시도 정책을 적용한다. |
 | `stage` | 인증·설정·예약·자료 확보·업로드·추출·녹음·전사·생성·검수·편집·검토·발송·저장·증빙·알림·백업·삭제·기타 처리 단계. |
 | `external_result` | - `not_applicable`: 외부 효과와 무관<br>- `not_started`: 호출 전<br>- `accepted`: 외부 접수 확인<br>- `confirmed_failure`: 미접수 확정<br>- `unknown`: 외부 효과 불명확 |
 | `resolution_role` | 사용자 해결 담당의 구체 역할(작성자·검토자·수신자·계정 소유자 등). 해당하지 않으면 생략/null. |
@@ -158,6 +159,8 @@
 | `FILE_COUNT_LIMIT`<br>보고서 입력 파일 개수 초과 | 413 | - 발생: `backend`<br>- 해결: `user` | 포함할 자료 수를 조정한다. |
 | `RECORDING_LIMIT`<br>녹음 시간·저장 한도 도달 | 413 | - 발생: `client` / `backend`<br>- 해결: `user` / `frontend` | 녹음을 안전하게 중단하고 저장된 구간을 보존한다. |
 | `PROVIDER_RATE_LIMIT`<br>외부 서비스 또는 앱 발송 한도 도달 | 429 | - 발생: `external_service` / `backend`<br>- 해결: `backend` | 안전한 작업에 한해 Retry-After와 기존 재시도 상한을 적용한다. |
+| `REQUEST_RATE_LIMIT`<br>인증 계정의 SSE 요청 횟수 한도 초과 | 429 | - 발생: `backend`<br>- 해결: `frontend` | 다음 token까지의 `Retry-After` 정수 초 동안 재연결을 멈춘다. 동기화가 필요하면 인증된 `GET /sync`를 호출한다. |
+| `SSE_CONNECTION_LIMIT`<br>인증 계정의 동시 SSE 연결 한도 초과 | 429 | - 발생: `backend`<br>- 해결: `frontend` | 현재 가장 먼저 만료되는 lease까지의 `Retry-After` 정수 초 동안 재연결을 멈춘다. 동기화가 필요하면 인증된 `GET /sync`를 호출한다. |
 | `BACKUP_INVALID`<br>복구용 백업 검증 실패 | 422 | - 발생: `backend` / `client`<br>- 해결: `user` | 권한·필수 구성·서명·해시를 다시 확인한다. |
 | `BACKUP_CONFLICT`<br>백업 버전 식별자·번호 충돌 | 409 | - 발생: `backend`<br>- 해결: `user` | 가져온 내용과 기존 내용을 비교해 선택한다. |
 | `DELETE_IMPACT_CHANGED`<br>삭제 영향 범위 변경 | 409 | - 발생: `backend`<br>- 해결: `user` | 최신 영향 범위를 다시 조회하고 최종 확인한다. |
@@ -175,6 +178,7 @@
 | `REQUIRED_FIELDS_UNCONFIRMED`<br>양식·실제 후속 업무의 승인 필수 확정값 미확정 | 422 | - 발생: `backend`<br>- 해결: `user` | 작성자가 필수값을 확정한다. AI 추정만으로 확정하지 않는다. |
 | `PC_COMMAND_CONFLICT`<br>PC 명령의 기기·실행권·세대 번호·결과 상태 불일치 | 409 | - 발생: `backend`<br>- 해결: `frontend` / `user` | 명령과 실제 결과를 재조회한다. 오래된 실행 결과를 다시 반영하지 않는다. |
 | `SERVICE_UNAVAILABLE`<br>서비스 최소 상태 확인 실패 또는 일시 사용 불가 | 503 | - 발생: `backend`<br>- 해결: `operator` | 최소 상태만 안내한다. 내부 환경 정보를 노출하지 않는다. |
+| `SSE_ADMISSION_UNAVAILABLE`<br>SSE 입장 제한 저장소를 사용할 수 없음 | 503 | - 발생: `backend`<br>- 해결: `operator` | SSE 연결을 시작하지 않는다. 연결을 닫고 `GET /sync`로 최신 상태를 조회한다. 내부 저장소 정보는 노출하지 않는다. |
 | `AI_INPUT_LIMIT`<br>허용 모델 컨텍스트 또는 64k 입력·8k 출력 한도 초과 | 422 | - 발생: `backend`<br>- 해결: `user` / `operator` | 자료 전체 준비 및 근거 보존 조건을 유지하며 입력 범위 조정 또는 운영 확인. |
 | `AI_COST_LIMIT`<br>동일 생성·검수 작업의 예약·실제 비용이 USD 0.30 초과 예상 | 409 | - 발생: `backend`<br>- 해결: `user` / `operator` | 입력 범위 조정 또는 운영 확인. 사용량 미확인 비용은 0으로 간주하지 않는다. |
 | `AI_PROVIDER_CONFIG_UNAVAILABLE`<br>검증된 모델 지원 한도 또는 단가 설정 없음 | 503 | - 발생: `backend`<br>- 해결: `operator` | 호출 보류 후 검증된 설정으로 복구한다. |
@@ -200,7 +204,9 @@
 }
 ```
 
-SSE `/events`는 로그인 쿠키로 연결하며 다음 이벤트만 보낸다. 여러 FastAPI 인스턴스는 PostgreSQL의 사용자별 `state_version`을 확인한다. 영구 이벤트 보관·별도 Outbox는 만들지 않는다.
+SSE `/events`는 로그인 쿠키로 인증하고 서버가 확인한 사용자 UUID를 제한 키로 사용한다. Redis에서 사용자별 동시 연결은 모든 FastAPI 인스턴스를 합쳐 최대 3개, 연결 입장 요청은 분당 10개·최대 burst 5개로 제한한다. 인증된 입장 요청은 연결 슬롯이 가득 차 거절되는 경우에도 가용 토큰 하나를 사용한다. 연결 lease는 TTL 60초이며 15초마다 갱신하고, 연결 종료 시 해제한다. 프로세스 종료 시 lease는 TTL 만료로 회수한다. 연결은 최대 30분 후 종료하며 ASGI 송신이 30초 이상 정체되면 종료한다. 15초 heartbeat는 변경 이벤트가 없는 연결도 유지하므로 조용한 상태 자체는 정체로 보지 않는다.
+
+연결 슬롯 획득과 입장 token bucket 차감은 Redis에서 원자적으로 처리한다. 제한 초과 시 스트림 시작 전에 `SSE_CONNECTION_LIMIT` 또는 `REQUEST_RATE_LIMIT` 429와 정수 초 `Retry-After`를 반환한다. 요청 빈도 제한은 `/events` 입장에 적용하고 `GET /sync`는 요청 횟수 제한을 적용하지 않는 복구 경로로 유지한다. token bucket 거절은 다음 token까지의 초, 연결 상한 거절은 현재 가장 먼저 만료되는 lease까지 남은 초(TTL 최대 60초)를 기준으로 `Retry-After`를 계산한다. Redis 입장 제한 기능을 사용할 수 없으면 `SSE_ADMISSION_UNAVAILABLE` 503으로 시작을 거부한다. EventSource는 응답 상태와 헤더를 JavaScript에 제공하지 않는다. 프런트엔드는 `error` 발생 시 EventSource를 닫고 인증된 `GET /sync`로 최신 상태를 조회한다. `/sync`가 401이면 로그아웃 상태로 정리하고 재연결을 중단한다. 인증이 유효하면 제한된 exponential backoff와 jitter로 재연결을 제어한다. 응답 상태·헤더를 읽을 수 있는 클라이언트는 `Retry-After`를 따른다. 여러 FastAPI 인스턴스는 PostgreSQL의 사용자별 `state_version`을 확인한다. 영구 이벤트 보관·별도 Outbox는 만들지 않는다.
 
 ```text
 id: 42
@@ -3470,9 +3476,11 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED` |
 | 422 | - `VALIDATION_ERROR` |
+| 429 | - `REQUEST_RATE_LIMIT`<br>- `SSE_CONNECTION_LIMIT` |
 | 500 | - `INTERNAL_ERROR` |
+| 503 | - `SSE_ADMISSION_UNAVAILABLE` |
 
-- 화면: 연결을 정리하고 인증된 REST 동기화 후 재연결한다.
+- 429에는 정수 초 `Retry-After`가 포함된다. EventSource에서 상태·헤더를 읽을 수 없으므로 `error` 시 연결을 닫고 `GET /sync`로 확인한다. 401이면 로그아웃 처리 후 중단하고, 인증이 유효하면 제한된 exponential backoff와 jitter로 재연결한다. 응답 상태·헤더를 읽을 수 있는 클라이언트는 `Retry-After`를 따른다. 503도 연결을 닫고 `GET /sync`로 최신 상태를 확인한다.
 
 - EventSource 갱신 신호.
 - 개인정보/본문 없는 state_version만.
@@ -6573,6 +6581,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.17 | 2026-12-03 | SSE 동시 연결·요청 상한, lease, 429/503 오류와 Retry-After 계약 추가 |
 | 1.16 | 2026-12-02 | 양식 조회의 공개 필드와 내부 S3·DOCX 정보 경계 명시 |
 | 1.15 | 2026-12-01 | 동일 이메일의 여러 계정 조회 차단과 중복 안내 명시 |
 | 1.14 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |

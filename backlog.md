@@ -569,11 +569,11 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **목표:** 서버 확정 state_version을 SSE로 받아 REST 재조회, UI 역행/계정 캐시 누출/중복음 방지.
 
-**수용 기준:** SSE 2초 DB 확인, 15초 heartbeat; 재연결 /sync, Last-Event-ID 영구 이력 아님. 낮은/중복 번호·지연 응답 무시. BroadcastChannel 상태 번호/대표권 공유, IndexedDB 계정/기기 대표권 6초/2초 갱신/1초 획득 검사. 로그아웃/회수/숨김 탭 중단, 캐시 격리; SSE가 유휴 세션 연장 금지.
+**수용 기준:** SSE 2초 DB 확인, 15초 heartbeat; 재연결 /sync, Last-Event-ID 영구 이력 아님. 낮은/중복 번호·지연 응답 무시. 사용자 UUID별로 전체 인스턴스를 합쳐 동시 연결 최대 3개, 입장 요청 분당 10개·burst 5개. Redis lease TTL 60초·15초 갱신, 30분 최대 연결 시간, 송신 정체 30초 종료. 제한 초과 429는 Retry-After 정수 초, Redis 입장 저장소 장애는 503. EventSource 오류 시 닫고 /sync로 동기화; 로그아웃/회수/숨김 탭 중단, 캐시 격리; SSE가 유휴 세션 연장 금지.
 
-- [ ] `BL-036-T01` 다중 탭 계정 전환/SSE 단절·지연 이벤트 검증(1–2일).
+- [ ] `BL-036-T01` 다중 탭 계정 전환/SSE 단절·지연 이벤트 및 연결·요청 상한/Redis 장애 복구 검증(1–2일).
 
-**인수 연결:** AT-19, AT-22, AT-35 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #22](https://github.com/clockout-tf/haejwo-fe/issues/22), [BE #32](https://github.com/clockout-tf/haejwo-be/issues/32), [BE #34](https://github.com/clockout-tf/haejwo-be/issues/34)
+**인수 연결:** AT-19, AT-22, AT-35 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #22](https://github.com/clockout-tf/haejwo-fe/issues/22), [BE #32](https://github.com/clockout-tf/haejwo-be/issues/32), [BE #34](https://github.com/clockout-tf/haejwo-be/issues/34), [BE #112](https://github.com/clockout-tf/haejwo-be/issues/112)
 
 <a id="bl-037"></a>
 ### BL-037 | 코드 저장소 통합 실행·lock·CI 테스트
@@ -626,7 +626,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **목표:** 보호 자산·신뢰 경계·위협·권한 요구를 문서화하고 합반 보안 목표에 맞춰 가상 환경에서 검증/개선한다.
 
-**수용 기준:** 초기 취약점, 필수 공격 4유형 각 2건 이상+정상 시나리오(문서 접근 권한 우회, 직접·간접 프롬프트 인젝션, 민감정보·내부 문서 유출, 승인·전달 우회). 추가 시험: 인증/인가, 입력·파일·SSRF, LLM 프롬프트/출력, 전달/공개·정보 노출. 최소권한·CSRF/OIDC·비밀/공급망·TLS·취약점 개선 및 재시험. 방어율 분모/결과·오탐·잔여 위험·감사 관제 기록. 인프라/풀스택 개선 1건 이상 및 회귀.
+**수용 기준:** 초기 취약점, 필수 공격 4유형 각 2건 이상+정상 시나리오(문서 접근 권한 우회, 직접·간접 프롬프트 인젝션, 민감정보·내부 문서 유출, 승인·전달 우회). 추가 시험: 인증/인가, 입력·파일·SSRF, LLM 프롬프트/출력, 전달/공개·정보 노출, 인증 계정의 SSE 연결·요청 제한 및 Redis 입장 장애 처리. 최소권한·CSRF/OIDC·비밀/공급망·TLS·취약점 개선 및 재시험. 방어율 분모/결과·오탐·잔여 위험·감사 관제 기록. 인프라/풀스택 개선 1건 이상 및 회귀.
 
 - [ ] `BL-040-T01` S2: 위협 모델/공격 목록(3일).
 - [ ] `BL-040-T02` S4: 정상·공격 가드레일(3일).
@@ -687,9 +687,9 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **목표:** 요청 수·크기·AI 비용의 설계 상한과 운영 처리량을 구분한다.
 
-**수용 기준:** ADR-016 정적 검토 결과를 기준으로 p95 요청/문서 크기·메모리·지연·동시성·실제 비용/429를 측정하고, 총 예산/서비스 한도를 승인한다. 변경은 ADR·계약 및 회귀에 반영한다.
+**수용 기준:** ADR-016 정적 검토 결과를 기준으로 p95 요청/문서 크기·메모리·지연·동시성·실제 비용/429를 측정하고, 총 예산/서비스 한도를 승인한다. SSE 사용자별 3개 연결·분당 10개/burst 5개 입장 한도의 구현 동작과 정상 heartbeat 처리량도 측정한다. 변경은 ADR·계약 및 회귀에 반영한다.
 
-- [ ] `BL-044-T01` 최대·경계 요청 및 스트리밍 부하 시험(2일)
+- [ ] `BL-044-T01` 최대·경계 요청 및 SSE admission/스트리밍 부하 시험(2일)
 - [ ] `BL-044-T02` 모델 토큰·단가·예산 검증(2일)
 - [ ] `BL-044-T03` 운영 총 한도·경보 결정(1일)
 
