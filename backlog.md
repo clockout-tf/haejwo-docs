@@ -670,7 +670,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **목표:** 독립 운영 권한으로 팀 등록·제거·소속 관리, 특정 팀의 소속 상태 조회, 정확한 이메일 가입자 조회, 개인별 AI 사용량, 서비스·개인 저장량과 팀 필터를 제공한다.
 
-**수용 기준:** OPS-01~06 및 UC-07-01~06 전수 검증. 개요의 전체 팀 수는 `listOpsTeams.total_count`를 사용한다. 활성·삭제 대기 팀을 포함하고 영구 삭제 팀을 제외하며 0건과 다중 페이지에서 검증한다. 팀별 구성원 행과 현재 상태(`inactive/member/admin`)를 조회하고 `absent`는 행으로 만들지 않는다. 이메일은 POST 본문 완전 일치로만 조회하며 전역 목록·부분 검색·본문 로그를 금지한다. 개인 업무와 운영 집계 분리, 감사 실패 차단, 회수 시 캐시 정리.
+**수용 기준:** OPS-01~06 및 UC-07-01~06 전수 검증. 개요의 전체 팀 수는 `listOpsTeams.total_count`를 사용한다. 활성·삭제 대기 팀을 포함하고 영구 삭제 팀을 제외하며 0건과 다중 페이지에서 검증한다. 팀별 구성원 행과 현재 상태(`inactive/member/admin`)를 조회하고 `absent`는 행으로 만들지 않는다. 이메일은 POST 본문 완전 일치로만 조회하며 전역 목록·부분 검색·본문 로그를 금지한다. 개인 업무와 운영 집계 분리, 감사 실패 차단, 회수 시 캐시 정리. 운영 권한 변경의 승인·실행 기록과 OPS-06의 감사 점검 주기를 운영 절차로 확인한다.
 
 - [ ] `BL-043-T01` 독립 권한·ERD·API(3일)
 - [ ] `BL-043-T02` 팀 관리 UI·API 및 전체 팀 수 계약·표시·페이지네이션 회귀(3일)
@@ -678,7 +678,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 - [ ] `BL-043-T04` 감사·회수·경합 검증(3일)
 - [ ] `BL-043-T05` 팀 소속 목록·정확 이메일 가입자 조회 API/화면(2일)
 
-**인수 연결:** AT-37, AT-38, AT-39, AT-40, AT-41 · **GitHub:** [FE #5](https://github.com/clockout-tf/haejwo-fe/issues/5), [FE #6](https://github.com/clockout-tf/haejwo-fe/issues/6), [FE #8](https://github.com/clockout-tf/haejwo-fe/issues/8), [FE #9](https://github.com/clockout-tf/haejwo-fe/issues/9), [BE #11](https://github.com/clockout-tf/haejwo-be/issues/11), [BE #12](https://github.com/clockout-tf/haejwo-be/issues/12), [BE #13](https://github.com/clockout-tf/haejwo-be/issues/13), [BE #15](https://github.com/clockout-tf/haejwo-be/issues/15), [BE #16](https://github.com/clockout-tf/haejwo-be/issues/16)
+**인수 연결:** AT-37, AT-38, AT-39, AT-40, AT-41 · **GitHub:** [FE #5](https://github.com/clockout-tf/haejwo-fe/issues/5), [FE #6](https://github.com/clockout-tf/haejwo-fe/issues/6), [FE #8](https://github.com/clockout-tf/haejwo-fe/issues/8), [FE #9](https://github.com/clockout-tf/haejwo-fe/issues/9), [BE #11](https://github.com/clockout-tf/haejwo-be/issues/11), [BE #12](https://github.com/clockout-tf/haejwo-be/issues/12), [BE #13](https://github.com/clockout-tf/haejwo-be/issues/13), [BE #15](https://github.com/clockout-tf/haejwo-be/issues/15), [BE #16](https://github.com/clockout-tf/haejwo-be/issues/16), [BE #111](https://github.com/clockout-tf/haejwo-be/issues/111)
 
 <a id="bl-044"></a>
 ### BL-044 | API 상한·비용·실제 운영 부하 2차 검토
