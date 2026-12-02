@@ -5,7 +5,7 @@ info:
   description: 개인별 AI 사용량과 서비스·개인 저장량 및 팀 필터를 구분한 HTTP 설계 계약. 총 133 operation. 운영 API의 구현·런타임 인수 검증은 미완료다.
   x-document-info:
     current_version: 1.12.3
-    updated_at: '2026-12-02'
+    updated_at: '2026-12-03'
     responsibility: HTTP 기계 판독 계약
     basis: 상세 기능 · 유스케이스 · 시스템 구조도 · API v1.17 · ADR-018/019/021
     status: 현행 설계 기준
