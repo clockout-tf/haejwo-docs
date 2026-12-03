@@ -47,6 +47,7 @@
 
 - `GET /me/nickname`은 `{nickname: string|null}`을 반환한다. `PUT /me/nickname`은 `{nickname: string}`을 받아 같은 형태로 반환한다. 금지어·형식 위반은 422, 중복은 409다.
 - `GET /reviewers/lookup?nickname=...`은 정확한 닉네임의 활성 사용자 `{user_id, nickname}`을 반환한다. 본인 또는 미존재는 404다.
+- 개인 양식 목록과 등록·버전 등록·상태 변경 응답은 기존 Template의 다섯 필드와 필수 boolean `enabled`를 반환한다. 원본 접근이 불가능한 버전은 다시 활성화할 수 없다.
 - `GET /templates/mine`, `POST /templates/mine`, `POST /templates/mine/{template_id}/versions`, `PATCH /templates/mine/{template_id}`는 본인 양식만 관리한다. 등록은 multipart 메타데이터·markdown·docx를 사용하고 검증 후 활성화한다. PATCH는 enabled를 변경한다.
 - 문의는 최초 등록부터 90일이며 답변으로 기한을 연장하지 않는다. 만료된 문의는 사용자·운영자 목록에서 제외하고 상세 조회는 404 `RESOURCE_NOT_FOUND`를 반환한다. 로그인 사용자의 문의는 `POST /support/tickets`, `GET /support/tickets`, `GET /support/tickets/{ticket_id}`를 사용한다. 운영자의 문의 목록·상세와 답변은 운영 서버의 `GET /ops/support/tickets`, `GET /ops/support/tickets/{ticket_id}`, `POST /ops/support/tickets/{ticket_id}/replies`를 사용한다.
 - 운영 서버의 `/ops/auth/google/start`, `/ops/auth/google/callback`, `/ops/auth/logout`은 회원 세션과 분리된 운영 로그인을 처리한다.
@@ -1145,7 +1146,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 화면: 최신 일정 버전과 변경 범위를 비교한다.
 
-- 일정 버전 검사 및 이후 회차 적용.
+- 일정 버전 검사 및 이후 회차 적용. 양식 변경 시 사용자가 미실행 회차 적용 여부를 선택한다. 동의한 scheduled·queued 회차는 양식만 변경하며 시작된 회차는 제외한다. 시작과 경합하면 잠금 아래 상태를 재검사한다.
 
 <a id="op-listOccurrences"></a>
 #### 예약 실행 회차 조회
@@ -4301,6 +4302,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 |---|---|---|---|
 | `expected_schedule_version` | 64비트 정수 | 필수 / 불허 | 요청자가 알고 있는 일정 변경 번호 |
 | `config` | [`ScheduleInput`](#schema-ScheduleInput) | 필수 / 불허 | 구성 |
+| `apply_template_to_pending` | 참/거짓 | 선택 / 불허 | 양식 변경 시 미실행 회차에도 적용. 생략은 false. |
 
 <a id="schema-Occurrence"></a>
 #### 예약 실행 회차 — `Occurrence`
@@ -4314,6 +4316,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `period_end` | UTC 시각 | 필수 / 불허 | 보고 기간 종료 |
 | `status` | 문자열(열거값) | 필수 / 불허 | 예약 실행 회차의 처리 상태 |
 | `workflow_id` | UUID / null | 필수 / 허용 | 업무 식별자 |
+| `template_action_required` | 참/거짓 | 선택 / 불허 | 원본 만료·권한 회수 등으로 양식 재선택이 필요한 미실행 회차 |
 
 **열거값 의미**
 
