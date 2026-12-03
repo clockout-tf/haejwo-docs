@@ -156,7 +156,7 @@ PC·모바일에서 카드 크기 조절, 18종 테마, 날짜별 스티커·월
 - [ ] `BL-006-T03` S3 조회 실패·변조 시 차단, 공용 원본의 개인 만료·탈퇴·용량 산정 제외, 기존 선택 API·수신자별 미리보기·독립 승인·전달 회귀를 검증한다.
 - [ ] `BL-006-T04` 시험용 다섯 번째 공용 양식을 등록한다. FE·BE 코드 변경 없이 목록·상세 조회, 즉시·예약 실행, PDF 출력까지 확인한다. 격리된 개인 소유 시험 데이터로 같은 키·버전의 소유자 간 공존과 타인 ID 직접 조회·선택 차단을 검증한다.
 
-- [ ] `BL-006-T05` 개인 양식의 원본·매핑 검증, 소유권, 버전 고정, 저장량 및 삭제·탈퇴 처리를 구현·검증한다. [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)
+- [ ] `BL-006-T05` 개인 양식의 원본·매핑 검증, 소유권, 활성 상태 응답, 버전 고정, 공유 blob·소유자별 저장량 및 삭제·탈퇴 처리를 구현·검증한다. 원본 만료 회차의 재선택 안내, 사용자 동의에 따른 미실행 회차 양식만 갱신, 시작·갱신 경합과 기존 승인본 보존을 검증한다. [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)
 
 **인수 연결:** AT-01, AT-08, AT-12, AT-30, AT-33, AT-35 · **GitHub:** [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87), [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [BE #25](https://github.com/clockout-tf/haejwo-be/issues/25)
 
