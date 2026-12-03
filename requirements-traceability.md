@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.4 |
-| 갱신일 | 2026-12-02 |
+| 현재 버전 | 1.5 |
+| 갱신일 | 2026-12-03 |
 | 책임 | 요구사항·인수 조건·작업 및 합반 목표/인계 증빙의 설계 부합 여부 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조](system-architecture.md), [개발 백로그](backlog.md) |
 | 상태 | 현행 설계 기준 |
@@ -25,10 +25,15 @@
 | OPS-05 | UC-07-05 | AT-40 | [BL-032](backlog.md#bl-032), [BL-043](backlog.md#bl-043) | [#9](https://github.com/clockout-tf/haejwo-fe/issues/9) | [#15](https://github.com/clockout-tf/haejwo-be/issues/15) |
 | OPS-06 | UC-07-06 | AT-41 | [BL-043](backlog.md#bl-043) | [#5](https://github.com/clockout-tf/haejwo-fe/issues/5) | [#16](https://github.com/clockout-tf/haejwo-be/issues/16) |
 | OPS-07 | UC-07-07 | AT-42 | [BL-042](backlog.md#bl-042) | [#10](https://github.com/clockout-tf/haejwo-fe/issues/10) | 공개 정적 화면 |
+| OPS-07 고객 문의 | UC-07-08 | AT-43 | [BL-045](backlog.md#bl-045) | [#11](https://github.com/clockout-tf/haejwo-fe/issues/11) | [#135](https://github.com/clockout-tf/haejwo-be/issues/135) |
+| 검토자 닉네임 | UC-00-05, UC-04-10 | AT-44 | [BL-003](backlog.md#bl-003) | [#29](https://github.com/clockout-tf/haejwo-fe/issues/29) | [#136](https://github.com/clockout-tf/haejwo-be/issues/136) |
+| 개인 양식 | UC-01-01 | AT-45 | [BL-006](backlog.md#bl-006) | [#29](https://github.com/clockout-tf/haejwo-fe/issues/29) | [#134](https://github.com/clockout-tf/haejwo-be/issues/134) |
+| 화면 개인화 | UC-00-03 | AT-46 | [BL-003](backlog.md#bl-003) | [#29](https://github.com/clockout-tf/haejwo-fe/issues/29) | 브라우저 저장 |
+| 팀원 부재 조회 | UC-05-11 | AT-47 | [BL-028](backlog.md#bl-028) | [#29](https://github.com/clockout-tf/haejwo-fe/issues/29) | [#133](https://github.com/clockout-tf/haejwo-be/issues/133) |
 
 ## 인수 조건과 작업 연결
 
-[BL-006](backlog.md#bl-006)은 기본 양식 4종의 버전 고정·본문 생성·대상별 PDF·예약 회차 및 개인 파일 삭제 경계를 다룬다. 확장 기준은 다섯 번째 공용 양식의 등록·출력과 소유자 간 조회·선택 격리로 검증한다. 개인 등록·관리는 후속 범위다. 격리 저장소와 실제 S3에서 수행한 결과는 [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87)에서 구분한다.
+[BL-006](backlog.md#bl-006)은 기본 양식 4종의 버전 고정·본문 생성·대상별 PDF·예약 회차 및 개인 파일 삭제 경계를 다룬다. 다섯 번째 공용 양식의 등록·출력과 개인 양식 등록·소유권·원본 삭제를 검증한다. 격리 저장소와 실제 S3에서 수행한 결과는 [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87)과 [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)에서 구분한다.
 
 | 인수 ID | BL 작업 |
 |---|---|
@@ -126,6 +131,7 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.5 | 2026-12-03 | 프런트 개편·고유 닉네임·개인 양식·고객 문의·팀 부재 조회 연결 |
 | 1.4 | 2026-12-02 | 양식 버전별 생성·예약·개인 삭제 경계의 인수 기준에 BL-006 연결 |
 | 1.3 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제·소속 조회 인수 연결 보완 |
 | 1.2 | 2026-11-30 | 팀·최소 운영 계약 및 원문 합반 목표 전체 연결 |
