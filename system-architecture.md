@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.17 |
+| 현재 버전 | 2.18 |
 | 갱신일 | 2026-12-03 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
-| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [API v1.17](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.10](feature-specification.md), [유스케이스 v2.10](use-cases.md), [API v1.18](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -323,7 +323,7 @@ flowchart TB
 - 문서와 음성은 독립적으로 확보하지만 AI 생성은 선택 종료·탐색/선정 목록 확정 및 제외하지 않은 전체 입력 준비 후에만 시작한다. 입력 선택 종료·전체 준비·제외 변경과 생성 Job 등록을 같은 run 잠금/트랜잭션에서 재검사한다.
 - 입력 목록·원본/전사/추출 버전·양식·모델·프롬프트·단어집 버전을 고정하고 동일 실행의 생성 Job을 한 번만 등록한다. 성공 생성은 재생성하지 않는다. 실제 실패는 오류 및 해결 요청으로 저장하고 재확보·명시 제외를 기다린다. 전사는 읽기 전용이다.
 - `settings`는 기존 운영 스크립트 `scripts/register_template.py`로 공용 양식의 버전 정의와 원본을 등록한다. 기존 `platform/storage` 어댑터로 비공개 S3의 `system/templates/{template_key}/v{version}/template.md`와 `template.docx`에 덮어쓰기 없이 저장한다. 두 파일을 다시 읽어 크기·SHA-256을 확인한 뒤 DB에서 버전을 활성화한다. 같은 버전의 충돌이나 부분 실패가 이전 활성 버전에 영향을 주지 않게 한다.
-- 화면은 `settings`가 작성자에게 허용한 활성 버전 목록을 표시한다. 기본값 저장, 즉시 시작, 일정 설정과 예약 회차 시작에서 같은 소유 범위를 검사한다. Worker가 고정 버전의 원본을 읽을 때도 업무 작성자를 기준으로 권한을 확인한다. 후속 개인 양식은 소유자별 S3 경로에 등록하고 같은 버전 조회와 렌더러를 사용한다.
+- 화면은 `settings`가 작성자에게 허용한 활성 버전 목록을 표시한다. 기본값 저장, 즉시 시작, 일정 설정과 예약 회차 시작에서 같은 소유 범위를 검사한다. Worker가 고정 버전의 원본을 읽을 때도 업무 작성자를 기준으로 권한을 확인한다. 개인 양식은 소유자의 파일 참조·용량·삭제 정책을 적용하며 같은 버전 조회와 렌더러를 사용한다.
 - `report`는 `settings`의 공개 기능으로 실행에 고정한 버전을 조회한다. 생성 전에는 MD와 JSON Schema, 출력 전에는 검증된 DOCX와 그 버전의 필드·반복 행 매핑을 사용한다. 자산이 누락되거나 변조되면 해당 작업을 중단한다. 승인 이후 전달은 고정 PDF 바이트를 사용한다. 운영 등록 권한과 서버의 읽기 권한을 분리하며 사용자 응답에 S3 경로·자격증명을 싣지 않는다.
 
 | 단계 | 입력 | 처리 담당 | 처리 | 결과 | 전달 대상 |
@@ -714,8 +714,8 @@ flowchart TD
 | 검토 상세 (`app/review/`) | - 배정된 최신 보고서 버전·허용 근거·변경 부분·전달본 확인<br>- 수정 중 상태 표시·승인·반려·재검토<br>- 승인/반려 후 검토 대기에서 제외, 재요청 시 표시 | - `review`<br>- `report`<br>- `document` |
 | 마이페이지 (`app/mypage/`) | - 계정·연동·입출력 설정<br>- 정기 보고·부재·알림 설정<br>- 백업·삭제·탈퇴 | - `auth`, `settings`, `workflow`<br>- `document`, `lifecycle` |
 | 팀 관리자 (`app/admin/`) | - 팀 확인 현황·부재·전체 제외·정정<br>- 팀 단어집 관리 | - `auth`<br>- `settings`<br>- `reminder`<br>- `transcription` |
-| 서비스 관리자 (`app/ops/`) | 팀 등록·제거·소속 및 AI·저장량 | `service_ops` |
-| 공개 약관·지원·상태 (`app/terms/`, `app/support/`, `app/status/`) | 승인된 공개 콘텐츠 | 없음 |
+| 서비스 관리자 (사내 운영 앱) | 별도 로그인, 팀 등록·제거·소속, AI·저장량 및 고객 문의 답변 | `service_ops`, 고객 지원 |
+| 공개 약관·지원 (`app/terms/`, `app/support/`) | 공개 정책·문의 이메일, 로그인 사용자의 문의 등록·조회 | 고객 지원 |
 | 사용 가이드 (`app/guide/`) | - 5단계 안내·건너뛰기·다시 보기·진행 저장<br>- 실제 업무와 분리된 체험 데이터 | `settings` |
 | 개인정보처리방침 (`app/privacy/page.tsx`) | - 로그인하지 않아도 `/privacy`에서 열람할 수 있다.<br>- 홈페이지와 동일한 검증 도메인에 둔다.<br>- 공개 홈페이지와 로그인 진입부에서 링크를 제공한다.<br>- Google OAuth 동의 화면에 같은 URL을 등록한다.<br>- Google 데이터 접근·이용·저장·공유 및 보존·삭제 정책을 안내한다.<br>- [Google OAuth 브랜드 검증 기준](https://developers.google.com/identity/verification/authentication-verification) | 없음(공개 정책 문서) |
 
@@ -741,7 +741,7 @@ flowchart TD
 | `src/shared/theme/ThemeProvider.tsx` | 테마를 적용하거나 교체한다. `app/providers.tsx`에서 연결한다. |
 | `src/shared/ui/` | 업무 기능과 관계없이 사용할 수 있는 공통 UI를 제공한다. UI에는 디자인 토큰을 적용한다. |
 
-기본 테마 하나와 교체 가능한 프리셋을 제공한다. Tailwind CSS 4와 CSS 변수를 사용하고 색상 등 브랜드 값을 업무 코드에 직접 지정하지 않는다. 자동 생성된 CSS는 직접 수정하지 않는다.
+18종의 테마를 한 선택창에서 제공한다. 카드 크기·달력 스티커·월별 낙서와 테마·마스코트 선택은 브라우저에서 유지하며 카드 배치와 달력 꾸미기는 계정별로 격리한다. 브라우저 간 동기화는 요구하지 않는다. 마스코트 비행·끄기 및 동작 줄이기는 업무 데이터와 독립적이다. Tailwind CSS 4와 CSS 변수를 사용하고 색상 등 브랜드 값을 업무 코드에 직접 지정하지 않는다. 자동 생성된 CSS는 직접 수정하지 않는다.
 
 ### 4.2 백엔드 내부 구조
 
@@ -903,7 +903,7 @@ Job의 등록·전달·실행·복구 원칙은 [3절](#3-비동기-작업-처�
 |---|---|
 | [상태 전이 v1.8](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
 | [ERD v1.9](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
-| [API v1.17](api.md) / [OpenAPI v1.12.3](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
+| [API v1.18](api.md) / [OpenAPI v1.12.4](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
 | [클래스 v1.9](class-diagram.md) / [시퀀스 v1.9](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
 | 백로그·인프라·보안 문서 | MVP 1차 구현 이후 품질·통합·보안·운영 검증. ARCH-04/05 담당 팀 위임. |
 
@@ -923,7 +923,7 @@ P-12 공개 범위는 FastAPI 응답 생성 단계와 PDF 출력·첨부·검색
 
 ### 서비스 운영 관리
 
-기존 11개 모듈과 단일 배포를 유지한다. `service_ops`는 12번째 모듈이며 팀·소속 조회와 변경, 정확한 이메일 가입자 조회, 사용량 조회 및 운영 감사를 조율한다. 운영 권한·팀·소속의 기준은 `auth`다. `lifecycle`은 마지막 관리자 팀 백업 및 계정 독립 팀 삭제 작업을 조율한다. 업무 모듈의 의존 방향을 역전하지 않는다.
+공통 백엔드 코드베이스를 유지하면서 회원 API와 운영 API를 별도 진입점으로 실행한다. 운영 화면은 별도 사내 호스트와 Google 클라이언트·세션을 사용한다. 회원 API에는 운영 경로를 등록하지 않고, 어느 세션도 다른 진입점을 대신할 수 없다. `service_ops`는 팀·소속 조회와 변경, 정확한 이메일 가입자 조회, 사용량 조회 및 운영 감사를 조율한다. 운영 권한·팀·소속의 기준은 `auth`다. `lifecycle`은 마지막 관리자 팀 백업 및 계정 독립 팀 삭제 작업을 조율한다. 업무 모듈의 의존 방향을 역전하지 않는다.
 
 ```mermaid
 flowchart LR
@@ -938,9 +938,12 @@ flowchart LR
 
     subgraph ENTRY["웹 진입점"]
         direction TB
-        GATE["동일 출처 Gateway"]
-        FE["Next.js"]
-        API["FastAPI"]
+        GATE["회원 호스트 Gateway"]
+        FE["회원 Next.js"]
+        API["회원 FastAPI"]
+        OPS_GATE["사내 운영 Gateway"]
+        OPS_FE["운영 Next.js"]
+        OPS_API["운영 FastAPI"]
     end
 
     subgraph MODULES["백엔드 기능"]
@@ -955,13 +958,16 @@ flowchart LR
 
     DB[("PostgreSQL<br>권한·팀·감사·사용량")]
 
-    OP -->|/ops| BROWSER
+    OP -->|사내 운영 호스트| BROWSER
     TEAM -->|/admin| BROWSER
     OWNER -->|/mypage 탈퇴| BROWSER
     BROWSER -->|HTTPS| GATE
+    BROWSER -->|운영 HTTPS| OPS_GATE
     GATE -->|페이지| FE
     GATE -->|/api/v1| API
-    API -->|운영 API| OPS
+    OPS_GATE -->|페이지| OPS_FE
+    OPS_GATE -->|/api/v1| OPS_API
+    OPS_API -->|운영 API| OPS
     API -->|탈퇴·백업| LIFE
     OPS --> AUTH
     OPS --> AI
@@ -981,7 +987,7 @@ flowchart LR
     classDef store fill:#ECFDF5,stroke:#4D8971,color:#164333
     class OP,TEAM,OWNER actor
     class BROWSER client
-    class GATE,FE,API entry
+    class GATE,FE,API,OPS_GATE,OPS_FE,OPS_API entry
     class OPS,AUTH,AI,STORAGE module
     class LIFE,WORKER lifecycle
     class DB store
@@ -989,16 +995,16 @@ flowchart LR
 
 | 구성 | 책임 |
 |---|---|
-| `app/ops/`, `features/service-ops/` | 팀 목록·구성원/소속 조회·등록·제거·변경·정확 이메일 가입자 조회·개인별 AI 사용량·서비스 및 개인 저장량과 팀 필터 조회. 이메일 요청 본문을 기록하지 않고 응답 캐시를 제거한다. |
+| 사내 운영 앱 및 `features/service-ops/` | 별도 로그인, 팀 목록·소속 조회·관리, 개인별 AI·저장량 조회 및 고객 문의 답변. 이메일 요청 본문을 기록하지 않고 응답 캐시를 제거한다. |
 | `app/admin/` | 기존 팀 단위 관리. 별도 운영 grant를 상속하지 않는다. |
 | `auth` | 운영 권한, 팀·소속의 등록/변경/제거 및 가입·권한 검사. 특정 팀의 소속 상태·정확 이메일 가입자 확인과 조회 시점의 활성 팀 소속 공개 기능. |
 | `service_ops` | 허용 운영 DTO 조합, 인가·감사·변경 트랜잭션 조율. `members_read`, `user_lookup`, `team_backup_export`를 감사한다. `service_operator_audit_events` 소유. |
 | `workflow` | AI 작업 소유자와 시도별 사용량을 연결하고 개인별 기간 집계를 제공한다. |
 | `lifecycle` | `team_purge_tasks` 실행권·재시도·팀 데이터 정리 조율. 계정·세션·개인 삭제 작업을 참조하지 않는다. |
 | 공통 저장 기능 | 개인 파일 참조·예약의 논리 저장량 집계와 서비스 물리 저장량 확인. |
-| 인프라·보안 | 동일 HTTPS 경계, 제한 운영자 권한 부여·회수, 감사 보존 및 통제. |
+| 인프라·보안 | 분리된 HTTPS 진입점, 제한 운영자 권한 부여·회수, 감사 보존 및 통제. |
 
-DF-07: 브라우저 → Gateway → FastAPI → 운영 권한 확인 → service_ops → auth/사용량 공개 기능 → DB 감사 확정 → 운영 DTO. 소속 목록은 사용자 UUID와 상태만 반환하고, 가입자 조회는 정확한 이메일만 받으며 본문을 기록하지 않는다. 운영 API는 개인 소유 업무·원문을 열지 않는다. 팀 제거는 소속·접근을 즉시 끊고 `purge_due_at`에 따라 별도 Worker가 팀 데이터만 정리한다. [ERD](erd.md#서비스-운영-데이터)와 [API](api.md#39-서비스-운영-관리)가 상세 계약이다.
+DF-07: 사내 운영 브라우저 → 운영 Gateway → 운영 FastAPI → 독립 세션·운영 권한 확인 → service_ops → auth/사용량 공개 기능 → DB 감사 확정 → 운영 DTO. 소속 목록은 사용자 UUID와 상태만 반환하고, 가입자 조회는 정확한 이메일만 받으며 본문을 기록하지 않는다. 운영 API는 개인 소유 업무·원문을 열지 않는다. 고객이 직접 등록한 문의와 답변은 지원 범위로 별도 보호하며, 운영용 Gmail 발송은 기존 외부 효과의 결과 불명확 정책을 따른다. 팀 제거는 소속·접근을 즉시 끊고 `purge_due_at`에 따라 별도 Worker가 팀 데이터만 정리한다. [ERD](erd.md#서비스-운영-데이터)와 [API](api.md#39-서비스-운영-관리)가 상세 계약이다.
 
 ## 5. 요구사항 추적표
 
@@ -1103,6 +1109,7 @@ DF-07: 브라우저 → Gateway → FastAPI → 운영 권한 확인 → service
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.18 | 2026-12-03 | 회원·운영 진입점 분리와 프런트 개인화·고객 지원 경계 반영 |
 | 2.17 | 2026-12-03 | SSE 분산 입장 제한을 위한 Redis lease·token bucket 책임과 EventSource 오류 처리 명시 |
 | 2.16 | 2026-12-02 | 공용 양식 S3 등록, 작성자 권한 검사와 고정 버전 생성·출력 흐름 명시 |
 | 2.15 | 2026-12-02 | API와 Worker의 DB 접근 방식 및 API 전환 검토 조건 명시 |
