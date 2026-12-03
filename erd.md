@@ -479,7 +479,7 @@ erDiagram
         uuid id PK
         uuid template_id FK
         text asset_role "markdown 또는 docx"
-        text object_key "비공개 S3 키"
+        text object_key "공용 원본의 비공개 S3 키 · 개인은 NULL"
         uuid file_ref_id FK "개인 원본의 파일 참조 · 공용은 NULL"
         text filename "파일명"
         text media_type "MIME 유형"
@@ -489,7 +489,7 @@ erDiagram
     }
 ```
 
-`file_ref_id`는 공용 원본에서만 NULL이며 나머지 컬럼은 NOT NULL이다. 양식 FK는 `report_templates.id`, 개인 파일 참조는 `file_refs.id`를 참조하며 `UNIQUE(template_id, asset_role)`, `UNIQUE(object_key)`를 적용한다. 개인 원본은 참조 소유자·크기·해시가 양식과 일치하도록 확정한다. 빈 파일을 거부하고 SHA-256을 64자리 16진수로 검증한다. 두 원본을 검증한 후 같은 트랜잭션에서 파일 관계를 확정하고 버전을 활성화한다. 기존에 파일 관계가 없는 버전은 마이그레이션 시 임의 양식으로 연결하지 않는다. 운영자가 원본을 검증해 연결할 때까지 해당 버전의 신규 생성·출력을 차단하고 기존 정식 본문과 승인 출력은 보존한다.
+공용 원본은 `object_key` 필수·`file_ref_id` NULL이고 개인 원본은 `object_key` NULL·`file_ref_id` 필수다. 단 참조 삭제 후 이력만 유지하는 개인 자산의 `file_ref_id`는 NULL을 허용하고 해당 버전은 선택·실행하지 않는다. 소유 범위와 참조 조건은 등록·접근 차단 트랜잭션에서 검사한다. 공용 키에 부분 유일 인덱스 `UNIQUE(object_key) WHERE object_key IS NOT NULL`과 `UNIQUE(template_id, asset_role)`를 적용한다. 개인 키는 `file_refs.blob_id → file_blobs.object_key`로 확인하고 자산에 복제하지 않는다. 동일 blob은 소유자별 참조·기한·용량을 독립 관리한다. 개인 원본은 참조 소유자·크기·해시가 양식과 일치하도록 확정한다. 빈 파일을 거부하고 SHA-256을 64자리 16진수로 검증한다. 두 원본을 검증한 후 같은 트랜잭션에서 파일 관계를 확정하고 버전을 활성화한다. 기존에 파일 관계가 없는 버전은 마이그레이션 시 임의 양식으로 연결하지 않는다. 운영자가 원본을 검증해 연결할 때까지 해당 버전의 신규 생성·출력을 차단하고 기존 정식 본문과 승인 출력은 보존한다.
 
 MD는 `text/markdown`, DOCX는 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`으로 등록한다.
 
@@ -796,6 +796,8 @@ erDiagram
         bigint registration_order "동률 회차의 등록 순서"
         text status "예약 실행 회차의 처리 상태"
         bigint schedule_version "정기 일정 버전"
+        uuid template_override_id FK "NULL 허용 · 미실행 회차 양식 변경"
+        boolean template_override_missing "변경 양식 참조 제거 여부"
         timestamptz started_at "시작 시각 · NULL 허용"
         timestamptz created_at "최초 저장 UTC 시각"
         timestamptz expires_at "독립 만료 시각 UTC"
@@ -808,8 +810,10 @@ erDiagram
 | FK → 참조 테이블                                     | ON DELETE | NULL              | 처리 조건                                                                                        |
 | ---------------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------------------ |
 | `schedule_id` → [`schedules`](#table-schedules).`id` | SET NULL  | 참조 해제 시 허용 | 일정 삭제 전에 미실행 회차 취소. 유효한 회차의 예정 시각·기간·버전은 유지하며 재실행하지 않는다. |
+| `template_override_id` → [`report_templates`](#table-report_templates).`id` | SET NULL | 허용 | 삭제 전 접근 차단과 missing=true를 같은 트랜잭션에서 확정한다. NULL 전환 뒤 과거 양식으로 자동 복구하지 않고 해당 미실행 회차를 재선택 대기로 유지한다. |
 
 - UQ(schedule_id,scheduled_at), UQ(registration_order) 또는 DB sequence.
+- `template_override_id`는 `report_templates.id`를 참조한다. NULL이고 missing=false면 원래 일정 버전의 양식을 사용한다. missing=true면 재선택 대기다. 유효한 새 override 설정 시 missing=false로 바꾼다. 기존 회차는 NULL과 false로 이관하며 다른 설정은 원래 일정 버전에서 읽는다. 접근 차단된 양식은 실행하지 않는다. 시작 후 수정 금지.
 - 예정 기간 불변. started/cancelled 종결.
 - 보존: [R90](#r90).
 
