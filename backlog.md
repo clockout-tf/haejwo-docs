@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.7 |
-| 갱신일 | 2026-12-02 |
+| 현재 버전 | 2.8 |
+| 갱신일 | 2026-12-03 |
 | 책임 | BL 작업 묶음·담당 팀·3일 실행 계획·요구사항/이슈/인수 연결 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [요구사항 추적](requirements-traceability.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
@@ -104,10 +104,13 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 
 **수용 기준:** 배정된 검토만 표시, 없으면 빈 목록; 승인·반려 시 제외, 재요청 시 재표시; 내 업무 중에도 타인 검토 가능. 검토 상세에 최신 정식본·근거·수정 중·변경·공개 범위·승인/반려·복귀. 전체 업무/원본/보고서/버전/승인/발송 이력 접근. 미배정 직접 URL/API 거절.
 
+PC·모바일에서 카드 크기 조절, 18종 테마, 날짜별 스티커·월별 낙서와 8종 마스코트 선택·비행을 제공한다. 새로고침 후 설정을 유지하고 카드 배치·달력 꾸미기는 같은 브라우저의 계정별로 구분한다. 마스코트가 조작을 가리지 않으며 동작 줄이기 설정을 따른다.
+
 - [ ] `BL-003-T01` 역할별 실제 화면 E2E(1일).
 - [ ] `BL-003-T02` 목록·권한·오류 보완(1일).
+- [ ] `BL-003-T03` 프런트 개편 화면의 개인화·접근성과 실제 API 연동을 검증한다.
 
-**인수 연결:** AT-11, AT-35 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [BE #32](https://github.com/clockout-tf/haejwo-be/issues/32)
+**인수 연결:** AT-11, AT-35 · **GitHub:** [FE #29](https://github.com/clockout-tf/haejwo-fe/issues/29), [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [BE #132](https://github.com/clockout-tf/haejwo-be/issues/132), [BE #136](https://github.com/clockout-tf/haejwo-be/issues/136)
 
 <a id="bl-004"></a>
 ### BL-004 | 마이페이지·설정·기본값
@@ -132,6 +135,8 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 
 **수용 기준:** 신규 계정 가이드 자동 노출, 건너뛰기 후 즉시 업무 가능, 진행 저장 및 다시 보기. 샘플 안내/체험에서 실제 파일 수정·AI·승인·메일 호출이 발생하지 않는다.
 
+메인 카드 사이에 첫 사용 가이드 안내를 추가하지 않으며 상단 버튼에서 가이드를 열고 종료·다시 볼 수 있다.
+
 - [ ] `BL-005-T01` 가이드 동작·부수효과 테스트(1일).
 - [ ] `BL-005-T02` 샘플 상호작용 수준 기획 확인/필요 시 보완(1일).
 
@@ -151,7 +156,7 @@ GitHub Issues·Projects가 실제 상태·담당자·일정의 기준이다. 이
 - [ ] `BL-006-T03` S3 조회 실패·변조 시 차단, 공용 원본의 개인 만료·탈퇴·용량 산정 제외, 기존 선택 API·수신자별 미리보기·독립 승인·전달 회귀를 검증한다.
 - [ ] `BL-006-T04` 시험용 다섯 번째 공용 양식을 등록한다. FE·BE 코드 변경 없이 목록·상세 조회, 즉시·예약 실행, PDF 출력까지 확인한다. 격리된 개인 소유 시험 데이터로 같은 키·버전의 소유자 간 공존과 타인 ID 직접 조회·선택 차단을 검증한다.
 
-사용자용 개인 양식 등록·관리와 원본의 보존·삭제 절차는 후속 설계 대상이다.
+- [ ] `BL-006-T05` 개인 양식의 원본·매핑 검증, 소유권, 버전 고정, 저장량 및 삭제·탈퇴 처리를 구현·검증한다. [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)
 
 **인수 연결:** AT-01, AT-08, AT-12, AT-30, AT-33, AT-35 · **GitHub:** [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87), [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [BE #25](https://github.com/clockout-tf/haejwo-be/issues/25)
 
@@ -698,15 +703,16 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 <a id="bl-045"></a>
 ### BL-045 | 서비스 운영 상세 화면 및 공개 지원 확장
 
-**담당 팀:** FE/BE/인프라 · **스프린트 계획:** 후속 · **우선:** P2
+**담당 팀:** FE/BE/인프라 · **스프린트 계획:** 고객 지원은 착수, 운영 상세·공개 상태는 후속 · **우선:** P2
 
-**목표:** Job·연동 상세 화면 및 공개 지원·상태 페이지는 후속 확장으로 관리한다.
+**목표:** 로그인 사용자의 문의 접수와 운영자 답변·Gmail 전달을 지원한다. 비로그인 사용자는 문의 이메일만 확인한다. Job·연동 상세 화면 및 공개 상태 페이지는 후속 확장으로 관리한다.
 
-**수용 기준:** 새 범위를 승인하기 전에는 운영 API를 확대하지 않는다. 기존 이슈 번호를 보존한다.
+**수용 기준:** 본인 문의와 운영 권한을 구분하고 문의 내용·자격증명을 보호한다. 운영용 Gmail의 결과가 불명확하면 성공으로 처리하거나 자동 중복 발송하지 않는다. 기존 이슈 번호를 보존한다.
 
 - [ ] `BL-045-T01` 확장 요구·보안 경계 재검토(후속)
+- [ ] `BL-045-T02` 고객 문의 접수·운영자 답변·Gmail 전달 및 접근 권한을 검증한다.
 
-**인수 연결:** 후속 확장 · **GitHub:** [FE #7](https://github.com/clockout-tf/haejwo-fe/issues/7), [FE #11](https://github.com/clockout-tf/haejwo-fe/issues/11), [BE #14](https://github.com/clockout-tf/haejwo-be/issues/14)
+**인수 연결:** 고객 지원 및 후속 확장 · **GitHub:** [FE #7](https://github.com/clockout-tf/haejwo-fe/issues/7), [FE #11](https://github.com/clockout-tf/haejwo-fe/issues/11), [BE #14](https://github.com/clockout-tf/haejwo-be/issues/14), [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)
 
 <a id="bl-046"></a>
 ### BL-046 | FE/BE 작업 지침·컨벤션 현행성 검토
@@ -747,6 +753,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.8 | 2026-12-03 | 프런트 개편과 닉네임·개인 양식·고객 지원 착수 범위 반영 |
 | 2.7 | 2026-12-02 | BL-006에 기본·추가 공용 양식의 등록·생성·출력, 개인 소유 격리 검증 및 BE #87 연결 |
 | 2.6 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 2.5 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
