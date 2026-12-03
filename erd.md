@@ -2,13 +2,13 @@
 
 ## 문서 정보
 
-| 항목 | 내용 |
-|---|---|
-| 현재 버전 | 1.14 |
-| 갱신일 | 2026-12-03 |
-| 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
-| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [API v1.16](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
-| 상태 | 현행 설계 기준 |
+| 항목      | 내용                                                                                                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 현재 버전 | 1.14                                                                                                                                                                                                                       |
+| 갱신일    | 2026-12-03                                                                                                                                                                                                                 |
+| 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
+| 기준      | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [API v1.16](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
 
@@ -138,7 +138,6 @@ PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이�
 - [서비스 운영 권한 — `service_operator_grants`](#table-service_operator_grants)
 - [서비스 운영 감사 — `service_operator_audit_events`](#table-service_operator_audit_events)
 
-
 ### 1.2 공통 컬럼 설계 원칙
 
 - `created_at`: 최초 등록·저장 시각. `updated_at`: 실제 설정·권한 변경 시각. 둘 다 서버가 DB 시각(UTC)으로 기록하며, 그림에 명시된 테이블에만 사용한다. 생성 시 두 값이 있으면 같은 시각을 기록한다. 단순 조회·동일 요청 반복으로 변경하지 않는다.
@@ -169,6 +168,7 @@ erDiagram
 **테이블별 컬럼 및 제약**
 
 <a id="table-users"></a>
+
 ### 사용자 계정 — `users`
 
 담당: `auth`
@@ -189,27 +189,31 @@ erDiagram
 ```
 
 - UQ google_sub.
-- `nickname`과 `nickname_key`는 함께 NULL이거나 함께 존재한다. 기존 계정은 NULL로 유지하고 사용자가 직접 설정한다. `UNIQUE(nickname_key) WHERE status = 'active' AND nickname_key IS NOT NULL`을 적용해 동시 등록 충돌을 막는다. 정규화 기준은 앞뒤 공백 제거, Unicode NFC 및 영문 소문자 비교다. 예약어와 욕설을 서버에서 차단한다. 탈퇴 완료 계정의 닉네임은 재사용할 수 있다.
+- `nickname`과 `nickname_key`는 함께 NULL이거나 함께 존재한다. 기존 계정은 NULL로 유지하고 사용자가 직접 설정한다. `UNIQUE(nickname_key) WHERE status IN ('active', 'withdrawing') AND nickname_key IS NOT NULL`을 적용해 동시 등록 충돌을 막는다. 정규화 기준은 앞뒤 공백 제거, Unicode NFC 및 영문 소문자 비교다. 예약어와 욕설을 서버에서 차단한다. 탈퇴 완료 계정의 닉네임은 재사용할 수 있다.
 - 닉네임 변경은 `users.id`와 기존 검토 배정·이력을 바꾸지 않는다. 표시 이름은 고유 닉네임과 별개이며 중복될 수 있다. [ADR-022](adr/ADR-022.md)
 - 이메일은 동일 계정의 근거가 아닌 표시/전달 정보이며 Google 고유 ID가 다르면 같은 이메일을 사용해도 별도 계정이다. 같은 이메일의 활성 계정이 여러 개면 운영자 이메일 조회는 계정을 임의로 선택하지 않는다.
 - 탈퇴 시 세션 차단. state_version은 해당 사용자에게 보이는 확정 상태 변경에만 증가.
 
 <a id="table-support_tickets"></a>
+
 ### 고객 문의 — `support_tickets`
 
 로그인 사용자가 등록한 문의의 소유자와 처리 상태를 보관한다. UUID 기본 키, `owner_id`(users FK), 문의 유형, `status`(open·answered), `created_at`, `updated_at`, `expires_at`, `access_state`를 가진다. 비로그인 방문자는 문의 행을 생성하지 않는다. 문의와 대화 내용은 운영자 지원 권한 또는 본인 소유권으로만 조회한다.
 
 <a id="table-support_messages"></a>
+
 ### 고객 문의 대화 — `support_messages`
 
 UUID 기본 키, `ticket_id`(support_tickets FK), 작성자 식별자(users FK, 삭제 시 NULL), 작성 주체(user·operator), 내용, `created_at`, `expires_at`, `access_state`를 가진다. 사용자 문의와 운영자 답변은 각각 최초 저장 시각부터 90일 보존한다. 추가 메시지와 종료 기능은 제공하지 않는다. 문의의 내용은 애플리케이션 로그·관측 정보에 포함하지 않는다.
 
 <a id="table-support_email_deliveries"></a>
+
 ### 고객 문의 답변 발송 — `support_email_deliveries`
 
 운영자 답변 하나당 발송 기록 하나를 가진다. UUID 기본 키, 답변 메시지 FK(유일), 보호된 수신 주소, 발송 상태(pending·sending·accepted·unknown·failed), 제공자 메시지 식별자, `created_at`, `updated_at`, `expires_at`, `access_state`를 보관한다. 답변 저장과 발송 Job 등록은 같은 트랜잭션에서 확정한다. 발송 결과가 불명확하면 자동 재전송하지 않는다. 문의·대화의 개별 90일 만료와 탈퇴 시 개인정보 삭제를 적용하고 유효한 하위 기록의 최소 관계는 보존한다. 상세 실행권·복구 계약은 [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)에서 검증한다.
 
 <a id="table-sessions"></a>
+
 ### 로그인 세션 — `sessions`
 
 담당: `auth`
@@ -226,12 +230,12 @@ erDiagram
         timestamptz last_activity_at "마지막 검증된 사용자 활동 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-
+| FK → 참조 테이블                         | ON DELETE | NULL | 처리 조건                                                                            |
+| ---------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------ |
+| `user_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
 
 - 세션 발급+24시간 절대 만료, 마지막 검증된 사용자 활동+2시간 유휴 만료, revoked_at 회수를 별도 검사한다. `last_activity_at`은 생성 시 DB 시각으로 초기화하고 수동 작업/사용자 시작 녹음·업로드만 갱신한다. SSE·자동 Job으로 연장하지 않는다. 일반 업무 데이터 90일과 구분한다. 자세한 인증 계약은 API 1절.
 
@@ -239,6 +243,7 @@ erDiagram
 - 세션 원문·OAuth 토큰은 응답/로그에 노출 금지.
 
 <a id="table-organizations"></a>
+
 ### 팀 — `organizations`
 
 담당: `auth`
@@ -258,6 +263,7 @@ erDiagram
 - 팀 소속과 관리자 범위용이며 업무 데이터의 소유 주체는 아님.
 
 <a id="table-org_memberships"></a>
+
 ### 팀 소속 및 관리자 권한 — `org_memberships`
 
 담당: `auth`
@@ -274,13 +280,13 @@ erDiagram
         timestamptz updated_at "소속·관리자 권한의 마지막 변경 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `org_id` → [`organizations`](#table-organizations).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-
+| FK → 참조 테이블                                        | ON DELETE | NULL | 처리 조건                                                                            |
+| ------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------ |
+| `org_id` → [`organizations`](#table-organizations).`id` | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
+| `user_id` → [`users`](#table-users).`id`                | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
 
 - 소속 및 관리자 권한의 실제 변경 시각을 기록한다. 현재 소속은 유효한 기간 동안 유지하며 업무 소유권과 별개다.
 
@@ -288,6 +294,7 @@ erDiagram
 - 팀 관리 권한만 제공하고 보고서 열람/결재를 부여하지 않는다. 활성 팀의 일반 소속 변경은 마지막 활성 관리자를 제거하거나 강등할 수 없다. 계정 탈퇴는 예외이며, 탈퇴 확정 시 팀을 비활성화하고 삭제 작업을 등록한다.
 
 <a id="table-integrations"></a>
+
 ### 외부 서비스 연동 — `integrations`
 
 담당: `auth`
@@ -307,12 +314,12 @@ erDiagram
         timestamptz updated_at "연동 상태·동의 범위·자격 증명의 마지막 변경 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-
+| FK → 참조 테이블                         | ON DELETE | NULL | 처리 조건                                                                                      |
+| ---------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `user_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
 
 - `expires_at`은 연동 자격 증명의 만료 시각이다. `updated_at`은 동의·연동 상태·자격 증명 변경 시 갱신하고 만료 기준과 구분한다.
 
@@ -321,6 +328,7 @@ erDiagram
 - 자격증명 교체 시 원문 노출 금지.
 
 <a id="table-settings_change_records"></a>
+
 ### 설정 변경 이력 — `settings_change_records`
 
 담당: `settings`
@@ -340,19 +348,20 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `changed_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                            | ON DELETE | NULL | 처리 조건                                                                                      |
+| ------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `user_id` → [`users`](#table-users).`id`    | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `changed_by` → [`users`](#table-users).`id` | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
 
 - 부재·전체 제외 등 변경 근거와 시각 및 정정 이력.
 - 민감 내용 금지, 식별 가능 기록 90일 상한.
 - 보존: [R90](#r90).
 
 <a id="table-user_settings"></a>
+
 ### 사용자 설정 — `user_settings`
 
 담당: `settings`
@@ -374,12 +383,12 @@ erDiagram
         timestamptz updated_at "사용자 설정의 마지막 실제 변경 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-
+| FK → 참조 테이블                         | ON DELETE | NULL | 처리 조건                                                                            |
+| ---------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------ |
+| `user_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
 
 - 설정 생성·변경 시각과 `settings_version`을 함께 관리한다. 현재 설정은 사용 기간 동안 유지하고 개인 식별 가능한 변경 이력은 별도로 R90을 적용한다.
 
@@ -389,6 +398,7 @@ erDiagram
 - 관리자 제외 변경 주체·시각 기록.
 
 <a id="table-absence_periods"></a>
+
 ### 부재 기간 — `absence_periods`
 
 담당: `settings`
@@ -408,13 +418,13 @@ erDiagram
         timestamptz updated_at "부재 기간의 마지막 변경 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `changed_by` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                            | ON DELETE | NULL              | 처리 조건                                                                                      |
+| ------------------------------------------- | --------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `user_id` → [`users`](#table-users).`id`    | RESTRICT  | 불허              | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `changed_by` → [`users`](#table-users).`id` | SET NULL  | 참조 해제 시 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
 
 - 등록·정정 시각과 실제 부재 시작·종료 시각을 구분한다. 현재·예정 부재 설정에는 일률적인 90일 만료를 추가하지 않고, 식별 가능한 변경 이력은 `settings_change_records`의 R90을 따른다.
 
@@ -423,6 +433,7 @@ erDiagram
 - 민감 사유 수집 금지.
 
 <a id="table-report_templates"></a>
+
 ### 보고서 양식 — `report_templates`
 
 담당: `settings`
@@ -442,9 +453,9 @@ erDiagram
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 공용 양식만 허용 | 계정 삭제 시 개인 양식 참조부터 정리한다. 소유자 변경이나 NULL 전환으로 개인 양식을 공개할 수 없다. |
+| FK → 참조 테이블                          | ON DELETE | NULL             | 처리 조건                                                                                           |
+| ----------------------------------------- | --------- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id` | RESTRICT  | 공용 양식만 허용 | 계정 삭제 시 개인 양식 참조부터 정리한다. 소유자 변경이나 NULL 전환으로 개인 양식을 공개할 수 없다. |
 
 - 기존 행과 MVP 운영 등록 행은 공용(`owner_id IS NULL`)이다. 이관 시 기존 ID와 버전을 유지한다.
 - 양식 버전의 최초 등록 시각을 보존한다. 양식 정의의 사용 여부는 `enabled`로 관리하며 업무 버전 만료와 구분한다.
@@ -456,6 +467,7 @@ erDiagram
 신규 선택 목록은 활성 버전 중 공용이거나 작성자가 소유한 행만 반환한다. 상세 조회와 즉시·예약 업무 시작 시에도 버전 ID로 소유 범위를 확인한다. 등록 충돌·버전 활성화는 같은 소유 범위와 키 안에서 처리한다. 개인 등록 기능은 후속이며 해당 기능에서 서버가 인증된 사용자를 소유자로 지정한다.
 
 <a id="table-report_template_assets"></a>
+
 ### 양식 원본 파일 — `report_template_assets`
 
 담당: `settings`. 한 `report_templates.id`는 특정 양식 버전이다. 활성 버전에는 MD 작성 기준과 DOCX 출력 원본이 한 개씩 있다. 항목·형식·검증 규칙은 기존 `report_templates.schema`에 둔다.
@@ -484,6 +496,7 @@ MD는 `text/markdown`, DOCX는 `application/vnd.openxmlformats-officedocument.wo
 파일의 소유 범위는 부모 버전에서 확인한다. 공용 원본은 개인 용량(2 GiB)과 90일 만료·삭제·탈퇴 대상에서 제외하고 기존 실행·정식본이 참조하는 버전을 보존한다. 개인 양식도 같은 버전 FK와 두 자산 역할을 사용한다. 개인 원본은 공용 `system/templates/`와 분리해 소유자의 파일 참조·용량·삭제 정책에 연결하며, 그 관계와 버전 등록은 [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)에서 구현·검증한다.
 
 <a id="table-devices"></a>
+
 ### 등록 기기 — `devices`
 
 담당: `settings`
@@ -497,17 +510,18 @@ erDiagram
         timestamptz revoked_at "회수·철회 시각 · NULL 허용"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-
+| FK → 참조 테이블                         | ON DELETE | NULL | 처리 조건                                                                                      |
+| ---------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `user_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
 
 - 기기 식별·활성 확인용.
 - 실제 폴더 핸들은 IndexedDB, 서버에는 절대 경로/핸들 저장하지 않음.
 
 <a id="table-sources"></a>
+
 ### 입력·저장 위치 — `sources`
 
 담당: `settings`
@@ -527,14 +541,14 @@ erDiagram
         timestamptz updated_at "위치 설정·권한 상태의 마지막 변경 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `integration_id` → [`integrations`](#table-integrations).`id` | SET NULL | 허용 | Drive 연결 해제 시 해당 source의 읽기·쓰기 중단. 설정 상태를 연결 해제로 갱신한다. |
-| `device_id` → [`devices`](#table-devices).`id` | SET NULL | 허용 | PC 기기 해제 시 명령 취소/대조 후 해당 위치 접근 중단. |
-
+| FK → 참조 테이블                                              | ON DELETE | NULL | 처리 조건                                                                                      |
+| ------------------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `user_id` → [`users`](#table-users).`id`                      | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `integration_id` → [`integrations`](#table-integrations).`id` | SET NULL  | 허용 | Drive 연결 해제 시 해당 source의 읽기·쓰기 중단. 설정 상태를 연결 해제로 갱신한다.             |
+| `device_id` → [`devices`](#table-devices).`id`                | SET NULL  | 허용 | PC 기기 해제 시 명령 취소/대조 후 해당 위치 접근 중단.                                         |
 
 - 최초 등록과 위치 설정·권한 상태 변경 시각을 구분한다. 해제된 위치에서 새 자료를 읽거나 쓰지 않는다.
 
@@ -544,6 +558,7 @@ erDiagram
 - 대상 권한 검사는 요청별 재수행.
 
 <a id="table-channel_destinations"></a>
+
 ### 외부 알림 목적지 — `channel_destinations`
 
 담당: `settings`
@@ -561,13 +576,13 @@ erDiagram
         timestamptz updated_at "목적지 설정·활성 여부의 마지막 변경 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `integration_id` → [`integrations`](#table-integrations).`id` | RESTRICT | 불허 | 토큰 회수 후 해당 목적지 비활성/삭제. 이미 전송한 notification 이력은 독립 보존. |
-
+| FK → 참조 테이블                                              | ON DELETE | NULL | 처리 조건                                                                                      |
+| ------------------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `user_id` → [`users`](#table-users).`id`                      | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `integration_id` → [`integrations`](#table-integrations).`id` | RESTRICT  | 불허 | 토큰 회수 후 해당 목적지 비활성/삭제. 이미 전송한 notification 이력은 독립 보존.               |
 
 - 최초 연결 및 목적지 설정·활성 여부의 변경 시각을 기록한다. 실제 발송 이력은 알림 전송 기록에서 관리한다.
 
@@ -577,6 +592,7 @@ erDiagram
 업무별 역할은 아래 `review_requests`, `delivery_recipients`, `evidence_tasks` 및 `resource_grants`로 관리한다. 공통 가입자에게 동일 메인 화면을 제공한다. 조직 직급이나 고정 계정 role로 작성자/검토자를 분리하지 않는다.
 
 <a id="table-credential_revocations"></a>
+
 ### 제공자 자격증명 폐기 대기 — `credential_revocations`
 
 담당: `auth`
@@ -621,6 +637,7 @@ erDiagram
 **테이블별 컬럼 및 제약**
 
 <a id="table-workflows"></a>
+
 ### 업무 — `workflows`
 
 담당: `workflow`
@@ -637,15 +654,15 @@ erDiagram
         text access_state "접근 허용·차단 상태"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 기존 필수 필드 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `occurrence_id` → [`schedule_occurrences`](#table-schedule_occurrences).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                             | ON DELETE | NULL | 처리 조건                                                                                      |
+| ---------------------------------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id`                                    | RESTRICT  | 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `occurrence_id` → [`schedule_occurrences`](#table-schedule_occurrences).`id` | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
 
 - UQ(owner_id,start_key), occurrence_id UQ(있는 경우).
 - 업무 자체는 여러 작성 run 및 승인/후속 작업을 가질 수 있다.
@@ -653,6 +670,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-workflow_runs"></a>
+
 ### 업무의 작성 실행 — `workflow_runs`
 
 담당: `workflow`
@@ -682,16 +700,16 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `workflow_id`, `owner_id`, `kind`, `status`, `settings_snapshot`, `period_start`, `period_end`, `state_version` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `template_id` → [`report_templates`](#table-report_templates).`id` | SET NULL | 참조 해제 시 허용 | 양식 삭제 시 실행 중 생성/승인 조건 재검사. 사용 가능한 고정 정의가 없으면 해결 대기; 성공 이력은 유지. |
-
+| FK → 참조 테이블                                                   | ON DELETE | NULL                | 처리 조건                                                                                               |
+| ------------------------------------------------------------------ | --------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `workflow_id` → [`workflows`](#table-workflows).`id`               | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제.  |
+| `owner_id` → [`users`](#table-users).`id`                          | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.          |
+| `template_id` → [`report_templates`](#table-report_templates).`id` | SET NULL  | 참조 해제 시 허용   | 양식 삭제 시 실행 중 생성/승인 조건 재검사. 사용 가능한 고정 정의가 없으면 해결 대기; 성공 이력은 유지. |
 
 - kind initial/revision/restore. status는 상태 전이 v1.8 §3. period_start < period_end.
 - 처음 슬롯 확보 시 실행 설정 확정, 시작 후 변경 금지.
@@ -700,6 +718,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-active_slots"></a>
+
 ### 사용자별 활성 업무 슬롯 — `active_slots`
 
 담당: `workflow`
@@ -712,19 +731,20 @@ erDiagram
         timestamptz acquired_at "획득 시각"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | RESTRICT | 불허 | 작성 실행 만료·종료와 슬롯 해제를 함께 커밋. 후속 승인 Job은 독립. |
-
+| FK → 참조 테이블                                        | ON DELETE | NULL | 처리 조건                                                                            |
+| ------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------ |
+| `owner_id` → [`users`](#table-users).`id`               | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
+| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | RESTRICT  | 불허 | 작성 실행 만료·종료와 슬롯 해제를 함께 커밋. 후속 승인 Job은 독립.                   |
 
 - UQ(run_id); 소유자 일치.
 - 획득/해제는 사용자 행 잠금과 트랜잭션.
 - 승인 전 run만 보유, 슬롯 없는 타인 검토·후속 작업 가능.
 
 <a id="table-schedules"></a>
+
 ### 정기 실행 일정 — `schedules`
 
 담당: `workflow`
@@ -745,12 +765,12 @@ erDiagram
         timestamptz updated_at "일정 설정·활성 여부의 마지막 변경 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-
+| FK → 참조 테이블                          | ON DELETE | NULL | 처리 조건                                                                                      |
+| ----------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
 
 - 설정이 변경될 때 `schedule_version` 및 `updated_at`을 함께 갱신한다. 회차 예정·실행 시각은 별도이며 기존 회차를 덮어쓰지 않는다.
 
@@ -759,6 +779,7 @@ erDiagram
 - 실행 시점 설정 고정.
 
 <a id="table-schedule_occurrences"></a>
+
 ### 예약 실행 회차 — `schedule_occurrences`
 
 담당: `workflow`
@@ -781,18 +802,19 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `schedule_id` → [`schedules`](#table-schedules).`id` | SET NULL | 참조 해제 시 허용 | 일정 삭제 전에 미실행 회차 취소. 유효한 회차의 예정 시각·기간·버전은 유지하며 재실행하지 않는다. |
-
+| FK → 참조 테이블                                     | ON DELETE | NULL              | 처리 조건                                                                                        |
+| ---------------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| `schedule_id` → [`schedules`](#table-schedules).`id` | SET NULL  | 참조 해제 시 허용 | 일정 삭제 전에 미실행 회차 취소. 유효한 회차의 예정 시각·기간·버전은 유지하며 재실행하지 않는다. |
 
 - UQ(schedule_id,scheduled_at), UQ(registration_order) 또는 DB sequence.
 - 예정 기간 불변. started/cancelled 종결.
 - 보존: [R90](#r90).
 
 <a id="table-jobs"></a>
+
 ### 서버 작업 — `jobs`
 
 담당: `workflow`
@@ -831,16 +853,16 @@ erDiagram
         timestamptz next_reconcile_at "다음 결과 조회 시각 · NULL 허용"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state만 유지하고 나머지는 NULL. 접근 가능한 정상 행에서는 `owner_id`, `kind`, `target_id`, `effect_key`, `status`, `attempt_count`, `recovery_round`, `lease_epoch`, `input_ref`, `reconcile_count` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `workflow_id` → [`workflows`](#table-workflows).`id` | SET NULL | 허용 | 업무 관계 제거가 유효 승인 후속 처리의 자동 취소가 되지 않도록 해당 승인 ID 조건으로 판단. |
-| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | SET NULL | 허용 | 실행이 삭제/만료되면 해당 실행의 미완료 Job 취소/불명확 처리; 유효 승인 후속 Job은 독립. |
-
+| FK → 참조 테이블                                        | ON DELETE | NULL                | 처리 조건                                                                                      |
+| ------------------------------------------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id`               | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `workflow_id` → [`workflows`](#table-workflows).`id`    | SET NULL  | 허용                | 업무 관계 제거가 유효 승인 후속 처리의 자동 취소가 되지 않도록 해당 승인 ID 조건으로 판단.     |
+| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | SET NULL  | 허용                | 실행이 삭제/만료되면 해당 실행의 미완료 Job 취소/불명확 처리; 유효 승인 후속 Job은 독립.       |
 
 - UQ(effect_key). `target_id`는 작업 종류별 실제 대상 ID를 검증한다. `result_ref`는 실제 결과 레코드가 있을 때만 저장하는 UUID이며, 규칙 증빙 검증 결과도 허용한다. 증빙 원본 파일 참조는 아니다. 결과 종류별 매핑 및 접근 권한은 공개 기능의 반환 계약에서 검사한다.
 - 전역 검사/삭제 등 workflow 없는 Job 허용.
@@ -854,6 +876,7 @@ erDiagram
 - AI 사용량의 개인 귀속은 [서비스 운영 데이터](#서비스-운영-데이터)의 정책에 따라 `owner_id`로 확인한다. 팀별 AI 귀속은 기록하지 않는다.
 
 <a id="table-job_attempts"></a>
+
 ### 서버 작업 실행 시도 — `job_attempts`
 
 담당: `workflow`
@@ -888,13 +911,13 @@ erDiagram
         uuid usage_user_id FK "AI 사용량의 개인 소유자 · 비AI·삭제 최소 행은 NULL 허용"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `job_id` → [`jobs`](#table-jobs).`id` | RESTRICT | 불허 | Job의 내용이 만료되어도 유효한 독립 시도 이력에 ID 연결만 유지. 새 작업 실행 불가. |
-| `usage_user_id` → [`users`](#table-users).`id` | RESTRICT | 조건부 허용 | AI 시도 생성 시 Job 소유자를 고정한다. 비AI 시도·개인 삭제 및 만료로 정리된 최소 행은 NULL. 계정 삭제 전 개인 기록을 기존 정책대로 정리한다. |
-
+| FK → 참조 테이블                               | ON DELETE | NULL        | 처리 조건                                                                                                                                    |
+| ---------------------------------------------- | --------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `job_id` → [`jobs`](#table-jobs).`id`          | RESTRICT  | 불허        | Job의 내용이 만료되어도 유효한 독립 시도 이력에 ID 연결만 유지. 새 작업 실행 불가.                                                           |
+| `usage_user_id` → [`users`](#table-users).`id` | RESTRICT  | 조건부 허용 | AI 시도 생성 시 Job 소유자를 고정한다. 비AI 시도·개인 삭제 및 만료로 정리된 최소 행은 NULL. 계정 삭제 전 개인 기록을 기존 정책대로 정리한다. |
 
 - UQ(job_id,recovery_round,attempt_no).
 - 외부 효과 전 기록.
@@ -909,6 +932,7 @@ erDiagram
 - AI 시도는 생성 시 Job의 `owner_id`를 `usage_user_id`로 고정한다. 부모 Job이 먼저 최소 관계 행으로 정리돼도 유효한 시도는 소유자를 유지하며 자체 만료·탈퇴 정책을 따른다. 소유자가 확인되지 않는 과거 시도는 추정해 귀속하지 않는다. 팀 소속 변경·팀 삭제는 개인 AI 기록을 변경하지 않는다.
 
 <a id="table-pc_commands"></a>
+
 ### 브라우저 PC 파일 조작 요청 — `pc_commands`
 
 담당: `workflow`
@@ -933,15 +957,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `job_id` → [`jobs`](#table-jobs).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `device_id` → [`devices`](#table-devices).`id` | SET NULL | 참조 해제 시 허용 | 기기 연결 해제 시 실행권 무효화. 시작된 쓰기는 결과 대조만 허용. |
-| `source_id` → [`sources`](#table-sources).`id` | SET NULL | 참조 해제 시 허용 | 해제·삭제 후 PC 새 조작 금지. 이미 시작한 외부 효과는 별도 확인. |
-
+| FK → 참조 테이블                               | ON DELETE | NULL              | 처리 조건                                                                                              |
+| ---------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `owner_id` → [`users`](#table-users).`id`      | RESTRICT  | 불허              | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.         |
+| `job_id` → [`jobs`](#table-jobs).`id`          | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `device_id` → [`devices`](#table-devices).`id` | SET NULL  | 참조 해제 시 허용 | 기기 연결 해제 시 실행권 무효화. 시작된 쓰기는 결과 대조만 허용.                                       |
+| `source_id` → [`sources`](#table-sources).`id` | SET NULL  | 참조 해제 시 허용 | 해제·삭제 후 PC 새 조작 금지. 이미 시작한 외부 효과는 별도 확인.                                       |
 
 - UQ(command_key), action list/read/check/write.
 - 활성 기기·사용자·권한 검사.
@@ -950,6 +974,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-command_keys"></a>
+
 ### 중복 요청 방지 기록 — `command_keys`
 
 담당: 공통 DB
@@ -967,12 +992,12 @@ erDiagram
         timestamptz expires_at "해당 기록의 만료 시각"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-
+| FK → 참조 테이블                         | ON DELETE | NULL | 처리 조건                                                                            |
+| ---------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------ |
+| `user_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
 
 - PK(user_id,scope,key).
 - 동일 키·다른 내용은 409.
@@ -1009,6 +1034,7 @@ erDiagram
 **테이블별 컬럼 및 제약**
 
 <a id="table-file_blobs"></a>
+
 ### 실제 저장 파일 바이트 — `file_blobs`
 
 담당: `platform/storage`
@@ -1031,6 +1057,7 @@ erDiagram
 - 이 행 자체는 접근 권한이 아님.
 
 <a id="table-file_refs"></a>
+
 ### 논리적 파일 참조 — `file_refs`
 
 담당: 소유 모듈/공통 저장 기능
@@ -1050,13 +1077,13 @@ erDiagram
         timestamptz created_at "최초 저장 UTC 시각"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `blob_id` → [`file_blobs`](#table-file_blobs).`id` | RESTRICT | 불허 | 유효 참조와 필요한 실행 중 참조가 0이고 신규 참조 등록을 막은 뒤 S3 객체와 blob 행을 정리. |
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-
+| FK → 참조 테이블                                   | ON DELETE | NULL | 처리 조건                                                                                      |
+| -------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `blob_id` → [`file_blobs`](#table-file_blobs).`id` | RESTRICT  | 불허 | 유효 참조와 필요한 실행 중 참조가 0이고 신규 참조 등록을 막은 뒤 S3 객체와 blob 행을 정리.     |
+| `owner_id` → [`users`](#table-users).`id`          | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
 
 - kind source/audio/chunk/report_pdf/recipient_pdf/approval_attachment/backup_json/backup_manifest 등.
 - 논리 권한·기한·삭제는 참조 단위. resource_id는 해당 모듈의 실제 대상 확인.
@@ -1066,6 +1093,7 @@ erDiagram
 - 저장량은 개인 소유자 기준이다. 팀 필터는 [서비스 운영 데이터](#서비스-운영-데이터)의 조회 시점 활성 소속을 따른다.
 
 <a id="table-resource_grants"></a>
+
 ### 자원 접근 권한 부여 — `resource_grants`
 
 담당: 소유 모듈
@@ -1086,12 +1114,12 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-
+| FK → 참조 테이블                         | ON DELETE | NULL | 처리 조건                                                                            |
+| ---------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------ |
+| `user_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
 
 - resource_kind/version 대상 일치, 권한 부여 근거와 업무별 역할 검사. file_ref인 경우 직접 참조 권한만 제공, blob/원본 권한 전파 금지.
 - UQ(resource_kind,resource_id,user_id,role).
@@ -1099,6 +1127,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-storage_usage"></a>
+
 ### 사용자별 저장 용량 사용량 — `storage_usage`
 
 담당: 공통 저장 기능
@@ -1111,18 +1140,19 @@ erDiagram
         bigint reserved_bytes "업로드를 위해 예약한 용량(바이트)"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-
+| FK → 참조 테이블                          | ON DELETE | NULL | 처리 조건                                                                            |
+| ----------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------ |
+| `owner_id` → [`users`](#table-users).`id` | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
 
 - CHECK >=0, 잠금 아래 used+reserved ≤ 2 GiB.
 - 사용량은 유효한 독립 논리 참조별 blob.size_bytes 합이다. 같은 50 MB 바이트의 별도 참조 3개는 150 MB, 기존 참조 조회·재사용은 재계량하지 않는다. 증빙 파일은 저장하지 않는다.
 - 물리 중복 제거와 분리.
 
 <a id="table-upload_reservations"></a>
+
 ### 업로드 용량 예약 — `upload_reservations`
 
 담당: 공통 저장 기능
@@ -1149,15 +1179,15 @@ erDiagram
         timestamptz created_at "용량 예약 생성 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `input_id` → [`input_items`](#table-input_items).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `committed_file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 허용 | 참조 삭제로 동일 예약의 재확정이나 재계량 금지. 예약 정리/해제 먼저. |
-
+| FK → 참조 테이블                                               | ON DELETE | NULL | 처리 조건                                                                                      |
+| -------------------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id`                      | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `run_id` → [`workflow_runs`](#table-workflow_runs).`id`        | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `input_id` → [`input_items`](#table-input_items).`id`          | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `committed_file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL  | 허용 | 참조 삭제로 동일 예약의 재확정이나 재계량 금지. 예약 정리/해제 먼저.                           |
 
 - 예약 생성 시각과 예약 만료 시각을 분리한다. 만료·해제 시 예약 용량을 반환하며, 실제 파일의 90일 보존 기준은 논리 파일 참조에서 관리한다.
 
@@ -1168,6 +1198,7 @@ erDiagram
 - 저장량은 개인 소유자 기준이다. 팀 필터는 [서비스 운영 데이터](#서비스-운영-데이터)의 조회 시점 활성 소속을 따른다.
 
 <a id="table-documents"></a>
+
 ### 원본 문서 — `documents`
 
 담당: `document`
@@ -1188,16 +1219,16 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 기존 필수 필드 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `source_id` → [`sources`](#table-sources).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `latest_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                           | ON DELETE | NULL | 처리 조건                                                                                      |
+| -------------------------------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id`                                  | RESTRICT  | 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `source_id` → [`sources`](#table-sources).`id`                             | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `latest_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
 
 - Drive/PC/직접 입력 출처 구분.
 - 같은 제목 별개.
@@ -1207,6 +1238,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-document_versions"></a>
+
 ### 원본 문서 버전 — `document_versions`
 
 담당: `document`
@@ -1230,15 +1262,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `document_id` → [`documents`](#table-documents).`id` | RESTRICT | 불허 | 문서 최소 관계 ID만 연결. 유효 버전 자체 owner_id와 원본 권한 검사. |
-| `parent_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 참조 해제 시 허용 | 삭제·만료된 바이트 접근 차단. 원문이 필요한 미완료 검토만 재확보 요청. |
-
+| FK → 참조 테이블                                                           | ON DELETE | NULL              | 처리 조건                                                                                      |
+| -------------------------------------------------------------------------- | --------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id`                                  | RESTRICT  | 불허              | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `document_id` → [`documents`](#table-documents).`id`                       | RESTRICT  | 불허              | 문서 최소 관계 ID만 연결. 유효 버전 자체 owner_id와 원본 권한 검사.                            |
+| `parent_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL  | 허용              | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `file_ref_id` → [`file_refs`](#table-file_refs).`id`                       | SET NULL  | 참조 해제 시 허용 | 삭제·만료된 바이트 접근 차단. 원문이 필요한 미완료 검토만 재확보 요청.                         |
 
 - UQ id만 전역 버전 식별.
 - 내부 버전 번호 할당은 문서 잠금으로 직렬화.
@@ -1247,6 +1279,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-input_items"></a>
+
 ### 실제 선택 입력 자료 — `input_items`
 
 담당: `document`
@@ -1275,18 +1308,18 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `document_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL | 허용 | 필요한 입력을 실패/해결 대기로 변경. 제외된 입력은 다시 valid로 만들지 않음. |
-| `transcript_id` → [`transcripts`](#table-transcripts).`id` | SET NULL | 허용 | 전사 근거가 사라지면 필요한 입력만 해결 대기. 성공 초안은 재생성하지 않음. |
-| `source_id` → [`sources`](#table-sources).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `upload_id` → [`upload_reservations`](#table-upload_reservations).`id` | SET NULL | 허용 | 업로드 임시 예약 삭제로 확정 원본 참조를 다시 지우지 않는다. |
-| `recording_id` → [`recordings`](#table-recordings).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `excluded_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                             | ON DELETE | NULL | 처리 조건                                                                                              |
+| ---------------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `run_id` → [`workflow_runs`](#table-workflow_runs).`id`                      | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `document_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL  | 허용 | 필요한 입력을 실패/해결 대기로 변경. 제외된 입력은 다시 valid로 만들지 않음.                           |
+| `transcript_id` → [`transcripts`](#table-transcripts).`id`                   | SET NULL  | 허용 | 전사 근거가 사라지면 필요한 입력만 해결 대기. 성공 초안은 재생성하지 않음.                             |
+| `source_id` → [`sources`](#table-sources).`id`                               | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
+| `upload_id` → [`upload_reservations`](#table-upload_reservations).`id`       | SET NULL  | 허용 | 업로드 임시 예약 삭제로 확정 원본 참조를 다시 지우지 않는다.                                           |
+| `recording_id` → [`recordings`](#table-recordings).`id`                      | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
+| `excluded_by` → [`users`](#table-users).`id`                                 | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - UQ(run_id,input_key), valid이면 정확히 하나의 유효 본문/전사 참조.
 - 실제 선택 자료만 행 생성.
@@ -1297,6 +1330,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-recordings"></a>
+
 ### 녹음 — `recordings`
 
 담당: `transcription`
@@ -1321,23 +1355,24 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `run_id`, `owner_id`, `mode`, `codec`, `container`, `status`, `duration_ms`, `missing_ranges` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `device_id` → [`devices`](#table-devices).`id` | SET NULL | 참조 해제 시 허용 | 기기 해제 후 새 수집 금지. 유효 서버 음성·전사 이력은 자체 권한/기간 적용. |
-| `file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                        | ON DELETE | NULL                | 처리 조건                                                                                              |
+| ------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `owner_id` → [`users`](#table-users).`id`               | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.         |
+| `device_id` → [`devices`](#table-devices).`id`          | SET NULL  | 참조 해제 시 허용   | 기기 해제 후 새 수집 금지. 유효 서버 음성·전사 이력은 자체 권한/기간 적용.                             |
+| `file_ref_id` → [`file_refs`](#table-file_refs).`id`    | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - 개인/회의, 120분 상한, 저장된 조각만 복구.
 - 손실 형식 원본 유지.
 - 보존: [R90](#r90).
 
 <a id="table-audio_chunks"></a>
+
 ### 녹음 조각 — `audio_chunks`
 
 담당: `transcription`
@@ -1358,13 +1393,13 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `recording_id` → [`recordings`](#table-recordings).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 참조 해제 시 허용 | 조각 바이트가 없으면 복구 성공으로 처리하지 않는다. |
-
+| FK → 참조 테이블                                        | ON DELETE | NULL              | 처리 조건                                                                                              |
+| ------------------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `recording_id` → [`recordings`](#table-recordings).`id` | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `file_ref_id` → [`file_refs`](#table-file_refs).`id`    | SET NULL  | 참조 해제 시 허용 | 조각 바이트가 없으면 복구 성공으로 처리하지 않는다.                                                    |
 
 - UQ(recording_id,seq), UQ(recording_id,chunk_key).
 - 동일 번호·다른 해시는 충돌.
@@ -1372,6 +1407,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-dictionaries"></a>
+
 ### 팀 단어집 — `dictionaries`
 
 담당: `transcription`
@@ -1385,17 +1421,18 @@ erDiagram
         uuid active_version_id FK "현재 적용 중인 버전 식별자 · NULL 허용"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `org_id` → [`organizations`](#table-organizations).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-| `active_version_id` → [`dictionary_versions`](#table-dictionary_versions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                               | ON DELETE | NULL | 처리 조건                                                                                    |
+| ------------------------------------------------------------------------------ | --------- | ---- | -------------------------------------------------------------------------------------------- |
+| `org_id` → [`organizations`](#table-organizations).`id`                        | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리.         |
+| `active_version_id` → [`dictionary_versions`](#table-dictionary_versions).`id` | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
 
 - 팀/업무 분야별 독립 단어집, 관리자 권한.
 
 <a id="table-dictionary_versions"></a>
+
 ### 팀 단어집 버전 — `dictionary_versions`
 
 담당: `transcription`
@@ -1412,13 +1449,13 @@ erDiagram
         timestamptz created_at "단어집 버전 최초 등록 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `dictionary_id` → [`dictionaries`](#table-dictionaries).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-| `created_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                             | ON DELETE | NULL | 처리 조건                                                                                    |
+| ------------------------------------------------------------ | --------- | ---- | -------------------------------------------------------------------------------------------- |
+| `dictionary_id` → [`dictionaries`](#table-dictionaries).`id` | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리.         |
+| `created_by` → [`users`](#table-users).`id`                  | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
 
 - 버전 등록 시각과 등록 주체를 관리한다. 용어 변경 시 새 버전을 생성하고 기존 업무에 고정된 버전은 변경하지 않는다.
 
@@ -1426,6 +1463,7 @@ erDiagram
 - 용어·표준 표기·발음/별칭 보존, 변경 시 새 버전.
 
 <a id="table-transcripts"></a>
+
 ### 읽기 전용 전사 결과 — `transcripts`
 
 담당: `transcription`
@@ -1447,13 +1485,13 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `recording_id` → [`recordings`](#table-recordings).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `dictionary_version_id` → [`dictionary_versions`](#table-dictionary_versions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                                   | ON DELETE | NULL | 처리 조건                                                                                              |
+| ---------------------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `recording_id` → [`recordings`](#table-recordings).`id`                            | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `dictionary_version_id` → [`dictionary_versions`](#table-dictionary_versions).`id` | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - 원문/보정/발화 시간 읽기 전용.
 - 성공한 결과를 사용자가 변경할 수 없음.
@@ -1462,9 +1500,11 @@ erDiagram
 파일 한도는 서버에서 실제 바이트를 확인한다. 50 MB의 정확한 바이트 상한은 `50,000,000`으로 해석하는 설계안(2 GiB는 2×1024³). 승인 첨부 총합 20 MB 및 Gmail 실제 MIME/제공자 한도 중 엄격한 조건 적용. 용량 예약은 사용자 행 아래 원자적으로 확인하고 실제 바이트를 제한하면서 스트리밍한다. 중복 파일이더라도 타인 권한이 생성되지 않는다. 업로드 성공 전 staged 객체는 직접 접근할 수 없다.
 
 물리 삭제와 새 참조 연결을 blob 잠금으로 직렬화한다. purge_pending blob에는 새 참조를 붙이지 않는다.
+
 - 보존: [R90](#r90).
 
 <a id="table-pending_object_deletions"></a>
+
 ### 커밋 후 물리 삭제 대상 — `pending_object_deletions`
 
 담당: `platform/storage`
@@ -1502,6 +1542,7 @@ erDiagram
 **테이블별 컬럼 및 제약**
 
 <a id="table-reports"></a>
+
 ### 보고서 — `reports`
 
 담당: `report`
@@ -1520,22 +1561,23 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 기존 필수 필드 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT | 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `latest_revision_id` → [`report_revisions`](#table-report_revisions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                          | ON DELETE | NULL | 처리 조건                                                                                              |
+| ------------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `workflow_id` → [`workflows`](#table-workflows).`id`                      | RESTRICT  | 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `owner_id` → [`users`](#table-users).`id`                                 | RESTRICT  | 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.         |
+| `latest_revision_id` → [`report_revisions`](#table-report_revisions).`id` | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - UQ(workflow_id). latest는 해당 보고서의 유효 정식본 또는 null.
 - 만료 시 이전 버전 자동 지정 금지.
 - 보존: [R90](#r90).
 
 <a id="table-report_revisions"></a>
+
 ### 보고서 정식 버전 — `report_revisions`
 
 담당: `report`
@@ -1563,21 +1605,21 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `owner_id`, `workflow_id`, `report_id`, `version_no`, `title`, `body`, `source_refs`, `delivery_config` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT | 최소 관계 행만 허용 | 업무 최소 관계 ID와 유효 Revision 자체 owner_id로 접근 판정. |
-| `report_id` → [`reports`](#table-reports).`id` | RESTRICT | 최소 관계 행만 허용 | 보고서 최소 관계 ID만 연결. 이전 버전 자동 최신화 금지. |
-| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `parent_revision_id` → [`report_revisions`](#table-report_revisions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `restored_from_id` → [`report_revisions`](#table-report_revisions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `template_id` → [`report_templates`](#table-report_templates).`id` | SET NULL | 참조 해제 시 허용 | 정식 본문은 유지. 유효 양식 없이 신규 검토/승인·재검수 금지. |
-| `created_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                          | ON DELETE | NULL                | 처리 조건                                                                                      |
+| ------------------------------------------------------------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id`                                 | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `workflow_id` → [`workflows`](#table-workflows).`id`                      | RESTRICT  | 최소 관계 행만 허용 | 업무 최소 관계 ID와 유효 Revision 자체 owner_id로 접근 판정.                                   |
+| `report_id` → [`reports`](#table-reports).`id`                            | RESTRICT  | 최소 관계 행만 허용 | 보고서 최소 관계 ID만 연결. 이전 버전 자동 최신화 금지.                                        |
+| `run_id` → [`workflow_runs`](#table-workflow_runs).`id`                   | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `parent_revision_id` → [`report_revisions`](#table-report_revisions).`id` | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `restored_from_id` → [`report_revisions`](#table-report_revisions).`id`   | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `template_id` → [`report_templates`](#table-report_templates).`id`        | SET NULL  | 참조 해제 시 허용   | 정식 본문은 유지. 유효 양식 없이 신규 검토/승인·재검수 금지.                                   |
+| `created_by` → [`users`](#table-users).`id`                               | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
 
 - body는 안정 항목 ID/순서/제목/본문/근거.
 - 실제 제목 포함. source_refs는 원본 버전/추출 버전/문단·페이지 또는 전사·발화 시간. delivery_config는 작성자가 고른 수신/참조 범위·첨부 참조·출력 형식.
@@ -1588,6 +1630,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-report_checks"></a>
+
 ### AI 보고서 검수 기록 — `report_checks`
 
 담당: `report`
@@ -1609,14 +1652,14 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `edit_session_id` → [`edit_sessions`](#table-edit_sessions).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `job_id` → [`jobs`](#table-jobs).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-
+| FK → 참조 테이블                                                   | ON DELETE | NULL | 처리 조건                                                                                              |
+| ------------------------------------------------------------------ | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `edit_session_id` → [`edit_sessions`](#table-edit_sessions).`id`   | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
+| `job_id` → [`jobs`](#table-jobs).`id`                              | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 
 - kind initial/recheck.
 - 결과는 수정 후보·근거만.
@@ -1625,6 +1668,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-edit_sessions"></a>
+
 ### 보고서 편집 세션 — `edit_sessions`
 
 담당: `report`
@@ -1650,17 +1694,17 @@ erDiagram
         timestamptz created_at "편집 세션 시작 시각 UTC"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `report_id` → [`reports`](#table-reports).`id` | RESTRICT | 불허 | 보고서 관계 제거 시 해당 편집 종료 및 임시 내용 정리. |
-| `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `base_revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 불허 | 기준 버전 삭제/만료 시 편집 종료, 임시 내용 접근 차단·정리. 새 명시 복원만 허용. |
-| `observed_review_id` → [`review_requests`](#table-review_requests).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-| `approval_conflict_id` → [`approvals`](#table-approvals).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                        | ON DELETE | NULL | 처리 조건                                                                                    |
+| ----------------------------------------------------------------------- | --------- | ---- | -------------------------------------------------------------------------------------------- |
+| `report_id` → [`reports`](#table-reports).`id`                          | RESTRICT  | 불허 | 보고서 관계 제거 시 해당 편집 종료 및 임시 내용 정리.                                        |
+| `run_id` → [`workflow_runs`](#table-workflow_runs).`id`                 | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
+| `base_revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT  | 불허 | 기준 버전 삭제/만료 시 편집 종료, 임시 내용 접근 차단·정리. 새 명시 복원만 허용.             |
+| `observed_review_id` → [`review_requests`](#table-review_requests).`id` | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
+| `user_id` → [`users`](#table-users).`id`                                | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리.         |
+| `approval_conflict_id` → [`approvals`](#table-approvals).`id`           | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
 
 - 세션 시작(`created_at`), 최초·최종 임시 저장(`first_saved_at`, `last_saved_at`), 마지막 편집 신호(`last_heartbeat_at`)를 구분한다. 세션 시작 시각으로 임시 저장본의 보존 기한을 다시 계산하거나 연장하지 않는다.
 
@@ -1669,6 +1713,7 @@ erDiagram
 - 승인 선행 시 승인 ID와 선택 상태 저장.
 
 <a id="table-report_outputs"></a>
+
 ### 보고서 출력 파일 — `report_outputs`
 
 담당: `report`
@@ -1688,15 +1733,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `revision_id`, `audience_key`, `config_digest`, `output_format`, `author_name` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 참조 해제 시 허용 | 실제 파일이 없으면 미리보기·다운로드·승인·발송 후보에서 제외. 고정 PDF를 재생성해 교체하지 않는다. |
-
+| FK → 참조 테이블                                                   | ON DELETE | NULL                | 처리 조건                                                                                              |
+| ------------------------------------------------------------------ | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `file_ref_id` → [`file_refs`](#table-file_refs).`id`               | SET NULL  | 참조 해제 시 허용   | 실제 파일이 없으면 미리보기·다운로드·승인·발송 후보에서 제외. 고정 PDF를 재생성해 교체하지 않는다.     |
 
 - UQ(revision_id,audience_key,config_digest,output_format).
 - PDF 및 작성자 이름 고정.
@@ -1705,6 +1750,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-review_assignments"></a>
+
 ### 독립 검토자 배정 — `review_assignments`
 
 담당: `review`
@@ -1721,14 +1767,14 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-| `reviewer_id` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 결재자 권한 회수 후 유효 배정 없음으로 처리; 활성 배정만 허용. |
-| `assigned_by` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 배정 이력의 식별자 제거, 새 배정은 권한 있는 작성자가 수행. |
-
+| FK → 참조 테이블                                     | ON DELETE | NULL              | 처리 조건                                                                            |
+| ---------------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------ |
+| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT  | 불허              | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
+| `reviewer_id` → [`users`](#table-users).`id`         | SET NULL  | 참조 해제 시 허용 | 결재자 권한 회수 후 유효 배정 없음으로 처리; 활성 배정만 허용.                       |
+| `assigned_by` → [`users`](#table-users).`id`         | SET NULL  | 참조 해제 시 허용 | 배정 이력의 식별자 제거, 새 배정은 권한 있는 작성자가 수행.                          |
 
 - 업무별 현재 독립 검토자.
 - 작성자와 다른 사용자.
@@ -1737,6 +1783,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-review_requests"></a>
+
 ### 보고서 검토 요청 — `review_requests`
 
 담당: `review`
@@ -1760,17 +1807,17 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `revision_id`, `workflow_id`, `status`, `assigned_at`, `requested_at`, `config_digest` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `reviewer_id` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 배정 검토자 탈퇴 시 미결 요청을 종료/대체. 권한 있는 신규 배정 전 승인 금지. |
-| `superseded_by_id` → [`review_requests`](#table-review_requests).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                      | ON DELETE | NULL                | 처리 조건                                                                                              |
+| --------------------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id`    | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `workflow_id` → [`workflows`](#table-workflows).`id`                  | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `reviewer_id` → [`users`](#table-users).`id`                          | SET NULL  | 참조 해제 시 허용   | 배정 검토자 탈퇴 시 미결 요청을 종료/대체. 권한 있는 신규 배정 전 승인 금지.                           |
+| `superseded_by_id` → [`review_requests`](#table-review_requests).`id` | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - 업무당 pending 하나 partial unique.
 - 작성자!=reviewer.
@@ -1781,6 +1828,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-review_request_outputs"></a>
+
 ### 검토 요청의 고정 출력 — `review_request_outputs`
 
 담당: `review`
@@ -1796,18 +1844,19 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `review_request_id` → [`review_requests`](#table-review_requests).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `output_id` → [`report_outputs`](#table-report_outputs).`id` | RESTRICT | 불허 | 출력 ID는 보존하되 바이트/구성이 유효하지 않으면 승인 차단. |
-
+| FK → 참조 테이블                                                       | ON DELETE | NULL | 처리 조건                                                                                              |
+| ---------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `review_request_id` → [`review_requests`](#table-review_requests).`id` | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `output_id` → [`report_outputs`](#table-report_outputs).`id`           | RESTRICT  | 불허 | 출력 ID는 보존하되 바이트/구성이 유효하지 않으면 승인 차단.                                            |
 
 - UQ(review_request_id,output_id). 검토 요청 확정 시 함께 등록, 관계 변경 금지. 출력은 고정된 버전·파일 참조·바이트 해시를 가진다. 검토자 확인본=승인본=발송본. 새로운 출력/범위는 새 검토 요청을 사용한다.
 - 보존: [R90](#r90).
 
 <a id="table-approvals"></a>
+
 ### 승인 확정 기록 — `approvals`
 
 담당: `review`
@@ -1827,16 +1876,16 @@ erDiagram
         timestamptz created_at "최초 저장 UTC 시각"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `review_request_id`, `revision_id`, `approved_at`, `snapshot`, `snapshot_sha256` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `review_request_id` → [`review_requests`](#table-review_requests).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `reviewer_id` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                       | ON DELETE | NULL                | 처리 조건                                                                                              |
+| ---------------------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `review_request_id` → [`review_requests`](#table-review_requests).`id` | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id`     | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `reviewer_id` → [`users`](#table-users).`id`                           | SET NULL  | 참조 해제 시 허용   | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - UQ(review_request_id), UQ(revision_id) 정상 승인 1건.
 - 승인 내용/근거/후속 업무/증빙/수신자/파일/형식/승인자·시각 고정.
@@ -1845,6 +1894,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-approval_files"></a>
+
 ### 승인 시 고정한 파일 참조 — `approval_files`
 
 담당: `review`
@@ -1866,15 +1916,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `approval_id` → [`approvals`](#table-approvals).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 참조 해제 시 허용 | 첨부/출력 바이트 접근 차단 및 새로운 발송 중지. 고정 해시/허용 이력만 유지. |
-| `source_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL | 허용 | 원본 연결 해제. 승인 보고서 열람과 첨부 접근은 각각 검사, 고정 해시 불변. |
-| `output_id` → [`report_outputs`](#table-report_outputs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                           | ON DELETE | NULL              | 처리 조건                                                                                              |
+| -------------------------------------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `approval_id` → [`approvals`](#table-approvals).`id`                       | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `file_ref_id` → [`file_refs`](#table-file_refs).`id`                       | SET NULL  | 참조 해제 시 허용 | 첨부/출력 바이트 접근 차단 및 새로운 발송 중지. 고정 해시/허용 이력만 유지.                            |
+| `source_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL  | 허용              | 원본 연결 해제. 승인 보고서 열람과 첨부 접근은 각각 검사, 고정 해시 불변.                              |
+| `output_id` → [`report_outputs`](#table-report_outputs).`id`               | SET NULL  | 허용              | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - UQ(approval_id,audience_key,file_ref_id,role).
 - 승인용 첨부와 승인 PDF 구분.
@@ -1884,6 +1934,7 @@ erDiagram
 승인·정식 저장·편집 시작의 공통 잠금은 사용자/슬롯 → 보고서 → 현재 편집/검토 요청 → 관련 참조/Job 순으로 일관되게 사용한다. 권한과 자료의 실제 접근 상태도 검증한다. 승인 트랜잭션은 `approvals`, 승인 파일 참조, 검토 상태, 후속 Job, run 상태, 슬롯, 상태 변경 번호를 함께 저장한다.
 
 승인 자체로 Revision INSERT 금지. PDF 생성·외부 API 호출은 잠금 밖에서 하고 승인 시 고정된 바이트·구성의 일치 여부를 확인한다. 표시 방식은 user_settings에 저장하며 보고서 제목은 report_revisions에 저장한다. 출력 파일명 조합은 P-02와 별도로 계약 확정 후 적용한다.
+
 - 보존: [R90](#r90).
 
 ## 6. 전달·외부 저장·수신 확인
@@ -1901,6 +1952,7 @@ erDiagram
 **테이블별 컬럼 및 제약**
 
 <a id="table-delivery_messages"></a>
+
 ### 대상별 발송 메시지 — `delivery_messages`
 
 담당: `delivery`
@@ -1923,15 +1975,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `approval_id`, `audience_key`, `message_key`, `status` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `approval_id` → [`approvals`](#table-approvals).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `sender_integration_id` → [`integrations`](#table-integrations).`id` | SET NULL | 참조 해제 시 허용 | 발신 계정 철회·삭제 시 새 발송 금지. 접수한 메일을 회수하지 않는다. |
-
+| FK → 참조 테이블                                                     | ON DELETE | NULL                | 처리 조건                                                                                              |
+| -------------------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `approval_id` → [`approvals`](#table-approvals).`id`                 | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `sender_integration_id` → [`integrations`](#table-integrations).`id` | SET NULL  | 참조 해제 시 허용   | 발신 계정 철회·삭제 시 새 발송 금지. 접수한 메일을 회수하지 않는다.                                    |
 
 - UQ(approval_id,message_key).
 - MIME 공유는 공개 범위 및 수신자 가시성이 동일한 경우만.
@@ -1940,6 +1992,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-delivery_recipients"></a>
+
 ### 메시지별 수신·참조 대상 — `delivery_recipients`
 
 담당: `delivery`
@@ -1960,15 +2013,15 @@ erDiagram
         timestamptz created_at "최초 저장 UTC 시각"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `message_id`, `email`, `address_kind`, `audience_key`, `delivery_roles` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `message_id` → [`delivery_messages`](#table-delivery_messages).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `user_id_at_delivery` → [`users`](#table-users).`id` | SET NULL | 허용 | 가입 수신자의 탈퇴 시 서비스 권한/확인 요청 종료. 남은 이메일 등 탈퇴자 식별 정보 삭제 범위 적용. 재가입으로 복구 금지. |
-
+| FK → 참조 테이블                                                    | ON DELETE | NULL                | 처리 조건                                                                                                               |
+| ------------------------------------------------------------------- | --------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `message_id` → [`delivery_messages`](#table-delivery_messages).`id` | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제.                  |
+| `user_id_at_delivery` → [`users`](#table-users).`id`                | SET NULL  | 허용                | 가입 수신자의 탈퇴 시 서비스 권한/확인 요청 종료. 남은 이메일 등 탈퇴자 식별 정보 삭제 범위 적용. 재가입으로 복구 금지. |
 
 - UQ(message_id,email) 정규화 기준.
 - To/CC 구분.
@@ -1980,6 +2033,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-receipts"></a>
+
 ### 열람 및 명시 수신 확인 — `receipts`
 
 담당: `delivery`
@@ -1996,18 +2050,19 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `recipient_id` → [`delivery_recipients`](#table-delivery_recipients).`id` | RESTRICT | 불허 | 수신 대상 만료 시 새 열람/확인 불가. 유효 이력은 직접 권한이 있을 때만 조회. |
-
+| FK → 참조 테이블                                                          | ON DELETE | NULL | 처리 조건                                                                    |
+| ------------------------------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------- |
+| `recipient_id` → [`delivery_recipients`](#table-delivery_recipients).`id` | RESTRICT  | 불허 | 수신 대상 만료 시 새 열람/확인 불가. 유효 이력은 직접 권한이 있을 때만 조회. |
 
 - UQ(recipient_id); 당시 가입자이자 현재 권한 유효한 본인만.
 - 열람과 명시 확인 별도.
 - 보존: [R90](#r90).
 
 <a id="table-storage_tasks"></a>
+
 ### 외부 저장 목적지별 작업 — `storage_tasks`
 
 담당: `delivery`
@@ -2026,15 +2081,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `approval_id`, `status`, `destination_key` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `approval_id` → [`approvals`](#table-approvals).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `source_id` → [`sources`](#table-sources).`id` | SET NULL | 참조 해제 시 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                     | ON DELETE | NULL                | 처리 조건                                                                                              |
+| ---------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `approval_id` → [`approvals`](#table-approvals).`id` | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `source_id` → [`sources`](#table-sources).`id`       | SET NULL  | 참조 해제 시 허용   | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - UQ(approval_id,destination_key).
 - 별도 쓰기 승인 폴더.
@@ -2042,6 +2097,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-storage_items"></a>
+
 ### 외부 저장 파일별 처리 — `storage_items`
 
 담당: `delivery`
@@ -2062,13 +2118,13 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `storage_task_id` → [`storage_tasks`](#table-storage_tasks).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `file_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 참조 해제 시 허용 | 해당 파일의 미실행 저장을 차단. 허용된 외부 접수/저장 이력만 유지. |
-
+| FK → 참조 테이블                                                 | ON DELETE | NULL              | 처리 조건                                                                                              |
+| ---------------------------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `storage_task_id` → [`storage_tasks`](#table-storage_tasks).`id` | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `file_ref_id` → [`file_refs`](#table-file_refs).`id`             | SET NULL  | 참조 해제 시 허용 | 해당 파일의 미실행 저장을 차단. 허용된 외부 접수/저장 이력만 유지.                                     |
 
 - UQ(storage_task_id,role,file_ref_id).
 - PDF, JSON, manifest를 각각 확인.
@@ -2077,6 +2133,7 @@ erDiagram
 Gmail 계정당 앱 발송 최근 24시간 100통은 발신 연동 계정 행 잠금으로 검사하고 시작 예정/결과 불명확한 발송 시도를 보수적으로 포함한다. 동일 계정 다른 연결의 경우 제공자 계정 식별자로 한도를 공유한다. 실제 MIME 크기, 첨부 합계 및 제공자 제한 중 엄격한 값을 적용한다. 메시지별 기록을 합산해 전체/부분/실패/불명확을 표시하되 도착을 추정하지 않는다. P-03에 따라 결재 라인 또는 후속 담당자 메시지 하나 이상 접수 시 증빙을 활성화한다.
 
 둘 다 이메일 대상에 없으면 승인 시 고정한 일반 필수 수신 대상 접수를 기준으로 한다. 참조자만 접수되거나 불명확한 경우는 대기한다.
+
 - 보존: [R90](#r90).
 
 ## 7. 증빙·요청·알림·확인 이력
@@ -2097,6 +2154,7 @@ erDiagram
 **테이블별 컬럼 및 제약**
 
 <a id="table-evidence_tasks"></a>
+
 ### 후속 업무 증빙 조건 — `evidence_tasks`
 
 담당: `evidence`
@@ -2120,18 +2178,18 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `approval_id`, `action_key`, `conditions`, `status`, `revision_id`, `activated_by_message_id`, `activated_at` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `approval_id` → [`approvals`](#table-approvals).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `assignee_id` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 탈퇴·권한 회수 시 해당 미완료 증빙/요청 종료. 자동 이관하지 않는다. |
-| `judge_id` → [`users`](#table-users).`id` | SET NULL | 허용 | 배정 판정자 제거 시 독립 판정 불가, 기존 정책에 맞는 유효 재배정 전 신규 판정 금지. |
-| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `activated_by_message_id` → [`delivery_messages`](#table-delivery_messages).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-
+| FK → 참조 테이블                                                                 | ON DELETE | NULL                | 처리 조건                                                                                              |
+| -------------------------------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `approval_id` → [`approvals`](#table-approvals).`id`                             | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `assignee_id` → [`users`](#table-users).`id`                                     | SET NULL  | 참조 해제 시 허용   | 탈퇴·권한 회수 시 해당 미완료 증빙/요청 종료. 자동 이관하지 않는다.                                    |
+| `judge_id` → [`users`](#table-users).`id`                                        | SET NULL  | 허용                | 배정 판정자 제거 시 독립 판정 불가, 기존 정책에 맞는 유효 재배정 전 신규 판정 금지.                    |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id`               | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `activated_by_message_id` → [`delivery_messages`](#table-delivery_messages).`id` | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 
 - UQ(approval_id,action_key,assignee_id).
 - 승인 스냅샷의 후속 조건 사용. judge != submitter(판정 시 재검사).
@@ -2141,6 +2199,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-evidence_submissions"></a>
+
 ### 증빙 제출 기록 — `evidence_submissions`
 
 담당: `evidence`
@@ -2160,13 +2219,13 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `task_id` → [`evidence_tasks`](#table-evidence_tasks).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `submitted_by` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 제출자 제거는 신규 규칙 판정 근거가 될 수 없다. 삭제 범위의 설명·링크·값도 제거. |
-
+| FK → 참조 테이블                                           | ON DELETE | NULL              | 처리 조건                                                                                              |
+| ---------------------------------------------------------- | --------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `task_id` → [`evidence_tasks`](#table-evidence_tasks).`id` | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `submitted_by` → [`users`](#table-users).`id`              | SET NULL  | 참조 해제 시 허용 | 제출자 제거는 신규 규칙 판정 근거가 될 수 없다. 삭제 범위의 설명·링크·값도 제거.                       |
 
 - 업무/승인 버전·배정 조건 일치.
 - 제출만으로 완료 아님.
@@ -2174,6 +2233,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-evidence_decisions"></a>
+
 ### 증빙 판정 기록 — `evidence_decisions`
 
 담당: `evidence`
@@ -2199,16 +2259,16 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `submission_id` → [`evidence_submissions`](#table-evidence_submissions).`id` | SET NULL | 허용 | 제출 근거가 만료된 판정 이력만 유지; 새 판정에 사라진 제출을 사용하지 않음. |
-| `decided_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `task_id` → [`evidence_tasks`](#table-evidence_tasks).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `message_id` → [`delivery_messages`](#table-delivery_messages).`id` | SET NULL | 허용 | 이력의 근거 연결 해제; 새 송신 증빙 판정에 사용하지 않음. |
-| `receipt_id` → [`receipts`](#table-receipts).`id` | SET NULL | 허용 | 이력의 근거 연결 해제; 새 수신 증빙 판정에 사용하지 않음. |
-
+| FK → 참조 테이블                                                             | ON DELETE | NULL | 처리 조건                                                                                              |
+| ---------------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `submission_id` → [`evidence_submissions`](#table-evidence_submissions).`id` | SET NULL  | 허용 | 제출 근거가 만료된 판정 이력만 유지; 새 판정에 사라진 제출을 사용하지 않음.                            |
+| `decided_by` → [`users`](#table-users).`id`                                  | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
+| `task_id` → [`evidence_tasks`](#table-evidence_tasks).`id`                   | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `message_id` → [`delivery_messages`](#table-delivery_messages).`id`          | SET NULL  | 허용 | 이력의 근거 연결 해제; 새 송신 증빙 판정에 사용하지 않음.                                              |
+| `receipt_id` → [`receipts`](#table-receipts).`id`                            | SET NULL  | 허용 | 이력의 근거 연결 해제; 새 수신 증빙 판정에 사용하지 않음.                                              |
 
 - mode rule/human만, AI 필드 없음.
 - 규칙 버전·근거·인증 이벤트 참조를 기록. human이면 독립 판정자 필수.
@@ -2217,6 +2277,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-requests"></a>
+
 ### 사용자별 완료 조건을 가진 요청 — `requests`
 
 담당: `reminder`
@@ -2241,15 +2302,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `target_user_id`, `kind`, `subject_id`, `request_key`, `status` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `target_user_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `workflow_id` → [`workflows`](#table-workflows).`id` | SET NULL | 허용 | 업무 ID 연결이 없어져도 유효한 독립 후속 요청의 완료 조건을 확인; 대상 없으면 명시 종료. |
-
+| FK → 참조 테이블                                     | ON DELETE | NULL                | 처리 조건                                                                                      |
+| ---------------------------------------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| `target_user_id` → [`users`](#table-users).`id`      | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `workflow_id` → [`workflows`](#table-workflows).`id` | SET NULL  | 허용                | 업무 ID 연결이 없어져도 유효한 독립 후속 요청의 완료 조건을 확인; 대상 없으면 명시 종료.       |
 
 - UQ(request_key,target_user_id). kind review/revision/receipt/evidence/input_recovery/backup/deletion_warning. subject_id는 종류별 대상 확인.
 - 개별 완료 조건.
@@ -2257,6 +2318,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-notification_deliveries"></a>
+
 ### 채널별 알림 전송 기록 — `notification_deliveries`
 
 담당: `reminder`
@@ -2279,13 +2341,13 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `request_id` → [`requests`](#table-requests).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `destination_id` → [`channel_destinations`](#table-channel_destinations).`id` | SET NULL | 허용 | 목적지 삭제 후 해당 채널의 새 발행 금지. 이미 시작한 외부 효과는 결과 확인. |
-
+| FK → 참조 테이블                                                              | ON DELETE | NULL | 처리 조건                                                                                              |
+| ----------------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
+| `request_id` → [`requests`](#table-requests).`id`                             | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `destination_id` → [`channel_destinations`](#table-channel_destinations).`id` | SET NULL  | 허용 | 목적지 삭제 후 해당 채널의 새 발행 금지. 이미 시작한 외부 효과는 결과 확인.                            |
 
 - UQ(notification_key), web/Slack/Discord 구분, 외부 채널 간격·시간당 제한을 요청/목적지 잠금으로 확인.
 - 완료·제외 시 미실행 예약 취소.
@@ -2293,6 +2355,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-confirmation_corrections"></a>
+
 ### 확인 기록 정정 요청 — `confirmation_corrections`
 
 담당: `reminder`
@@ -2314,20 +2377,21 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `confirmation_id` → [`confirmation_records`](#table-confirmation_records).`id` | RESTRICT | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `requested_by` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `decided_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                               | ON DELETE | NULL              | 처리 조건                                                                                              |
+| ------------------------------------------------------------------------------ | --------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `confirmation_id` → [`confirmation_records`](#table-confirmation_records).`id` | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `requested_by` → [`users`](#table-users).`id`                                  | SET NULL  | 참조 해제 시 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
+| `decided_by` → [`users`](#table-users).`id`                                    | SET NULL  | 허용              | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - 정정 요청과 관리자 판단 이력을 별도 보존, pending/resolved.
 - 요청·대상별 집계는 최신 유효 분류만 사용.
 - 보존: [R90](#r90).
 
 <a id="table-confirmation_records"></a>
+
 ### 요청별 확인·평가 제외 기록 — `confirmation_records`
 
 담당: `reminder`
@@ -2351,16 +2415,16 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `request_id`, `user_id`, `classification` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `request_id` → [`requests`](#table-requests).`id` | RESTRICT | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `corrected_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                  | ON DELETE | NULL                | 처리 조건                                                                                              |
+| ------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `request_id` → [`requests`](#table-requests).`id` | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
+| `user_id` → [`users`](#table-users).`id`          | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.         |
+| `corrected_by` → [`users`](#table-users).`id`     | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - UQ(request_id,user_id), 요청+사용자 1건 집계.
 - 정정 이력은 confirmation_corrections에 기록(같은 요청의 최신 분류만 집계).
@@ -2368,10 +2432,12 @@ erDiagram
 - 팀 범위 제한.
 
 증빙 완료 판정과 요청 완료/종료의 데이터 변경은 내구성 있는 후속 처리와 연결한다. 요청 완료 후 외부 예약 Job이 이미 큐에 있더라도 발행 직전 차단한다. 음소거·닫기·탭 대표권은 브라우저 상태로 관리하고 요청 완료를 변경하지 않는다. 관리자 확인 기록은 90일 상한이고 자동 평가 점수 필드는 없다.
+
 - 확인 시각과 확인 기회 및 평가 분류 별도. 일반 확인은 요청 완료 또는 이메일 수신 확인이 아니다. 해당 사용자 실제 완료 행동도 확인으로 기록, 전송만으로 기회를 확정하지 않는다.
 - 보존: [R90](#r90).
 
 <a id="table-workflow_notification_preferences"></a>
+
 ### 사용자별 업무 알림 간격 — `workflow_notification_preferences`
 
 담당: `reminder`
@@ -2388,13 +2454,13 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `user_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
-| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT | 불허 | 업무 자체 만료 시 유효 하위 요청이 남으면 최소 업무 ID 및 기존 본인 간격 보존 가능; 실제 업무 관계 물리 제거 전에 설정 정리. |
-
+| FK → 참조 테이블                                     | ON DELETE | NULL | 처리 조건                                                                                                                    |
+| ---------------------------------------------------- | --------- | ---- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `user_id` → [`users`](#table-users).`id`             | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리.                                         |
+| `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT  | 불허 | 업무 자체 만료 시 유효 하위 요청이 남으면 최소 업무 ID 및 기존 본인 간격 보존 가능; 실제 업무 관계 물리 제거 전에 설정 정리. |
 
 - PK(user_id,workflow_id), CHECK 5≤interval_min≤120. 행이 없으면 개인 기본값. 인증된 본인과 업무 권한 검사; 작성자가 타인 설정 변경 금지. 설정 해제 시 행 제거. 전체 제외·부재·임박 정책 우선.
 - 보존: [R90](#r90).
@@ -2413,6 +2479,7 @@ erDiagram
 **테이블별 컬럼 및 제약**
 
 <a id="table-backup_packages"></a>
+
 ### 복구용 백업 묶음 — `backup_packages`
 
 담당: `lifecycle`
@@ -2434,16 +2501,16 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | SET NULL | 허용 | 기존 패키지 자체의 유효 권한·구성·서명 검증만 허용. 과거 승인/권한은 복구하지 않는다. |
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `pdf_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `json_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `manifest_ref_id` → [`file_refs`](#table-file_refs).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-
+| FK → 참조 테이블                                                   | ON DELETE | NULL | 처리 조건                                                                                      |
+| ------------------------------------------------------------------ | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | SET NULL  | 허용 | 기존 패키지 자체의 유효 권한·구성·서명 검증만 허용. 과거 승인/권한은 복구하지 않는다.          |
+| `owner_id` → [`users`](#table-users).`id`                          | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `pdf_ref_id` → [`file_refs`](#table-file_refs).`id`                | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `json_ref_id` → [`file_refs`](#table-file_refs).`id`               | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `manifest_ref_id` → [`file_refs`](#table-file_refs).`id`           | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
 
 - 서명된 manifest에 문서/버전 UUID·번호·부모/출처·생성 시각·해시·스키마 포함.
 - 승인 여부와 백업은 별개.
@@ -2451,6 +2518,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-backup_checks"></a>
+
 ### 외부 백업 확인 결과 — `backup_checks`
 
 담당: `lifecycle`
@@ -2476,14 +2544,14 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `package_id` → [`backup_packages`](#table-backup_packages).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `source_id` → [`sources`](#table-sources).`id` | SET NULL | 참조 해제 시 허용 | 외부 저장소 해제 시 신규 확인 금지. 과거 확인은 현재 복원 가능을 보장하지 않는다. |
-
+| FK → 참조 테이블                                                | ON DELETE | NULL              | 처리 조건                                                                                      |
+| --------------------------------------------------------------- | --------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `package_id` → [`backup_packages`](#table-backup_packages).`id` | SET NULL  | 허용              | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.   |
+| `owner_id` → [`users`](#table-users).`id`                       | RESTRICT  | 불허              | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `source_id` → [`sources`](#table-sources).`id`                  | SET NULL  | 참조 해제 시 허용 | 외부 저장소 해제 시 신규 확인 금지. 과거 확인은 현재 복원 가능을 보장하지 않는다.              |
 
 - 최신 확인 결과와 확인 시각, 부재·미확인 분리.
 - PDF 일치만으로 복구 판단 금지.
@@ -2491,6 +2559,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-backup_preservation_choices"></a>
+
 ### 버전별 PDF 단독 보존 선택 — `backup_preservation_choices`
 
 담당: `lifecycle`
@@ -2508,18 +2577,19 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
-| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 불허 | 해당 버전 삭제/만료 후 복구 경고 종료. 다른 버전에 선택 전파 금지. |
-
+| FK → 참조 테이블                                                   | ON DELETE | NULL | 처리 조건                                                                                      |
+| ------------------------------------------------------------------ | --------- | ---- | ---------------------------------------------------------------------------------------------- |
+| `owner_id` → [`users`](#table-users).`id`                          | RESTRICT  | 불허 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제. |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT  | 불허 | 해당 버전 삭제/만료 후 복구 경고 종료. 다른 버전에 선택 전파 금지.                             |
 
 - UQ(owner_id,revision_id); CHECK choice=pdf_only. 대상 권한 및 PDF 보존 확인 후 기록. 해당 버전 복구 경고만 종료하며 즉시 삭제/보존 연장 없음. 다른 버전에 적용하지 않는다.
 - 보존: [R90](#r90).
 
 <a id="table-deletion_tasks"></a>
+
 ### 삭제 작업 — `deletion_tasks`
 
 담당: `lifecycle`
@@ -2540,15 +2610,15 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 - 최소 관계 행: `access_state=purged`이면 id·created_at·expires_at·access_state 외 모든 컬럼 NULL. 접근 가능한 정상 행에서는 `owner_id`, `reason`, `scope`, `status` 필수. 아래 FK에서 허용한 참조 해제 예외는 별도 검사.
 
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `requested_by` → [`users`](#table-users).`id` | SET NULL | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제. |
-| `owner_id` → [`users`](#table-users).`id` | RESTRICT | 최소 관계 행만 허용 | 탈퇴자 접근 차단 후 삭제 대상·계정 연동·Job과 삭제 작업 내용을 정리하고 계정을 마지막에 삭제. 최소 비식별 감사만 남김. |
-
+| FK → 참조 테이블                              | ON DELETE | NULL                | 처리 조건                                                                                                              |
+| --------------------------------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `requested_by` → [`users`](#table-users).`id` | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.                           |
+| `owner_id` → [`users`](#table-users).`id`     | RESTRICT  | 최소 관계 행만 허용 | 탈퇴자 접근 차단 후 삭제 대상·계정 연동·Job과 삭제 작업 내용을 정리하고 계정을 마지막에 삭제. 최소 비식별 감사만 남김. |
 
 - 원본만/파생 포함/연동 해제/탈퇴/자동 만료 구분.
 - 사용자 삭제는 영향 확인 후 최종 확정.
@@ -2556,6 +2626,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-deletion_items"></a>
+
 ### 삭제 대상별 처리 — `deletion_items`
 
 담당: `lifecycle`
@@ -2574,12 +2645,12 @@ erDiagram
         text access_state "접근 상태 active/inaccessible/purge_pending/purged"
     }
 ```
+
 **외래 키 및 삭제**
 
-| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
-|---|---|---|---|
-| `deletion_task_id` → [`deletion_tasks`](#table-deletion_tasks).`id` | RESTRICT | 불허 | 부모 삭제 작업 종료 전 개별 정리 결과를 확인. 만료된 부모의 새 명령 실행 금지. |
-
+| FK → 참조 테이블                                                    | ON DELETE | NULL | 처리 조건                                                                      |
+| ------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------ |
+| `deletion_task_id` → [`deletion_tasks`](#table-deletion_tasks).`id` | RESTRICT  | 불허 | 부모 삭제 작업 종료 전 개별 정리 결과를 확인. 만료된 부모의 새 명령 실행 금지. |
 
 - UQ(deletion_task_id,target_kind,target_id).
 - DB/S3/ES/Redis/브라우저 정리 상태 구분, 실패 재처리.
@@ -2587,6 +2658,7 @@ erDiagram
 - 보존: [R90](#r90).
 
 <a id="table-team_purge_tasks"></a>
+
 ### 팀 데이터 삭제 작업 — `team_purge_tasks`
 
 담당: `lifecycle`
@@ -2618,6 +2690,7 @@ erDiagram
 - 성공 시 `completed_at`을 기록하고 `expires_at=completed_at+180×24h`로 설정한다. 성공 전에는 `expires_at=NULL`; 실패한 작업은 성공적으로 재시도될 때까지 유지한다. 비식별 최소 감사 기록은 기존 180일 정책을 따른다.
 
 <a id="table-minimum_audit_events"></a>
+
 ### 최소 비식별 감사 기록 — `minimum_audit_events`
 
 담당: 공통
@@ -2700,11 +2773,13 @@ erDiagram
 ```
 
 <a id="table-service_operator_grants"></a>
+
 #### 서비스 운영 권한 — `service_operator_grants`
 
 담당: `auth`. `user_id` PK/FK → users.id ON DELETE CASCADE. `granted_at` NOT NULL, `revoked_at` NULL 허용. CHECK revoked_at IS NULL OR revoked_at >= granted_at. 활성 계정·유효 세션·미회수 grant를 모두 검사한다. 배포 운영자 제한 절차로만 부여/회수하며 같은 TX에서 감사한다. 재부여는 granted_at 갱신. 일반 웹/API에서 해당 행 변경 금지. 탈퇴 시 권한 회수 및 행 정리.
 
 <a id="table-service_operator_audit_events"></a>
+
 #### 서비스 운영 감사 — `service_operator_audit_events`
 
 담당: `service_ops`. `id` UUID PK, `actor_id` UUID FK users.id ON DELETE SET NULL, `actor_kind` enum `operator/deployment/unauthenticated/user`, `action` enum `teams_read/team_create/team_retire/membership_set/usage_read/members_read/user_lookup/team_backup_export/grant/revoke`, `target_kind` nullable enum `team/user/grant`, `target_id` nullable UUID(둘 다 NULL 또는 둘 다 존재), `request_id` UUID NOT NULL, `outcome` enum `succeeded/denied/failed`, `created_at` UTC, `expires_at=created_at+90×24h`. 인덱스 `(created_at,id)`, `(expires_at)`, `(actor_id,created_at)`, `(target_kind,target_id)`. 운영 조회는 감사 저장 뒤 응답, 변경은 같은 TX 감사와 함께 확정한다. 이메일 조회 요청 본문, 백업 내용, 원문·파일명·토큰·자유 JSON은 감사에 저장하지 않는다. 감사 장애는 실패 처리한다. 계정 탈퇴/대상 삭제 시 식별 가능한 감사 제거·비식별화; 최소 비식별 감사는 기존 180일 보존을 따른다.
@@ -2728,17 +2803,17 @@ erDiagram
 
 ## 9. 동시 변경·무결성 규칙
 
-| 불변 조건 | 구현 기준 |
-|---|---|
-| 사용자 슬롯 1개 | active_slots.owner_id PK, 동일 사용자 잠금, run 상태와 함께 갱신 |
-| 예약/업무 중복 방지 | UQ 일정+예정 시각, owner+start_key, 대기 순서 잠금 |
-| 편집·승인 경합 | report 잠금 및 base Revision/draft_version/현재 검토·dirty 검사, 승인과 후속 Job/슬롯 동일 커밋 |
-| 승인 불변성 | approvals·report_revisions·approval_files 내용은 수정하지 않고 새 Revision/승인. 접근 상태는 별도로 차단 가능. |
-| 실행권 | jobs 조건부 UPDATE·epoch·lease_until, 시도 기록, 만료 후 stale 결과 차단 |
-| 외부 중복 | message/storage/notification 효과별 UQ, 외부 시작 기록, 불명확 자동 재전송 금지 |
-| 파일 참조와 용량 | 소유자별 사용량/예약 잠금, blob 참조 잠금, 업로드 만료·실패 해제. 동일 바이트와 권한·논리 용량 분리. |
-| 삭제와 접근 경합 | 논리 참조의 권한/만료를 다운로드·발송 시 검사. 삭제/만료 확정 후 새 작업을 차단. 이미 시작한 외부 효과는 별도 기록. |
-| 상태 번호 | 영향을 받는 사용자 행을 안정된 ID 순으로 갱신. 커밋 후 SSE/REST 반영. 읽기 스냅샷은 일관된 DB 트랜잭션으로 구성. |
+| 불변 조건           | 구현 기준                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 사용자 슬롯 1개     | active_slots.owner_id PK, 동일 사용자 잠금, run 상태와 함께 갱신                                                    |
+| 예약/업무 중복 방지 | UQ 일정+예정 시각, owner+start_key, 대기 순서 잠금                                                                  |
+| 편집·승인 경합      | report 잠금 및 base Revision/draft_version/현재 검토·dirty 검사, 승인과 후속 Job/슬롯 동일 커밋                     |
+| 승인 불변성         | approvals·report_revisions·approval_files 내용은 수정하지 않고 새 Revision/승인. 접근 상태는 별도로 차단 가능.      |
+| 실행권              | jobs 조건부 UPDATE·epoch·lease_until, 시도 기록, 만료 후 stale 결과 차단                                            |
+| 외부 중복           | message/storage/notification 효과별 UQ, 외부 시작 기록, 불명확 자동 재전송 금지                                     |
+| 파일 참조와 용량    | 소유자별 사용량/예약 잠금, blob 참조 잠금, 업로드 만료·실패 해제. 동일 바이트와 권한·논리 용량 분리.                |
+| 삭제와 접근 경합    | 논리 참조의 권한/만료를 다운로드·발송 시 검사. 삭제/만료 확정 후 새 작업을 차단. 이미 시작한 외부 효과는 별도 기록. |
+| 상태 번호           | 영향을 받는 사용자 행을 안정된 ID 순으로 갱신. 커밋 후 SSE/REST 반영. 읽기 스냅샷은 일관된 DB 트랜잭션으로 구성.    |
 
 트랜잭션 간 잠금 순서가 겹치는 경우 동일 순서로 정렬하고, DB deadlock은 안전한 내부 트랜잭션만 제한적으로 재시도한다. 외부 호출이나 큰 파일 처리 중 DB 잠금을 유지하지 않는다. ORM·저장소 구현은 담당 모듈 내부로 제한한다.
 
@@ -2760,15 +2835,15 @@ erDiagram
 <a id="r90"></a>
 **R90 — 독립 90일 보존:** 최초 저장 +90×24시간 UTC의 개별 만료 적용(상위 기한 연장·연쇄 삭제 금지). 만료 즉시 접근 차단 후 10절 삭제 규칙 적용.
 
-| 대상 | 기준 |
-|---|---|
-| 정식 데이터 | R90: created_at+90×24시간 UTC. 조회·참조·변경으로 연장하지 않는다. 논리 참조 단위 기한. |
-| 임시 편집 | min(last_saved+24h,first_saved+90d); 신호 만료와 별도. |
-| 최소 감사 | 180일. 비식별 이벤트만. |
-| 주요 인덱스 | 아래 목록 참조. |
+| 대상          | 기준                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 정식 데이터   | R90: created_at+90×24시간 UTC. 조회·참조·변경으로 연장하지 않는다. 논리 참조 단위 기한.                                              |
+| 임시 편집     | min(last_saved+24h,first_saved+90d); 신호 만료와 별도.                                                                               |
+| 최소 감사     | 180일. 비식별 이벤트만.                                                                                                              |
+| 주요 인덱스   | 아래 목록 참조.                                                                                                                      |
 | Elasticsearch | owner·source·external ID·제목·수정 시각·허용 범위 및 상태의 파생 색인. 실제 자료 조회 전 DB 인가/기한 검사. 본문 권한의 근거가 아님. |
-| Redis | Job ID 메시지, 필요한 임시 데이터. 기준 상태 및 영구 이벤트 아님. |
-| IndexedDB | 계정/기기별 폴더 핸들, 미전송 녹음, 대표 알림 탭 레코드(tab_id, epoch, lease_until). 해제/만료/삭제/계정 전환 시 격리·정리. |
+| Redis         | Job ID 메시지, 필요한 임시 데이터. 기준 상태 및 영구 이벤트 아님.                                                                    |
+| IndexedDB     | 계정/기기별 폴더 핸들, 미전송 녹음, 대표 알림 탭 레코드(tab_id, epoch, lease_until). 해제/만료/삭제/계정 전환 시 격리·정리.          |
 
 **주요 인덱스**
 
@@ -2806,59 +2881,58 @@ erDiagram
 
 **Alembic 마이그레이션 대조**
 
-| 확인 항목 | 기준 |
-|---|---|
-| 구조 | 개별 Mermaid의 컬럼·타입·PK·필수/NULL 및 FK 표의 참조 대상·ON DELETE와 실제 PostgreSQL catalog 비교 |
-| 무결성 | 기존 UQ/CHECK·FK 인덱스·부분 유일 제약, 최소 관계 행의 조건부 NULL, 용량·비용·실행권 잠금 확인 |
-| 삭제 시험 | 부모 만료/유효 자식, 공유 바이트, 계정 삭제와 타인 자료, 순환 참조 해제, 삭제 중 늦은 결과 및 백업 복구 시험 |
+| 확인 항목    | 기준                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 구조         | 개별 Mermaid의 컬럼·타입·PK·필수/NULL 및 FK 표의 참조 대상·ON DELETE와 실제 PostgreSQL catalog 비교                                               |
+| 무결성       | 기존 UQ/CHECK·FK 인덱스·부분 유일 제약, 최소 관계 행의 조건부 NULL, 용량·비용·실행권 잠금 확인                                                    |
+| 삭제 시험    | 부모 만료/유효 자식, 공유 바이트, 계정 삭제와 타인 자료, 순환 참조 해제, 삭제 중 늦은 결과 및 백업 복구 시험                                      |
 | 마이그레이션 | 빈 DB에서 upgrade, 이전 schema 데이터로 upgrade, 필요 시 downgrade의 데이터 손실 영향 확인. 설계 변경 시 ERD·API·상태 전이 및 Alembic을 함께 갱신 |
 
 실제 DDL 및 catalog 검사는 아직 실행하지 않았다. 설계상 FK 계약은 위 개별 표에 정의한다. 생성 가능한 DDL 및 적용 시 기존 데이터의 실제 유효성을 함께 검증한다.
 
 ## 11. 추적 및 확인 사항
 
-| 영역 | 원본 | 후속 계약 |
-|---|---|---|
-| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.8 §2~3 |
-| 파일·입력·음성 | BR-04~06, AT-01~04/06/07/34 | 업로드·PC·전사 읽기, 상태 전이 v1.8 §4 |
-| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36 | 수정·승인·전달 계약, 상태 전이 v1.8 §5~7 |
-| 증빙·알림 | BR-11~14, AT-18/19/25/26/28/29/32 | 독립 판정/알림, 상태 전이 v1.8 §8 |
-| 삭제·복구 | BR-15~17, AT-15~17/20/31/33 | 백업·삭제 계약, 상태 전이 v1.8 §9 |
-| 공통 검증 | AT-22 | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
+| 영역             | 원본                                       | 후속 계약                                        |
+| ---------------- | ------------------------------------------ | ------------------------------------------------ |
+| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.8 §2~3          |
+| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.8 §4           |
+| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.8 §5~7         |
+| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.8 §8                |
+| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.8 §9                |
+| 공통 검증        | AT-22                                      | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
 
 P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 추적한다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 개인 소유만 사용한다. 신규 팀 소유 모듈이나 자동 이관은 없다.
 
 ## 12. 용어 및 식별자 읽는 법
 
-| 용어 | 의미 |
-|---|---|
-| ERD / DDL / Alembic | - ERD: 테이블 및 관계를 나타낸 그림<br>- DDL: 데이터베이스 구조를 정의하는 SQL<br>- Alembic: 테이블 변경 이력을 실행·관리하는 도구 |
-| UUID / PK / FK / UQ(UK) / CHECK | - UUID: 고유 식별자 형식<br>- PK: 기본 키<br>- FK: 외래 키<br>- UQ(그림 UK): 유일 제약<br>- CHECK: 값이 정해진 조건에 맞는지 검사하는 제약 |
-| `text`, `integer`, `bigint`, `boolean`, `timestamptz`, `jsonb` | - 문자열, 정수, 큰 정수, 참·거짓, 시간대 정보가 있는 시각, 구조화 JSON 저장 타입 |
-| `NOT NULL` / `NULL` / `ON DELETE RESTRICT` | - 반드시 값이 있어야 함 / 값 없음 허용 / 참조가 존재할 때 대상 삭제 제한 |
-| `run`, `job`, `attempt`, `lease`, `epoch` | - 작성 실행 / 서버 작업 / 개별 시도 / 작업 실행권 / 실행권 세대 번호 |
-| `snapshot`, `revision`, `draft`, `dirty`, `heartbeat` | - 특정 시점의 고정 기록 / 정식 버전 / 미확정 편집 내용 / 미확정 변경 존재 여부 / 활성 신호 |
-| `blob`, `file_ref`, `digest`, `SHA-256`, `staged` | - 실제 파일 바이트 / 논리적 파일 참조 / 해시 요약 / 파일 동일성 비교용 해시 알고리즘 / 전송·검증 후 참조 연결 전 |
-| `partial unique`, `cascade`, `tombstone`, `deadlock` | - 특정 조건에 해당하는 행만 유일하도록 제한 / 연쇄 삭제 / 삭제 표식 / 서로 가진 잠금을 기다리는 교착 상태 |
-| `effect_key`, `idempotency`, `state_version`, `stale` | - 동일 효과 중복 방지 키 / 같은 요청 반복 시 중복 효과 방지 / 확정 상태 변경 번호 / 이미 무효가 된 이전 상태·실행 결과 |
-| `MIME`, `To/CC`, `manifest`, `OCR`, `Diff` | - 이메일 본문·첨부 형식 / 직접 수신·참조 / 서명된 복구용 백업 목록 / 이미지 글자 인식 / 버전 비교 |
-| `OIDC`, `OAuth`, `S3`, `ES`, `Redis`, `IndexedDB` | - Google 계정 식별 규격 / 외부 접근 권한 동의 규격 / 파일 저장소 / Elasticsearch 검색 색인 / 작업 전달·임시 데이터 / 브라우저 로컬 저장소 |
-| `auth`, `settings`, `workflow`, `document`, `transcription`, `report`, `review`, `delivery`, `evidence`, `reminder`, `lifecycle` | - 인증·권한 / 설정 / 업무·작업 / 원본 문서 / 음성 전사 / 보고서 / 검토·승인 / 전달·저장 / 증빙 / 요청·알림 / 백업·삭제 |
+| 용어                                                                                                                             | 의미                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| ERD / DDL / Alembic                                                                                                              | - ERD: 테이블 및 관계를 나타낸 그림<br>- DDL: 데이터베이스 구조를 정의하는 SQL<br>- Alembic: 테이블 변경 이력을 실행·관리하는 도구         |
+| UUID / PK / FK / UQ(UK) / CHECK                                                                                                  | - UUID: 고유 식별자 형식<br>- PK: 기본 키<br>- FK: 외래 키<br>- UQ(그림 UK): 유일 제약<br>- CHECK: 값이 정해진 조건에 맞는지 검사하는 제약 |
+| `text`, `integer`, `bigint`, `boolean`, `timestamptz`, `jsonb`                                                                   | - 문자열, 정수, 큰 정수, 참·거짓, 시간대 정보가 있는 시각, 구조화 JSON 저장 타입                                                           |
+| `NOT NULL` / `NULL` / `ON DELETE RESTRICT`                                                                                       | - 반드시 값이 있어야 함 / 값 없음 허용 / 참조가 존재할 때 대상 삭제 제한                                                                   |
+| `run`, `job`, `attempt`, `lease`, `epoch`                                                                                        | - 작성 실행 / 서버 작업 / 개별 시도 / 작업 실행권 / 실행권 세대 번호                                                                       |
+| `snapshot`, `revision`, `draft`, `dirty`, `heartbeat`                                                                            | - 특정 시점의 고정 기록 / 정식 버전 / 미확정 편집 내용 / 미확정 변경 존재 여부 / 활성 신호                                                 |
+| `blob`, `file_ref`, `digest`, `SHA-256`, `staged`                                                                                | - 실제 파일 바이트 / 논리적 파일 참조 / 해시 요약 / 파일 동일성 비교용 해시 알고리즘 / 전송·검증 후 참조 연결 전                           |
+| `partial unique`, `cascade`, `tombstone`, `deadlock`                                                                             | - 특정 조건에 해당하는 행만 유일하도록 제한 / 연쇄 삭제 / 삭제 표식 / 서로 가진 잠금을 기다리는 교착 상태                                  |
+| `effect_key`, `idempotency`, `state_version`, `stale`                                                                            | - 동일 효과 중복 방지 키 / 같은 요청 반복 시 중복 효과 방지 / 확정 상태 변경 번호 / 이미 무효가 된 이전 상태·실행 결과                     |
+| `MIME`, `To/CC`, `manifest`, `OCR`, `Diff`                                                                                       | - 이메일 본문·첨부 형식 / 직접 수신·참조 / 서명된 복구용 백업 목록 / 이미지 글자 인식 / 버전 비교                                          |
+| `OIDC`, `OAuth`, `S3`, `ES`, `Redis`, `IndexedDB`                                                                                | - Google 계정 식별 규격 / 외부 접근 권한 동의 규격 / 파일 저장소 / Elasticsearch 검색 색인 / 작업 전달·임시 데이터 / 브라우저 로컬 저장소  |
+| `auth`, `settings`, `workflow`, `document`, `transcription`, `report`, `review`, `delivery`, `evidence`, `reminder`, `lifecycle` | - 인증·권한 / 설정 / 업무·작업 / 원본 문서 / 음성 전사 / 보고서 / 검토·승인 / 전달·저장 / 증빙 / 요청·알림 / 백업·삭제                     |
 
 상태 코드의 한국어 의미와 전이 조건은 [상태 전이 다이어그램](state-machine.md), API 열거값의 의미는 [API 계약](api.md)의 해당 스키마를 따른다. 그림은 테이블별 명시 컬럼 정의이며, 각 영역의 논리 관계도와 그림 아래 제약 조건을 함께 적용한다.
 
-
 ## 버전 이력
 
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 1.14 | 2026-12-03 | 고유 닉네임과 고객 문의·답변의 소유·보존 기준 추가 |
-| 1.13 | 2026-12-02 | 양식 원본 관계, 소유 범위별 버전 유일 제약과 공용 원본 보존 기준 추가 |
-| 1.12 | 2026-12-01 | 동일 이메일의 별도 계정과 운영 조회 제한 명시 |
-| 1.11 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
-| 1.10 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
-| 1.9 | 2026-11-30 | 원본 문서의 마지막 추적 검사 성공 시각과 제한 사유 산출 기준 추가 |
-| 1.8 | 2026-11-30 | 운영 권한·감사와 사용량 귀속 ERD를 분리하고 FK 없는 삭제 작업 연결 제거 |
-| 1.7 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 작업·사용량 귀속 상태 추가 |
-| 1.6 | 2026-11-30 | 운영 권한·감사, 팀 제거 상태와 사용량 귀속 제약 확정 |
-| 1.5 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
+| 버전   | 날짜       | 변경 내용                                                               |
+| ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.14   | 2026-12-03 | 고유 닉네임과 고객 문의·답변의 소유·보존 기준 추가                      |
+| 1.13   | 2026-12-02 | 양식 원본 관계, 소유 범위별 버전 유일 제약과 공용 원본 보존 기준 추가   |
+| 1.12   | 2026-12-01 | 동일 이메일의 별도 계정과 운영 조회 제한 명시                           |
+| 1.11   | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신                                  |
+| 1.10   | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시                          |
+| 1.9    | 2026-11-30 | 원본 문서의 마지막 추적 검사 성공 시각과 제한 사유 산출 기준 추가       |
+| 1.8    | 2026-11-30 | 운영 권한·감사와 사용량 귀속 ERD를 분리하고 FK 없는 삭제 작업 연결 제거 |
+| 1.7    | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제 작업·사용량 귀속 상태 추가                   |
+| 1.6    | 2026-11-30 | 운영 권한·감사, 팀 제거 상태와 사용량 귀속 제약 확정                    |
+| 1.5 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준                                             |
