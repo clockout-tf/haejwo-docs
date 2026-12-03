@@ -204,13 +204,13 @@ erDiagram
 
 ### 고객 문의 대화 — `support_messages`
 
-UUID 기본 키, `ticket_id`(support_tickets FK), 작성자 식별자(users FK, 삭제 시 NULL), 작성 주체(user·operator), 내용, `created_at`, `expires_at`, `access_state`를 가진다. 사용자 문의와 운영자 답변은 각각 최초 저장 시각부터 90일 보존한다. 추가 메시지와 종료 기능은 제공하지 않는다. 문의의 내용은 애플리케이션 로그·관측 정보에 포함하지 않는다.
+UUID 기본 키, `ticket_id`(support_tickets FK), 작성자 식별자(users FK, 삭제 시 NULL), 작성 주체(user·operator), 내용, `created_at`, `expires_at`, `access_state`를 가진다. 답변의 보존 기한은 문의 최초 등록부터 90일인 문의 기한을 따른다. 답변 작성은 문의 기한을 연장하지 않는다. 추가 메시지와 종료 기능은 제공하지 않는다. 문의의 내용은 애플리케이션 로그·관측 정보에 포함하지 않는다.
 
 <a id="table-support_email_deliveries"></a>
 
 ### 고객 문의 답변 발송 — `support_email_deliveries`
 
-운영자 답변 하나당 발송 기록 하나를 가진다. UUID 기본 키, 답변 메시지 FK(유일), 보호된 수신 주소, 발송 상태(pending·sending·accepted·unknown·failed), 제공자 메시지 식별자, `created_at`, `updated_at`, `expires_at`, `access_state`를 보관한다. 답변 저장과 발송 Job 등록은 같은 트랜잭션에서 확정한다. 발송 결과가 불명확하면 자동 재전송하지 않는다. 문의·대화의 개별 90일 만료와 탈퇴 시 개인정보 삭제를 적용하고 유효한 하위 기록의 최소 관계는 보존한다. 상세 실행권·복구 계약은 [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)에서 검증한다.
+운영자 답변 하나당 발송 기록 하나를 가진다. UUID 기본 키, 답변 메시지 FK(유일), 보호된 수신 주소, 발송 상태(pending·sending·accepted·unknown·failed), 제공자 메시지 식별자, `created_at`, `updated_at`, `expires_at`, `access_state`를 보관한다. 답변 저장과 발송 Job 등록은 같은 트랜잭션에서 확정한다. 발송 결과가 불명확하면 자동 재전송하지 않는다. 발송 기록의 기한은 문의 기한을 따른다. 문의 만료·삭제나 작성자 탈퇴 시 답변, 수신 주소와 관련 발송 작업을 함께 정리한다. 이 종속 보존은 고객 문의에만 적용한다. 상세 실행권·복구 계약은 [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)에서 검증한다.
 
 <a id="table-sessions"></a>
 
