@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.13 |
-| 갱신일 | 2026-12-02 |
+| 현재 버전 | 1.14 |
+| 갱신일 | 2026-12-03 |
 | 책임 | 테이블, 키, 관계, 무결성 및 보존 제약 |
 | 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [API v1.16](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
@@ -58,6 +58,9 @@ PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이�
 - [부재 기간 — `absence_periods`](#table-absence_periods)
 - [보고서 양식 — `report_templates`](#table-report_templates)
 - [양식 원본 파일 — `report_template_assets`](#table-report_template_assets)
+- [고객 문의 — `support_tickets`](#table-support_tickets)
+- [고객 문의 대화 — `support_messages`](#table-support_messages)
+- [고객 문의 답변 발송 — `support_email_deliveries`](#table-support_email_deliveries)
 - [등록 기기 — `devices`](#table-devices)
 - [입력·저장 위치 — `sources`](#table-sources)
 - [외부 알림 목적지 — `channel_destinations`](#table-channel_destinations)
@@ -158,6 +161,9 @@ erDiagram
     USERS ||--o{ DEVICES : "사용"
     USERS |o--o{ REPORT_TEMPLATES : "개인 양식 소유"
     REPORT_TEMPLATES ||--o{ REPORT_TEMPLATE_ASSETS : "버전별 원본"
+    USERS ||--o{ SUPPORT_TICKETS : "문의 등록"
+    SUPPORT_TICKETS ||--o{ SUPPORT_MESSAGES : "대화 포함"
+    SUPPORT_MESSAGES ||--o| SUPPORT_EMAIL_DELIVERIES : "운영자 답변 발송"
 ```
 
 **테이블별 컬럼 및 제약**
@@ -174,6 +180,8 @@ erDiagram
         text google_sub UK "Google OIDC가 제공하는 고유 계정 식별자"
         text email "이메일"
         text display_name "표시 이름"
+        text nickname "사용자가 설정한 고유 닉네임 · NULL 허용"
+        text nickname_key "중복 비교용 정규화 값 · NULL 허용"
         text status "사용자 계정의 처리 상태"
         bigint state_version "사용자에게 보이는 확정 상태 변경 번호"
         timestamptz created_at "생성 시각"
@@ -181,8 +189,25 @@ erDiagram
 ```
 
 - UQ google_sub.
+- `nickname`과 `nickname_key`는 함께 NULL이거나 함께 존재한다. 기존 계정은 NULL로 유지하고 사용자가 직접 설정한다. `UNIQUE(nickname_key) WHERE status = 'active' AND nickname_key IS NOT NULL`을 적용해 동시 등록 충돌을 막는다. 정규화 기준은 앞뒤 공백 제거, Unicode NFC 및 영문 소문자 비교다. 예약어와 욕설을 서버에서 차단한다. 탈퇴 완료 계정의 닉네임은 재사용할 수 있다.
+- 닉네임 변경은 `users.id`와 기존 검토 배정·이력을 바꾸지 않는다. 표시 이름은 고유 닉네임과 별개이며 중복될 수 있다. [ADR-022](adr/ADR-022.md)
 - 이메일은 동일 계정의 근거가 아닌 표시/전달 정보이며 Google 고유 ID가 다르면 같은 이메일을 사용해도 별도 계정이다. 같은 이메일의 활성 계정이 여러 개면 운영자 이메일 조회는 계정을 임의로 선택하지 않는다.
 - 탈퇴 시 세션 차단. state_version은 해당 사용자에게 보이는 확정 상태 변경에만 증가.
+
+<a id="table-support_tickets"></a>
+### 고객 문의 — `support_tickets`
+
+로그인 사용자가 등록한 문의의 소유자와 처리 상태를 보관한다. UUID 기본 키, `owner_id`(users FK), 문의 유형, `status`(open·answered), `created_at`, `updated_at`, `expires_at`, `access_state`를 가진다. 비로그인 방문자는 문의 행을 생성하지 않는다. 문의와 대화 내용은 운영자 지원 권한 또는 본인 소유권으로만 조회한다.
+
+<a id="table-support_messages"></a>
+### 고객 문의 대화 — `support_messages`
+
+UUID 기본 키, `ticket_id`(support_tickets FK), 작성자 식별자(users FK, 삭제 시 NULL), 작성 주체(user·operator), 내용, `created_at`, `expires_at`, `access_state`를 가진다. 사용자 문의와 운영자 답변은 각각 최초 저장 시각부터 90일 보존한다. 추가 메시지와 종료 기능은 제공하지 않는다. 문의의 내용은 애플리케이션 로그·관측 정보에 포함하지 않는다.
+
+<a id="table-support_email_deliveries"></a>
+### 고객 문의 답변 발송 — `support_email_deliveries`
+
+운영자 답변 하나당 발송 기록 하나를 가진다. UUID 기본 키, 답변 메시지 FK(유일), 보호된 수신 주소, 발송 상태(pending·sending·accepted·unknown·failed), 제공자 메시지 식별자, `created_at`, `updated_at`, `expires_at`, `access_state`를 보관한다. 답변 저장과 발송 Job 등록은 같은 트랜잭션에서 확정한다. 발송 결과가 불명확하면 자동 재전송하지 않는다. 문의·대화의 개별 90일 만료와 탈퇴 시 개인정보 삭제를 적용하고 유효한 하위 기록의 최소 관계는 보존한다. 상세 실행권·복구 계약은 [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)에서 검증한다.
 
 <a id="table-sessions"></a>
 ### 로그인 세션 — `sessions`
@@ -443,6 +468,7 @@ erDiagram
         uuid template_id FK
         text asset_role "markdown 또는 docx"
         text object_key "비공개 S3 키"
+        uuid file_ref_id FK "개인 원본의 파일 참조 · 공용은 NULL"
         text filename "파일명"
         text media_type "MIME 유형"
         text sha256 "파일 바이트의 SHA-256"
@@ -451,11 +477,11 @@ erDiagram
     }
 ```
 
-모든 컬럼은 NOT NULL이다. FK는 `report_templates.id`를 참조하며 `UNIQUE(template_id, asset_role)`, `UNIQUE(object_key)`를 적용한다. 빈 파일을 거부하고 SHA-256을 64자리 16진수로 검증한다. 두 원본을 검증한 후 같은 트랜잭션에서 파일 관계를 확정하고 버전을 활성화한다. 기존에 파일 관계가 없는 버전은 마이그레이션 시 임의 양식으로 연결하지 않는다. 운영자가 원본을 검증해 연결할 때까지 해당 버전의 신규 생성·출력을 차단하고 기존 정식 본문과 승인 출력은 보존한다.
+`file_ref_id`는 공용 원본에서만 NULL이며 나머지 컬럼은 NOT NULL이다. 양식 FK는 `report_templates.id`, 개인 파일 참조는 `file_refs.id`를 참조하며 `UNIQUE(template_id, asset_role)`, `UNIQUE(object_key)`를 적용한다. 개인 원본은 참조 소유자·크기·해시가 양식과 일치하도록 확정한다. 빈 파일을 거부하고 SHA-256을 64자리 16진수로 검증한다. 두 원본을 검증한 후 같은 트랜잭션에서 파일 관계를 확정하고 버전을 활성화한다. 기존에 파일 관계가 없는 버전은 마이그레이션 시 임의 양식으로 연결하지 않는다. 운영자가 원본을 검증해 연결할 때까지 해당 버전의 신규 생성·출력을 차단하고 기존 정식 본문과 승인 출력은 보존한다.
 
 MD는 `text/markdown`, DOCX는 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`으로 등록한다.
 
-파일의 소유 범위는 부모 버전에서 확인한다. 공용 원본은 개인 용량(2 GiB)과 90일 만료·삭제·탈퇴 대상에서 제외하고 기존 실행·정식본이 참조하는 버전을 보존한다. 후속 개인 양식도 같은 버전 FK와 두 자산 역할을 사용한다. 개인 원본은 공용 `system/templates/`와 분리해 소유자의 파일 참조·용량·삭제 정책에 연결한다.
+파일의 소유 범위는 부모 버전에서 확인한다. 공용 원본은 개인 용량(2 GiB)과 90일 만료·삭제·탈퇴 대상에서 제외하고 기존 실행·정식본이 참조하는 버전을 보존한다. 개인 양식도 같은 버전 FK와 두 자산 역할을 사용한다. 개인 원본은 공용 `system/templates/`와 분리해 소유자의 파일 참조·용량·삭제 정책에 연결하며, 그 관계와 버전 등록은 [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)에서 구현·검증한다.
 
 <a id="table-devices"></a>
 ### 등록 기기 — `devices`
@@ -2826,6 +2852,7 @@ P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 �
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.14 | 2026-12-03 | 고유 닉네임과 고객 문의·답변의 소유·보존 기준 추가 |
 | 1.13 | 2026-12-02 | 양식 원본 관계, 소유 범위별 버전 유일 제약과 공용 원본 보존 기준 추가 |
 | 1.12 | 2026-12-01 | 동일 이메일의 별도 계정과 운영 조회 제한 명시 |
 | 1.11 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
