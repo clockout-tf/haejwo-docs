@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.12 |
-| 갱신일 | 2026-12-02 |
+| 현재 버전 | 1.13 |
+| 갱신일 | 2026-12-03 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
 | 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
@@ -786,9 +786,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor OP as 서비스 관리자
-    participant FE as /ops 화면
-    participant GW as Gateway
-    participant API as FastAPI
+    participant FE as 사내 운영 화면
+    participant GW as 운영 Gateway
+    participant API as 운영 FastAPI
     participant AUTH as auth
     participant OPS as service_ops
     participant LIFE as lifecycle
@@ -798,7 +798,7 @@ sequenceDiagram
     OP->>FE: 팀·소속 조회, 가입자 확인 또는 팀 관리
     FE->>GW: /api/v1/ops/* 요청
     GW->>API: 요청 전달
-    API->>AUTH: 세션·계정 확인
+    API->>AUTH: 별도 운영 세션·계정 확인
     alt 세션 또는 계정이 유효하지 않음
         AUTH-->>API: 인증 실패
         API-->>GW: 401, no-store
@@ -873,6 +873,37 @@ sequenceDiagram
 2. PC check 실행권 만료 → 실패 종결·토큰 해제 → Job unknown 유지 → 다음 제한된 읽기 대조 예약. 제공자 수동 대조 요청 → 기존 접수 근거 재확인 → Worker 예약 → 재검증/확정.
 3. 색인 Worker 쓰기 → DB 재검사 → 삭제 또는 만료 확인 시 무효 색인 제거. 논리 접근 차단은 DB를 기준으로 유지한다.
 
+### 고객 문의 접수와 운영자 답변
+
+```mermaid
+sequenceDiagram
+    actor U as 로그인 사용자
+    actor OP as 서비스 운영자
+    participant APP as 회원 화면·API
+    participant OPS as 사내 운영 화면·API
+    participant DB as PostgreSQL
+    participant W as Worker
+    participant MAIL as 운영용 Gmail
+
+    U->>APP: 문의 유형·내용 제출
+    APP->>DB: 사용자 소유 문의 저장
+    OP->>OPS: 문의 확인·답변 작성
+    OPS->>DB: 운영 권한 확인 후 답변·발송 Job 확정
+    W->>DB: Job 실행권 확보
+    W->>MAIL: 답변 발송
+    MAIL-->>W: 결과 또는 불명확 응답
+    W->>DB: 결과 기록
+    U->>APP: 본인 문의·답변·발송 상태 조회
+```
+
+비로그인 방문자에게는 문의 이메일만 안내한다. 회원 세션은 운영 API에 사용할 수 없다. 전송 결과가 불명확하면 확인 없이 다시 발송하지 않는다.
+
+### 개인 양식과 팀 관리 조회
+
+- 개인 양식 등록은 소유자의 MD·DOCX와 매핑을 검증하고 용량을 예약한 뒤 버전과 파일 참조를 확정한다. 실패 복구는 부분 저장된 원본을 확인하며 기존 승인본을 바꾸지 않는다.
+- 팀 관리자는 현재 활성 팀의 구성원과 알림 제외 여부를 조회하고, 선택한 구성원의 부재 목록에서 대상을 고른 뒤 기존 정정 요청을 보낸다. 각 요청에서 팀 관리 권한과 대상 소속을 검사한다.
+- 검토자는 정확한 고유 닉네임으로 찾고 서버는 UUID를 배정한다. 닉네임 검색은 업무 원문 접근 권한을 부여하지 않는다.
+
 ## 15. 추적 관계와 확인 사항
 
 | 시퀀스 | 시스템 구조 및 UC | 주요 계약 |
@@ -892,6 +923,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.13 | 2026-12-03 | 운영 로그인, 고객 문의·Gmail 답변, 개인 양식과 팀 부재 조회 흐름 반영 |
 | 1.12 | 2026-12-02 | 고정 양식 조회와 무결성 검증을 생성·출력 순서에 반영 |
 | 1.11 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |
 | 1.10 | 2026-12-01 | 개인 AI 사용량·팀 저장량 계약 분리 및 USD 표시 |
