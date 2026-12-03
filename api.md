@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.17 |
+| 현재 버전 | 1.18 |
 | 갱신일 | 2026-12-03 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.17](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.10](feature-specification.md), [유스케이스 v2.10](use-cases.md), [시스템 구조도 v2.18](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -40,6 +40,18 @@
 - [5. 주요 요청 예시와 구현 경계](#5-주요-요청-예시와-구현-경계)
 - [6. 상세 설계 및 검증 범위](#6-상세-설계-및-검증-범위)
 - [7. OpenAPI 읽는 법과 용어](#7-openapi-읽는-법과-용어)
+
+## 신규 기능 계약
+
+변경 요청은 기존 세션·Origin·CSRF와 멱등성 규칙을 적용한다. 응답은 기존 `data`, `request_id`, `server_time` 봉투를 사용한다.
+
+- `GET /me/nickname`은 `{nickname: string|null}`을 반환한다. `PUT /me/nickname`은 `{nickname: string}`을 받아 같은 형태로 반환한다. 금지어·형식 위반은 422, 중복은 409다.
+- `GET /reviewers/lookup?nickname=...`은 정확한 닉네임의 활성 사용자 `{user_id, nickname}`을 반환한다. 본인 또는 미존재는 404다.
+- `GET /templates/mine`, `POST /templates/mine`, `POST /templates/mine/{template_id}/versions`, `PATCH /templates/mine/{template_id}`는 본인 양식만 관리한다. 등록은 multipart 메타데이터·markdown·docx를 사용하고 검증 후 활성화한다. PATCH는 enabled를 변경한다.
+- 로그인 사용자의 문의는 `POST /support/tickets`, `GET /support/tickets`, `GET /support/tickets/{ticket_id}`를 사용한다. 운영자의 문의 목록·상세와 답변은 운영 서버의 `GET /ops/support/tickets`, `GET /ops/support/tickets/{ticket_id}`, `POST /ops/support/tickets/{ticket_id}/replies`를 사용한다.
+- 운영 서버의 `/ops/auth/google/start`, `/ops/auth/google/callback`, `/ops/auth/logout`은 회원 세션과 분리된 운영 로그인을 처리한다.
+
+닉네임은 공백 제거·NFC 및 영문 소문자 비교를 적용한다. 예약어와 욕설을 서버에서 차단하며 `system`, `admin`, `씨발`을 포함한다. 예약어는 정규화 후 전체 일치, 욕설은 포함 여부로 검사한다. 운영 관리 목록은 신규 등록과 변경에 적용한다.
 
 ## 1. 공통 통신 계약
 
@@ -737,7 +749,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 화면: 허용된 양식 목록과 선택을 확인한다.
 
-- 요청자가 접근할 수 있는 버전의 항목·형식을 반환한다. 소유 범위 밖의 ID는 없는 ID와 동일하게 404 `RESOURCE_NOT_FOUND`로 처리한다. 응답은 기존 `Template` 5개 필드만 사용한다. S3 키·객체 URL·자격증명·내부 DOCX 매핑은 공개하지 않는다. MVP의 공용 양식은 운영 스크립트로 등록한다. 개인 양식 등록·관리 API는 후속 범위다.
+- 요청자가 접근할 수 있는 버전의 항목·형식을 반환한다. 소유 범위 밖의 ID는 없는 ID와 동일하게 404 `RESOURCE_NOT_FOUND`로 처리한다. 응답은 기존 `Template` 5개 필드만 사용한다. S3 키·객체 URL·자격증명·내부 DOCX 매핑은 공개하지 않는다. 공용 양식은 운영 스크립트로 등록한다. 개인 양식 등록·관리 API는 [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)에서 별도 계약을 추가한다.
 - 필수 입력 자료 설정 없음.
 
 <a id="op-startChannelConnection"></a>
@@ -2923,6 +2935,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 | 기능 | 메서드·경로 |
 |---|---|
+| [팀 관리 대상 구성원 조회](#op-adminListTeamMembers) | `GET /admin/organizations/{org_id}/members` |
+| [팀 구성원 부재 기간 조회](#op-adminListTeamAbsences) | `GET /admin/organizations/{org_id}/users/{user_id}/absences` |
 | [팀 확인 현황 조회](#op-adminConfirmations) | `GET /admin/organizations/{org_id}/confirmations` |
 | [사용자 전체 알림 제외 설정](#op-adminExclude) | `POST /admin/organizations/{org_id}/alert-exclusions` |
 | [조직 사용자 부재 정정](#op-adminCorrectAbsence) | `PATCH /admin/organizations/{org_id}/users/{user_id}/absences/{absence_id}` |
@@ -2930,6 +2944,26 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [팀 단어집 목록 조회](#op-listDictionaries) | `GET /admin/organizations/{org_id}/dictionaries` |
 | [팀 단어집 등록](#op-createDictionary) | `POST /admin/organizations/{org_id}/dictionaries` |
 | [팀 단어집 변경](#op-updateDictionary) | `PUT /admin/organizations/{org_id}/dictionaries/{dictionary_id}` |
+
+<a id="op-adminListTeamMembers"></a>
+#### 팀 관리 대상 구성원 조회
+
+`GET /admin/organizations/{org_id}/members` · `adminListTeamMembers`
+
+- 권한·추적: 해당 팀의 활성 팀 관리자 · UC-05-11
+- 정상 응답: 200 `AdminTeamMemberList`, 항목은 `user_id`, `display_name`, `all_alerts_excluded`만 포함한다.
+- query: `cursor?:str limit?:int`. 탈퇴 중이거나 팀에서 제외된 사용자는 반환하지 않는다.
+- 유효하지 않은 팀 관리 권한은 404 `RESOURCE_NOT_FOUND`, 비인증은 401, 잘못된 입력은 400/422로 처리한다.
+
+<a id="op-adminListTeamAbsences"></a>
+#### 팀 구성원 부재 기간 조회
+
+`GET /admin/organizations/{org_id}/users/{user_id}/absences` · `adminListTeamAbsences`
+
+- 권한·추적: 해당 팀의 활성 팀 관리자 · UC-05-11
+- 정상 응답: 200 [`AbsenceList`](#schema-AbsenceList). 현재 팀에 속한 활성 사용자의 부재 기간만 반환한다.
+- query: `cursor?:str limit?:int`. 부재 사유나 의료 정보는 수집·반환하지 않는다.
+- 권한이나 대상 소속이 유효하지 않으면 404 `RESOURCE_NOT_FOUND`, 비인증은 401, 잘못된 입력은 400/422로 처리한다.
 
 <a id="op-adminConfirmations"></a>
 #### 팀 확인 현황 조회
@@ -3507,7 +3541,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ### 3.9 서비스 운영 관리
 
-`/ops/*`는 기존 팀 관리자 `/admin/organizations/*`와 별개다. `GET /me`의 `is_service_admin`은 화면 표시용 힌트이며 서버 인가를 대체하지 않는다. 활성 세션·독립 grant를 요청과 확정 시 검사한다. 일반 사용자·팀 관리자는 403, 미인증은 401. 모든 운영 응답은 `Cache-Control: no-store`.
+`/ops/*`는 기존 팀 관리자 `/admin/organizations/*`와 별개이며 사내 운영 API 진입점에서만 등록한다. 회원 API에서는 운영 경로를 제공하지 않는다. 운영자는 별도 Google 클라이언트로 인증하고 회원과 분리된 세션을 사용한다. `GET /me`의 `is_service_admin`은 화면 표시용 힌트이며 서버 인가를 대체하지 않는다. 독립 운영 세션·grant를 요청과 확정 시 검사한다. 일반 사용자·팀 관리자는 403, 미인증은 401. 모든 운영 응답은 `Cache-Control: no-store`.
 
 조회 결과는 안전한 집계/팀 메타데이터로 제한한다. 변경은 Origin/CSRF·멱등 키·기대 revision을 검사하고 감사와 같은 TX에서 확정한다. 감사 실패는 500 및 결과 미공개/롤백. 운영 권한 부여·회수는 배포 운영자의 제한된 절차로만 실행한다. 팀 소속 등록에 필요한 UUID는 등록 요청자가 제공하며 실제 가입 계정 및 활성 상태를 검증한다. 이메일/Google 도메인 자동 매칭으로 관리자 권한을 부여하지 않는다. 
 
@@ -4042,6 +4076,17 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `step` | 32비트 정수 | 필수 / 불허 | 단계<br>- 최솟값 1<br>- 최댓값 5 |
 | `completed` | 참/거짓 | 필수 / 불허 | 가이드 완료 여부 |
 | `skipped` | 참/거짓 | 필수 / 불허 | 건너뜀 |
+
+<a id="schema-AdminTeamMember"></a>
+#### 팀 관리 대상 구성원 — `AdminTeamMember`
+
+| 필드 | 타입 | 의미 |
+|---|---|---|
+| `user_id` | UUID | 현재 팀의 활성 구성원 식별자 |
+| `display_name` | 문자열 | 구성원 표시 이름 |
+| `all_alerts_excluded` | 참/거짓 | 모든 알림의 제외 여부 |
+
+`AdminTeamMemberList`는 `items`와 다음 위치를 나타내는 `next_cursor`를 반환한다. 이메일과 다른 개인 설정은 포함하지 않는다.
 
 <a id="schema-Absence"></a>
 #### 부재 기간 — `Absence`
@@ -6581,6 +6626,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.18 | 2026-12-03 | 팀 관리자의 구성원 및 부재 기간 조회 계약 추가 |
 | 1.17 | 2026-12-03 | SSE 동시 연결·요청 상한, lease, 429/503 오류와 Retry-After 계약 추가 |
 | 1.16 | 2026-12-02 | 양식 조회의 공개 필드와 내부 S3·DOCX 정보 경계 명시 |
 | 1.15 | 2026-12-01 | 동일 이메일의 여러 계정 조회 차단과 중복 안내 명시 |
