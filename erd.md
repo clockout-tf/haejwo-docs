@@ -2786,7 +2786,7 @@ erDiagram
 
 #### 서비스 운영 감사 — `service_operator_audit_events`
 
-담당: `service_ops`. `id` UUID PK, `actor_id` UUID FK users.id ON DELETE SET NULL, `actor_kind` enum `operator/deployment/unauthenticated/user`, `action` enum `teams_read/team_create/team_retire/membership_set/usage_read/members_read/user_lookup/team_backup_export/grant/revoke`, `target_kind` nullable enum `team/user/grant`, `target_id` nullable UUID(둘 다 NULL 또는 둘 다 존재), `request_id` UUID NOT NULL, `outcome` enum `succeeded/denied/failed`, `created_at` UTC, `expires_at=created_at+90×24h`. 인덱스 `(created_at,id)`, `(expires_at)`, `(actor_id,created_at)`, `(target_kind,target_id)`. 운영 조회는 감사 저장 뒤 응답, 변경은 같은 TX 감사와 함께 확정한다. 이메일 조회 요청 본문, 백업 내용, 원문·파일명·토큰·자유 JSON은 감사에 저장하지 않는다. 감사 장애는 실패 처리한다. 계정 탈퇴/대상 삭제 시 식별 가능한 감사 제거·비식별화; 최소 비식별 감사는 기존 180일 보존을 따른다.
+담당: `service_ops`. `id` UUID PK, `actor_id` UUID FK users.id ON DELETE SET NULL, `actor_kind` enum `operator/deployment/unauthenticated/user`, `action` enum `teams_read/team_create/team_retire/membership_set/usage_read/members_read/user_lookup/team_backup_export/support_read/support_reply/grant/revoke`, `target_kind` nullable enum `team/user/grant`, `target_id` nullable UUID(둘 다 NULL 또는 둘 다 존재), `request_id` UUID NOT NULL, `outcome` enum `succeeded/denied/failed`, `created_at` UTC, `expires_at=created_at+90×24h`. 인덱스 `(created_at,id)`, `(expires_at)`, `(actor_id,created_at)`, `(target_kind,target_id)`. 운영 조회는 감사 저장 뒤 응답, 변경은 같은 TX 감사와 함께 확정한다. 이메일 조회 요청 본문, 백업 내용, 원문·파일명·토큰·자유 JSON은 감사에 저장하지 않는다. 감사 장애는 실패 처리한다. 계정 탈퇴/대상 삭제 시 식별 가능한 감사 제거·비식별화; 최소 비식별 감사는 기존 180일 보존을 따른다.
 
 #### 팀 등록·제거 및 소속 무결성
 
