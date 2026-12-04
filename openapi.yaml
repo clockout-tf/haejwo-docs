@@ -17847,7 +17847,7 @@ x-error-catalog:
     origin:
       - backend
     resolution_owner:
-      - client
+      - undetermined
     action: 해당 경로의 허용 메서드를 확인한다.
   ACCESS_DENIED:
     http_statuses:
