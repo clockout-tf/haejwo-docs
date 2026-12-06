@@ -77,6 +77,7 @@ paths:
       {
         "operationId": "updateMyNickname",
         "summary": "updateMyNickname",
+        "x-error-codes": { "403": ["CSRF_INVALID"] },
         "responses":
           {
             "200":
@@ -105,6 +106,7 @@ paths:
                   },
               },
             "401": { "$ref": "#/components/responses/Error401" },
+            "403": { "$ref": "#/components/responses/Error403" },
             "404": { "$ref": "#/components/responses/Error404" },
             "409": { "$ref": "#/components/responses/Error409" },
             "422": { "$ref": "#/components/responses/Error422" },
@@ -226,6 +228,7 @@ paths:
       {
         "operationId": "createMyTemplate",
         "summary": "createMyTemplate",
+        "x-error-codes": { "413": ["STORAGE_QUOTA_EXCEEDED"] },
         "responses":
           {
             "200":
@@ -254,6 +257,7 @@ paths:
                   },
               },
             "401": { "$ref": "#/components/responses/Error401" },
+            "413": { "$ref": "#/components/responses/Error413" },
             "404": { "$ref": "#/components/responses/Error404" },
             "409": { "$ref": "#/components/responses/Error409" },
             "422": { "$ref": "#/components/responses/Error422" },
@@ -553,6 +557,7 @@ paths:
         "operationId": "listOpsSupportTickets",
         "description": "만료된 문의는 목록에서 제외한다. 문의는 최초 등록부터 90일 보존하며 답변으로 기한을 연장하지 않는다.",
         "summary": "listOpsSupportTickets",
+        "x-error-codes": { "403": ["ACCESS_DENIED"] },
         "responses":
           {
             "200":
@@ -583,6 +588,7 @@ paths:
                   },
               },
             "401": { "$ref": "#/components/responses/Error401" },
+            "403": { "$ref": "#/components/responses/Error403" },
             "404": { "$ref": "#/components/responses/Error404" },
             "409": { "$ref": "#/components/responses/Error409" },
             "422": { "$ref": "#/components/responses/Error422" },
@@ -606,9 +612,9 @@ paths:
     get:
       {
         "operationId": "getOpsSupportTicket",
-        "description": "일반 문의 상세에는 작성자 UUID를 포함하지 않는다. 서비스 관리자가 팀 생성 신청을 처리할 때 purpose=team_creation을 지정하면 작성자의 UUID를 반환하며 접근과 조회를 감사한다.",
-        "description": "만료된 문의는 404 RESOURCE_NOT_FOUND를 반환한다. 문의 만료·삭제 또는 작성자 탈퇴 시 답변과 수신 주소 및 관련 발송 작업을 정리한다.",
+        "description": "일반 문의 상세에는 작성자 UUID를 포함하지 않는다. 서비스 관리자가 팀 생성 신청을 처리할 때 purpose=team_creation을 지정하면 작성자의 UUID를 반환하며 접근과 조회를 감사한다. 만료된 문의는 404 RESOURCE_NOT_FOUND를 반환한다. 문의 만료·삭제 또는 작성자 탈퇴 시 답변과 수신 주소 및 관련 발송 작업을 정리한다.",
         "summary": "getOpsSupportTicket",
+        "x-error-codes": { "403": ["ACCESS_DENIED"] },
         "responses":
           {
             "200":
@@ -639,6 +645,7 @@ paths:
                   },
               },
             "401": { "$ref": "#/components/responses/Error401" },
+            "403": { "$ref": "#/components/responses/Error403" },
             "404": { "$ref": "#/components/responses/Error404" },
             "409": { "$ref": "#/components/responses/Error409" },
             "422": { "$ref": "#/components/responses/Error422" },
@@ -668,6 +675,7 @@ paths:
       {
         "operationId": "createOpsSupportReply",
         "summary": "createOpsSupportReply",
+        "x-error-codes": { "403": ["ACCESS_DENIED"], "503": ["INTEGRATION_UNAVAILABLE"] },
         "responses":
           {
             "200":
@@ -698,6 +706,8 @@ paths:
                   },
               },
             "401": { "$ref": "#/components/responses/Error401" },
+            "503": { "$ref": "#/components/responses/Error503" },
+            "403": { "$ref": "#/components/responses/Error403" },
             "404": { "$ref": "#/components/responses/Error404" },
             "409": { "$ref": "#/components/responses/Error409" },
             "422": { "$ref": "#/components/responses/Error422" },
@@ -3163,6 +3173,8 @@ paths:
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
         "422":
@@ -3180,6 +3192,8 @@ paths:
         "403":
           - ACCESS_DENIED
           - CSRF_INVALID
+        "404":
+          - RESOURCE_NOT_FOUND
         "409":
           - IDEMPOTENCY_CONFLICT
         "422":
@@ -4513,6 +4527,7 @@ paths:
           - RESOURCE_EXPIRED
           - RESOURCE_NOT_FOUND
         "409":
+          - REVISION_CONFLICT
           - IDEMPOTENCY_CONFLICT
           - INVALID_STATE
         "413":
@@ -4641,6 +4656,8 @@ paths:
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "422":
           $ref: "#/components/responses/Error422"
         "500":
@@ -4656,6 +4673,8 @@ paths:
         "403":
           - ACCESS_DENIED
           - CSRF_INVALID
+        "404":
+          - RESOURCE_NOT_FOUND
         "422":
           - VALIDATION_ERROR
         "500":
@@ -6714,6 +6733,7 @@ paths:
           - REVISION_CONFLICT
           - UNCOMMITTED_CHANGES
         "422":
+          - INVALID_CONTENT
           - REQUIRED_FIELDS_UNCONFIRMED
           - VALIDATION_ERROR
         "500":
@@ -6961,6 +6981,7 @@ paths:
           - REVISION_CONFLICT
           - UNCOMMITTED_CHANGES
         "422":
+          - INVALID_CONTENT
           - REQUIRED_FIELDS_UNCONFIRMED
           - VALIDATION_ERROR
         "500":
