@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.20 |
+| 현재 버전 | 1.21 |
 | 갱신일 | 2026-12-03 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
 | 기준 | [기능 요구사항 v3.10](feature-specification.md), [유스케이스 v2.10](use-cases.md), [시스템 구조도 v2.18](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
@@ -2947,6 +2947,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 | 기능 | 메서드·경로 |
 |---|---|
+| [팀 관리자의 가입자 조회와 팀원 등록](#op-adminAddTeamMember) | `POST /admin/organizations/{org_id}/members/lookup`, `PUT /admin/organizations/{org_id}/members/{user_id}` |
 | [팀 관리 대상 구성원 조회](#op-adminListTeamMembers) | `GET /admin/organizations/{org_id}/members` |
 | [팀 구성원 부재 기간 조회](#op-adminListTeamAbsences) | `GET /admin/organizations/{org_id}/users/{user_id}/absences` |
 | [팀 확인 현황 조회](#op-adminConfirmations) | `GET /admin/organizations/{org_id}/confirmations` |
@@ -2956,6 +2957,13 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [팀 단어집 목록 조회](#op-listDictionaries) | `GET /admin/organizations/{org_id}/dictionaries` |
 | [팀 단어집 등록](#op-createDictionary) | `POST /admin/organizations/{org_id}/dictionaries` |
 | [팀 단어집 변경](#op-updateDictionary) | `PUT /admin/organizations/{org_id}/dictionaries/{dictionary_id}` |
+
+<a id="op-adminAddTeamMember"></a>
+#### 팀 관리자의 가입자 조회와 팀원 등록
+
+`POST /admin/organizations/{org_id}/members/lookup`은 해당 팀의 활성 관리자가 `{email}`을 본문으로 전달해 활성 가입자와 현재 팀 소속을 정확히 조회한다. 이메일 대소문자는 구분하지 않는다. 미가입은 `user_id=null`, 동일 이메일 활성 계정 중복은 UUID 없이 422를 반환한다. 요청 본문·이메일은 로그에 남기지 않는다. 성공 응답은 `{user_id, membership_state, team_revision}`을 반환한다.
+
+`PUT /admin/organizations/{org_id}/members/{user_id}`는 `{expected_revision, expected_state}`와 기존 멱등 키를 받아 `absent` 또는 `inactive`인 활성 가입자를 `member`로 등록한다. 이미 `member`인 경우 같은 상태의 no-op이며 `admin`인 경우 관리자 소속을 변경하지 않고 거절한다. 성공 응답은 `{user_id, membership_state, team_revision}`이다. 두 요청은 회원 세션·Origin·CSRF와 해당 팀의 활성 관리자 권한을 검사한다. 변경 확정 전 팀·소속·계정 권한과 기대 revision·상태를 재검사하며 동시 변경은 409로 반환한다. 타 팀·권한 회수·대상 없음은 기존 팀 관리 경계의 404를 따른다. 이 기능은 팀 관리자 지정·강등·제거를 제공하지 않는다. 서비스 관리자는 기존 운영 API를 사용한다.
 
 <a id="op-adminListTeamMembers"></a>
 #### 팀 관리 대상 구성원 조회
