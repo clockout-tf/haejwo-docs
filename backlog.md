@@ -686,6 +686,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 - [ ] `BL-043-T03` 개인 AI·서비스 및 개인 저장량 조회와 팀 필터 API 및 화면(3일)
 - [ ] `BL-043-T04` 감사·회수·경합 검증(3일)
 - [ ] `BL-043-T05` 팀 소속 목록·정확 이메일 가입자 조회 API/화면(2일)
+- [ ] `BL-043-T06` 팀 관리자의 정확한 이메일 가입자 조회와 해당 팀 일반 멤버 등록, 타 팀·권한 회수·중복 이메일·동시 변경·기존 관리자 보호를 구현하고 검증한다.
 
 **인수 연결:** AT-37, AT-38, AT-39, AT-40, AT-41 · **GitHub:** [FE #5](https://github.com/clockout-tf/haejwo-fe/issues/5), [FE #6](https://github.com/clockout-tf/haejwo-fe/issues/6), [FE #8](https://github.com/clockout-tf/haejwo-fe/issues/8), [FE #9](https://github.com/clockout-tf/haejwo-fe/issues/9), [BE #11](https://github.com/clockout-tf/haejwo-be/issues/11), [BE #12](https://github.com/clockout-tf/haejwo-be/issues/12), [BE #13](https://github.com/clockout-tf/haejwo-be/issues/13), [BE #15](https://github.com/clockout-tf/haejwo-be/issues/15), [BE #16](https://github.com/clockout-tf/haejwo-be/issues/16), [BE #111](https://github.com/clockout-tf/haejwo-be/issues/111)
 
