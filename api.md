@@ -50,6 +50,8 @@
 - 개인 양식 목록과 등록·버전 등록·상태 변경 응답은 기존 Template의 다섯 필드와 필수 boolean `enabled`를 반환한다. 원본 접근이 불가능한 버전은 다시 활성화할 수 없다.
 - `GET /templates/mine`, `POST /templates/mine`, `POST /templates/mine/{template_id}/versions`, `PATCH /templates/mine/{template_id}`는 본인 양식만 관리한다. 등록은 multipart 메타데이터·markdown·docx를 사용하고 검증 후 활성화한다. PATCH는 enabled를 변경한다.
 - 문의는 최초 등록부터 90일이며 답변으로 기한을 연장하지 않는다. 만료된 문의는 사용자·운영자 목록에서 제외하고 상세 조회는 404 `RESOURCE_NOT_FOUND`를 반환한다. 로그인 사용자의 문의는 `POST /support/tickets`, `GET /support/tickets`, `GET /support/tickets/{ticket_id}`를 사용한다. 운영자의 문의 목록·상세와 답변은 운영 서버의 `GET /ops/support/tickets`, `GET /ops/support/tickets/{ticket_id}`, `POST /ops/support/tickets/{ticket_id}/replies`를 사용한다.
+- 개인 양식 등록은 저장 공간 한도 초과 시 413 `STORAGE_QUOTA_EXCEEDED`를 반환한다. 닉네임 변경은 CSRF 검증 실패 시 403 `CSRF_INVALID`를 반환한다.
+- 운영 문의 목록·상세·답변은 권한이 없으면 403 `ACCESS_DENIED`를 반환하며, 답변 등록은 연동 서비스 이용 불가 시 503 `INTEGRATION_UNAVAILABLE`을 반환한다.
 - 운영 서버의 `/ops/auth/google/start`, `/ops/auth/google/callback`, `/ops/auth/logout`은 회원 세션과 분리된 운영 로그인을 처리한다.
 
 닉네임은 공백 제거·NFC 및 영문 소문자 비교를 적용한다. 예약어와 욕설을 서버에서 차단하며 `system`, `admin`, `씨발`을 포함한다. 예약어는 정규화 후 전체 일치, 욕설은 포함 여부로 검사한다. 운영 관리 목록은 신규 등록과 변경에 적용한다.
@@ -1125,6 +1127,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 400 | - `VALIDATION_ERROR` |
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
+| 404 | - `RESOURCE_NOT_FOUND` |
 | 409 | - `IDEMPOTENCY_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
@@ -1557,7 +1560,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `REVISION_CONFLICT`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
 | 413 | - `STORAGE_QUOTA_EXCEEDED`<br>- `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
@@ -1607,6 +1610,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 400 | - `VALIDATION_ERROR` |
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
+| 404 | - `RESOURCE_NOT_FOUND` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
@@ -2345,7 +2349,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 409 | - `APPROVAL_OUTPUT_MISMATCH`<br>- `ATTACHMENT_UNAVAILABLE`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE`<br>- `REVISION_CONFLICT`<br>- `UNCOMMITTED_CHANGES` |
 | 413 | - `FILE_SIZE_LIMIT` |
-| 422 | - `REQUIRED_FIELDS_UNCONFIRMED`<br>- `VALIDATION_ERROR` |
+| 422 | - `INVALID_CONTENT`<br>- `REQUIRED_FIELDS_UNCONFIRMED`<br>- `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 최신 버전·실제 고정 출력·확정 필수값을 확인한다.
@@ -2417,7 +2421,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 409 | - `APPROVAL_ALREADY_DECIDED`<br>- `APPROVAL_OUTPUT_MISMATCH`<br>- `ATTACHMENT_UNAVAILABLE`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE`<br>- `REVISION_CONFLICT`<br>- `UNCOMMITTED_CHANGES` |
 | 413 | - `FILE_SIZE_LIMIT` |
-| 422 | - `REQUIRED_FIELDS_UNCONFIRMED`<br>- `VALIDATION_ERROR` |
+| 422 | - `INVALID_CONTENT`<br>- `REQUIRED_FIELDS_UNCONFIRMED`<br>- `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 미확정 변경은 작성자의 확정/취소 대기, 버전·출력 불일치는 최신 조회로 해결한다.
