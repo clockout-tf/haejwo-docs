@@ -121,7 +121,7 @@
 
 등록된 API 경로에 해당 경로에서 지원하지 않는 HTTP 메서드를 요청하면 `405 METHOD_NOT_ALLOWED`와 공통 `ErrorResponse`를 반환한다. `Allow` 응답 헤더에는 해당 경로에서 허용하는 HTTP 메서드를 표시한다. 경로 자체가 없거나 해당 서버에 등록되지 않은 경로는 기존 404 규칙을 따른다. 라우팅 단계의 405이므로 개별 작업의 정상 호출 응답 목록과 구분한다.
 
-백엔드 dev는 현재 405에 프레임워크 기본 응답을 사용한다. 공통 오류 본문·`Allow` 헤더 정합화와 회원·운영 서버별 HTTP 회귀 검증은 구현 후 확인한다.
+백엔드 dev는 공통 오류 본문과 `resolution_owner=undetermined`를 반환하고 동일 경로에 허용된 메서드를 `Allow`에 모은다. 회원·운영 서버별 405, 다른 서버에만 등록된 경로의 404와 API 외 경로를 격리 HTTP 회귀로 검증했다. [BE PR #154](https://github.com/clockout-tf/haejwo-be/pull/154)
 
 
 오류 코드는 원인을 식별하고, 발생 위치(`origin`)와 해결 담당(`resolution_owner`)을 별도로 전달한다. HTTP 상태 코드만으로 발생 위치나 해결 담당을 판단하지 않는다. 발생 위치는 책임을 비난하는 표시가 아니다. 예를 들어 서버가 409를 반환했더라도 사용자가 선택해야 해결되는 경우가 있다.
@@ -6523,7 +6523,7 @@ required: [checks]
 | `user` | `as_of`, `user_id`, `storage` | 선택한 개인의 논리 사용량 |
 | `team` | `as_of`, `org_id`, `single_team`, `multi_team` | 현재 구성원 중 단일·다중 팀 소속자의 논리 사용량 |
 
-`storage`, `single_team`, `multi_team`은 각각 사용량과 예약량을 포함하는 `OpsStorageUsage`다. `physical`은 확인 상태·물리 바이트·측정 시각을 포함한다. 미확인은 0으로 표시하지 않는다.
+`storage`, `single_team`, `multi_team`은 각각 사용량과 예약량을 포함하는 `OpsStorageUsage`다. 서비스 범위의 `physical`은 설정된 S3 버킷의 현재·이전 객체 버전 크기를 페이지별로 합산하며 삭제 표식은 제외한다. `physical.as_of`는 S3 측정 시각이고 응답 최상위 `as_of`는 별도의 DB 논리 집계 시각이다. 조회 실패는 `unavailable`과 NULL로 표시하며 0으로 대체하지 않는다. [BE PR #157](https://github.com/clockout-tf/haejwo-be/pull/157)
 
 <a id="schema-OpsUserAiUsage"></a>
 #### OpsUserAiUsage
