@@ -2466,7 +2466,7 @@ erDiagram
 | `user_id` → [`users`](#table-users).`id`             | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리.                                         |
 | `workflow_id` → [`workflows`](#table-workflows).`id` | RESTRICT  | 불허 | 업무 자체 만료 시 유효 하위 요청이 남으면 최소 업무 ID 및 기존 본인 간격 보존 가능; 실제 업무 관계 물리 제거 전에 설정 정리. |
 
-- PK(user_id,workflow_id), CHECK 5≤interval_min≤120. 행이 없으면 개인 기본값. 인증된 본인과 업무 권한 검사; 작성자가 타인 설정 변경 금지. 설정 해제 시 행 제거. 전체 제외·부재·임박 정책 우선.
+- PK(user_id,workflow_id), `workflow_id` 선행 인덱스, CHECK 5≤interval_min≤120. 행이 없으면 개인 기본값. 인증된 본인과 업무 권한 검사; 작성자가 타인 설정 변경 금지. 설정 해제 시 행 제거. 전체 제외·부재·임박 정책 우선.
 - 보존: [R90](#r90).
 
 ## 8. 백업·삭제·최소 감사
