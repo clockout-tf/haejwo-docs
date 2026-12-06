@@ -10104,6 +10104,7 @@ paths:
         "409":
           - IDEMPOTENCY_CONFLICT
         "422":
+          - SOURCE_ACCESS_FAILED
           - VALIDATION_ERROR
         "429":
           - PROVIDER_RATE_LIMIT
@@ -10182,6 +10183,7 @@ paths:
         "409":
           - IDEMPOTENCY_CONFLICT
         "422":
+          - SOURCE_ACCESS_FAILED
           - VALIDATION_ERROR
         "429":
           - PROVIDER_RATE_LIMIT
