@@ -165,7 +165,7 @@ erDiagram
 | 항목 | 내용 |
 | --- | --- |
 | 프로젝트명 | 해줘 — 지능형 문서 요약 및 딜리버리 앱 |
-| 팀명 | 해줘 팀 |
+| 팀명 | 칼퇴추진위원회 |
 | 저장소 URL | [haejwo-fe](https://github.com/clockout-tf/haejwo-fe) · [haejwo-be](https://github.com/clockout-tf/haejwo-be) |
 | 주요 브랜치 | `dev`(개발) / `main`(운영) — BE 브랜치 기준 |
 | 팀원 및 담당 | FE: UI·브라우저·타입 / BE: API·도메인·DB·Job·외부 연동 |
@@ -284,7 +284,7 @@ curl -fsS "$HAEJWO_BASE_URL/api/v1/health"
 | 항목 | 내용 |
 | --- | --- |
 | 프로젝트명 | 해줘 — 지능형 문서 요약 및 딜리버리 앱 |
-| 팀명 | 해줘 팀 |
+| 팀명 | 칼퇴추진위원회 |
 | Base URL | `/api/v1` |
 | 인증 방식 | Google OAuth 2.0·OIDC, 서버 세션 쿠키, Origin·CSRF 검증 |
 | 명세서 링크 | Swagger UI: |
