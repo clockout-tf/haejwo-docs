@@ -52,6 +52,9 @@
 - 문의는 최초 등록부터 90일이며 답변으로 기한을 연장하지 않는다. 만료된 문의는 사용자·운영자 목록에서 제외하고 상세 조회는 404 `RESOURCE_NOT_FOUND`를 반환한다. 로그인 사용자의 문의는 `POST /support/tickets`, `GET /support/tickets`, `GET /support/tickets/{ticket_id}`를 사용한다. 운영자의 문의 목록·상세와 답변은 운영 서버의 `GET /ops/support/tickets`, `GET /ops/support/tickets/{ticket_id}`, `POST /ops/support/tickets/{ticket_id}/replies`를 사용한다.
 - 개인 양식 등록은 저장 공간 한도 초과 시 413 `STORAGE_QUOTA_EXCEEDED`를 반환한다. 닉네임 변경은 CSRF 검증 실패 시 403 `CSRF_INVALID`를 반환한다.
 - 운영 문의 목록·상세·답변은 권한이 없으면 403 `ACCESS_DENIED`를 반환하며, 답변 등록은 연동 서비스 이용 불가 시 503 `INTEGRATION_UNAVAILABLE`을 반환한다.
+- 개인 양식 등록과 운영 문의 목록·상세·답변, 닉네임 변경은 인증이 없으면 401 `AUTH_REQUIRED`를 반환한다. 개인 양식 등록은 내용이 유효하지 않으면 422 `INVALID_CONTENT`를 반환한다.
+- 운영 문의 상세와 답변은 입력 검증 실패 시 422 `VALIDATION_ERROR`를 반환한다. 답변 대상을 찾을 수 없으면 404 `RESOURCE_NOT_FOUND`를 반환한다.
+- 닉네임 변경은 멱등성 충돌이나 허용되지 않은 상태에서 각각 409 `IDEMPOTENCY_CONFLICT`, `INVALID_STATE`를 반환하고, 입력 검증 실패 시 422 `VALIDATION_ERROR`를 반환한다.
 - 운영 서버의 `/ops/auth/google/start`, `/ops/auth/google/callback`, `/ops/auth/logout`은 회원 세션과 분리된 운영 로그인을 처리한다.
 
 닉네임은 공백 제거·NFC 및 영문 소문자 비교를 적용한다. 예약어와 욕설을 서버에서 차단하며 `system`, `admin`, `씨발`을 포함한다. 예약어는 정규화 후 전체 일치, 욕설은 포함 여부로 검사한다. 운영 관리 목록은 신규 등록과 변경에 적용한다.
