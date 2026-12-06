@@ -466,6 +466,8 @@ stateDiagram-v2
 
 ### 6.3 외부 처리 결과 불명확
 
+OpenAI 인증 거부가 확인된 경우 해당 시도는 `confirmed_failure`와 `INTEGRATION_UNAVAILABLE`로 기록한다. 자동 재시도하지 않으며 설정 복구 후 사용자가 명시적으로 재시도할 수 있다. 응답 유실·시간 초과는 `unknown`으로 유지하고 확인되지 않은 사용량의 비용 예약을 해제하지 않는다. [BE PR #150](https://github.com/clockout-tf/haejwo-be/pull/150)
+
 ```mermaid
 stateDiagram-v2
     state "실행권 보유·처리 중" as running
