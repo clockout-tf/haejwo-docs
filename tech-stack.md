@@ -216,7 +216,7 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | 버전·계열 선정 항목 합계 | **79** | **6** | **85** |
 | 모델 ID(별도 집계) | 0 | 4(M01~M04) | 4 |
 
-버전별 참조 목록은 런타임·npm·Python·인프라·보안·OS 패키지를 보존한다. PDF 추출은 [ADR-017](adr/ADR-017.md)의 선정 기준이며, BE 반영은 [PR #45](https://github.com/clockout-tf/haejwo-be/pull/45)를 참조한다. `docling`과 PDF 추출용 모델 의존성은 제거한다. `pypdf`는 PDF 출력 무결성 검증 테스트에만 사용한다. 음성 전사용 `faster-whisper`와 모델 설정은 유지한다. 모델 ID는 기본·대안·후속 목표로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
+버전별 참조 목록은 런타임·npm·Python·인프라·보안·OS 패키지를 보존한다. PDF 추출은 [ADR-017](adr/ADR-017.md)의 선정 기준을 따른다. `docling`과 PDF 추출용 모델 의존성은 제거한다. `pypdf`는 PDF 출력 무결성 검증 테스트에만 사용한다. 음성 전사용 `faster-whisper`와 모델 설정은 유지한다. 모델 ID는 기본·대안·후속 목표로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
 
 참조 링크는 패키지 배포 정보, 지원 정책 또는 공식 릴리스다.
 
