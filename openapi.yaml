@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: 해줘 API 계약
-  version: 1.13.2
+  version: 1.13.3
   description: 개인별 AI 사용량과 서비스·개인 저장량 및 팀 필터를 구분한 HTTP 설계 계약. 총 151 operation. 신규 계약의 구현·런타임 인수 검증은 별도로 확인한다.
   x-document-info:
-    current_version: 1.13.2
+    current_version: 1.13.3
     updated_at: "2026-12-03"
     responsibility: HTTP 기계 판독 계약
     basis: 상세 기능 · 유스케이스 · 시스템 구조도 · API v1.18 · ADR-018/019/021/022
@@ -606,6 +606,7 @@ paths:
     get:
       {
         "operationId": "getOpsSupportTicket",
+        "description": "일반 문의 상세에는 작성자 UUID를 포함하지 않는다. 서비스 관리자가 팀 생성 신청을 처리할 때 purpose=team_creation을 지정하면 작성자의 UUID를 반환하며 접근과 조회를 감사한다.",
         "description": "만료된 문의는 404 RESOURCE_NOT_FOUND를 반환한다. 문의 만료·삭제 또는 작성자 탈퇴 시 답변과 수신 주소 및 관련 발송 작업을 정리한다.",
         "summary": "getOpsSupportTicket",
         "responses":
@@ -624,7 +625,7 @@ paths:
                               {
                                 "data":
                                   {
-                                    "$ref": "#/components/schemas/SupportTicket",
+                                    "$ref": "#/components/schemas/OpsSupportTicket",
                                   },
                                 "request_id":
                                   { "type": "string", "format": "uuid" },
@@ -644,6 +645,7 @@ paths:
           },
         "parameters":
           [
+            { "name": "purpose", "in": "query", "required": false, "schema": { "type": "string", "enum": ["team_creation"] }, "description": "팀 생성 신청 처리 시 작성자 UUID 조회 목적" },
             { "$ref": "#/components/parameters/HeaderExpectedUser" },
             {
               "name": "ticket_id",
@@ -11244,6 +11246,25 @@ components:
         "required": ["id", "type", "body", "status", "replies"],
         "additionalProperties": false,
       }
+    OpsSupportTicket:
+      {
+        "type": "object",
+        "properties":
+          {
+            "requester_id": { "type": "string", "format": "uuid", "description": "문의 작성자의 계정 UUID" },
+            "id": { "type": "string", "format": "uuid" },
+            "type": { "type": "string" },
+            "body": { "type": "string" },
+            "status": { "type": "string", "enum": ["open", "answered"] },
+            "replies":
+              {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/SupportReply" },
+              },
+          },
+        "required": ["id", "type", "body", "status", "replies"],
+        "additionalProperties": false,
+      }
     SupportList:
       {
         "type": "object",
@@ -18151,7 +18172,7 @@ x-request-body-policy:
   protected_mutations: 경로/쿼리 검증 후 본문 읽기 전에 세션·선택 계정·Origin·CSRF 검사, dispatch 및 TX 확정 시 재검사
   ops_json_max_bytes: 16384
 x-version-history:
-  - version: 1.13.2
+  - version: 1.13.3
     date: "2026-12-03"
     change: 팀 관리자의 활성 구성원 및 부재 기간 조회 계약 추가
   - version: 1.12.3
