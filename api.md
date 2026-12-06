@@ -55,7 +55,7 @@
 - 개인 양식 등록과 운영 문의 목록·상세·답변, 닉네임 변경은 인증이 없으면 401 `AUTH_REQUIRED`를 반환한다. 개인 양식 등록은 내용이 유효하지 않으면 422 `INVALID_CONTENT`를 반환한다.
 - 운영 문의 상세와 답변은 입력 검증 실패 시 422 `VALIDATION_ERROR`를 반환한다. 답변 대상을 찾을 수 없으면 404 `RESOURCE_NOT_FOUND`를 반환한다.
 - 닉네임 변경은 멱등성 충돌이나 허용되지 않은 상태에서 각각 409 `IDEMPOTENCY_CONFLICT`, `INVALID_STATE`를 반환하고, 입력 검증 실패 시 422 `VALIDATION_ERROR`를 반환한다.
-- 운영 서버의 `/ops/auth/google/start`, `/ops/auth/google/callback`, `/ops/auth/logout`은 회원 세션과 분리된 운영 로그인을 처리한다.
+- 운영 서버의 `/ops/auth/google/start`, `/ops/auth/google/callback`, `/ops/auth/logout`은 회원 세션과 분리된 운영 로그인을 처리한다. `GET /ops/auth/google/callback`은 로그인 처리 후 303과 `Location` 헤더로 운영 화면에 리다이렉트하며, 인증 성공 시 운영 세션 쿠키를 설정한다.
 
 닉네임은 공백 제거·NFC 및 영문 소문자 비교를 적용한다. 예약어와 욕설을 서버에서 차단하며 `system`, `admin`, `씨발`을 포함한다. 예약어는 정규화 후 전체 일치, 욕설은 포함 여부로 검사한다. 운영 관리 목록은 신규 등록과 변경에 적용한다.
 
