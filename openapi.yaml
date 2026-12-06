@@ -8267,8 +8267,12 @@ paths:
         "401": { $ref: "#/components/responses/Error401" }
         "403": { $ref: "#/components/responses/Error403" }
         "404": { $ref: "#/components/responses/Error404" }
+        "413": { $ref: "#/components/responses/Error413" }
         "422": { $ref: "#/components/responses/Error422" }
         "500": { $ref: "#/components/responses/Error500" }
+      x-error-codes:
+        "413":
+          - FILE_SIZE_LIMIT
   /admin/organizations/{org_id}/members/{user_id}:
     put:
       tags: [관리자]
@@ -8301,8 +8305,12 @@ paths:
         "403": { $ref: "#/components/responses/Error403" }
         "404": { $ref: "#/components/responses/Error404" }
         "409": { $ref: "#/components/responses/Error409" }
+        "413": { $ref: "#/components/responses/Error413" }
         "422": { $ref: "#/components/responses/Error422" }
         "500": { $ref: "#/components/responses/Error500" }
+      x-error-codes:
+        "413":
+          - FILE_SIZE_LIMIT
   /admin/organizations/{org_id}/members:
     get:
       tags:
