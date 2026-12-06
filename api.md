@@ -737,7 +737,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `IDEMPOTENCY_CONFLICT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
 
@@ -1490,7 +1490,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `IDEMPOTENCY_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
@@ -2622,7 +2622,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `IDEMPOTENCY_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
@@ -2647,7 +2647,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `IDEMPOTENCY_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
@@ -2866,7 +2866,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `IDEMPOTENCY_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
@@ -3036,7 +3036,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `IDEMPOTENCY_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
@@ -3203,7 +3203,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
 | 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
-| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 409 | - `IDEMPOTENCY_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
