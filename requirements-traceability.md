@@ -33,8 +33,6 @@
 
 ## 인수 조건과 작업 연결
 
-[BE PR #163](https://github.com/clockout-tf/haejwo-be/pull/163)은 대상 커밋 `6156cf9`에서 격리 PostgreSQL·Redis 관련 테스트 222개 통과를 기록했다. 동기 HTTP 성공 응답 150개 operation 관측과 SSE 실제 HTTP 스트리밍 확인은 각 업무의 assertion 완성도나 실제 외부 서비스·AWS 운영 환경 검증을 뜻하지 않는다.
-
 [BL-006](backlog.md#bl-006)은 기본 양식 4종의 버전 고정·본문 생성·대상별 PDF·예약 회차 및 개인 파일 삭제 경계를 다룬다. 다섯 번째 공용 양식의 등록·출력과 개인 양식 등록·소유권·원본 삭제를 검증한다. 격리 저장소와 실제 S3에서 수행한 결과는 [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87)과 [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)에서 구분한다.
 
 | 인수 ID | BL 작업 |
