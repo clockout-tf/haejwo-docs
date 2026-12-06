@@ -717,6 +717,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 - [ ] `BL-045-T01` 확장 요구·보안 경계 재검토(후속)
 - [ ] `BL-045-T02` 고객 문의 접수·운영자 답변·Gmail 전달 및 접근 권한을 검증한다. 최초 등록 90일 기한과 만료 직전 답변 등록·발송 경합, 탈퇴 시 답변·수신 주소·발송 작업 삭제, 만료 목록 제외·상세 404를 검증한다.
+- [ ] `BL-045-T03` 기존 고객 문의의 팀 생성 요청과 작성자 UUID 확인, 활성 계정 검사, 팀·초기 관리자 소속 등록 및 결과 답변을 검증한다.
 
 **인수 연결:** 고객 지원 및 후속 확장 · **GitHub:** [FE #7](https://github.com/clockout-tf/haejwo-fe/issues/7), [FE #11](https://github.com/clockout-tf/haejwo-fe/issues/11), [BE #14](https://github.com/clockout-tf/haejwo-be/issues/14), [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)
 
