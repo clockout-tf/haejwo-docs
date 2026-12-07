@@ -243,14 +243,14 @@ flowchart LR
 | VUL-01 | AI 생성 결과에 민감정보·Secret 검사 없음. 원문의 보호 값이 보고서·전달 PDF에 그대로 포함될 수 있음 (T-05, SR-06) | 높음 | 코드 분석: 생성 결과는 구조·근거 범위만 검사하고 내용 검사 없음(`openai_report.py:189~231`, `report/service.py:685`), 전달 전 검사 없음(`delivery/service.py:276`). 동적 재현은 S-05(실제 AI 연동 후) | 풀스택 | | |
 | VUL-02 | 일반 API 요청 횟수 제한 없음. 요청 제한은 SSE 재연결에만 적용 (T-07, SR-02) | 중간 | 코드 분석: `REQUEST_RATE_LIMIT`는 `platform/sse_admission.py`에서만 발생. 엣지 계층 제한은 인프라 #4 | 풀스택·인프라 | | |
 | VUL-03 | 운영 환경 API 문서·스키마 공개, 내부 신원 헤더(`X-Haejwo-User`) 노출 (T-12, SR-13) | 중간 | `GET /openapi.json` 응답 200, `/docs` 경로 활성 설정(`main.py:181~182`) (haejwo-be@7e85218). 헤더 위조 자체는 401로 차단 | 풀스택 | API 문서·스키마 경로 비활성화(`d0ed59b`, #131) | 미실시 (코드 확인만) |
-| VUL-04 | 보안 헤더 일부 누락: HSTS, CSP `script-src` 없음 (T-13, SR-14) | 중간 | 응답 헤더 확인. Gateway는 `nosniff`·`X-Frame-Options`·`frame-ancestors`만 설정(`haejwo-fe/scripts/gateway.mjs:35~40`) | 풀스택·인프라 | | |
+| VUL-04 | 보안 헤더 일부 누락: HSTS, CSP `script-src` 없음 (T-13, SR-14) | 중간 | 응답 헤더 확인. Gateway는 `nosniff`·`X-Frame-Options`·`frame-ancestors`만 설정(`haejwo-fe/scripts/gateway.mjs:35~40`) | 풀스택·인프라 ([fe #56](https://github.com/clockout-tf/haejwo-fe/issues/56)) | | |
 | VUL-05 | 검토 요청 시 500 오류로 검토·승인·전달 흐름 전체 중단 (가용성) | 높음 | 정상 검토 요청 `POST /reports/{id}/review-requests` → 500 (haejwo-be@3a8eb0c). 리팩터링(#72) 후 이동된 함수를 이전 경로로 호출 | 풀스택 | 호출 경로 수정, HTTP 회귀 테스트 추가(`9090dda`) | 일치 — 검토 요청 201, 승인·수신 그룹별 전달 정상 (haejwo-be@7e85218, 2026-12-03) |
 | VUL-06 | 예약 실행 시 소유자 계정 상태 재확인 없음 (T-87) | 낮음 | 코드 분석: 예약 활성화에서 사용자 행만 조회하고 활성 여부 미확인(`workflow/service.py:1193`) | 풀스택 | | |
 | VUL-07 | 반려된 버전을 수정 없이 재검토 요청 가능. 기능 명세의 "반려 수정 → 수정 확정 → 재검토 요청" 흐름과 불일치 (설계 확인) | 낮음 | 반려 직후 같은 버전으로 `POST /reports/{id}/review-requests` → 201. 재승인은 배정 검토자만 가능해 승인 우회는 아님 | 풀스택 | | |
-| VUL-08 | 수신자 주소 형식 검증 부족: 주소 하나에 쉼표로 다른 주소를 넣으면 승인 기록에 없는 추가 수신자에게 발송되고, 줄바꿈이 든 주소는 승인 후 발송 실패 (T-03, T-04, SR-05) | 중간 | S-11c. 수신자 `recipient@example.test,attacker@example.net` 지정 → 검토·승인 통과, 메일 헤더 `to: recipient@example.test,attacker@example.net`. 원인: `format: email` 검사가 `@` 포함만 확인(`core/contracts.py:28`), 주소를 쉼표로 결합(`delivery/service.py:331`) | 풀스택 | | |
-| VUL-09 | 수신자 수 상한 없음: 보고서 1건으로 수신자별 PDF와 메일을 대량 생성 (T-04, T-07, SR-02) | 중간 | S-11b. 수신자 501명 지정 → PDF 502개(약 18MB)·메일 501통 생성 | 풀스택 | | |
-| VUL-10 | 입력 처리 예외 미처리: 널 바이트 파일명에서 500, 위장 파일 파싱이 `INTERNAL_ERROR`로 종료 (T-07, SR-02) | 낮음 | S-10d, S-10a. 널 바이트가 포함된 파일명으로 입력 선택 → 500 | 풀스택 | | |
-| VUL-11 | 응답 헤더로 서버 구현(`server: uvicorn`) 노출 (T-12) | 낮음 | S-06c. API 응답 헤더 확인 | 풀스택·인프라 | | |
+| VUL-08 | 수신자 주소 형식 검증 부족: 주소 하나에 쉼표로 다른 주소를 넣으면 승인 기록에 없는 추가 수신자에게 발송되고, 줄바꿈이 든 주소는 승인 후 발송 실패 (T-03, T-04, SR-05) | 중간 | S-11c. 수신자 `recipient@example.test,attacker@example.net` 지정 → 검토·승인 통과, 메일 헤더 `to: recipient@example.test,attacker@example.net`. 원인: `format: email` 검사가 `@` 포함만 확인(`core/contracts.py:28`), 주소를 쉼표로 결합(`delivery/service.py:331`) | 풀스택 ([be #173](https://github.com/clockout-tf/haejwo-be/issues/173)) | | |
+| VUL-09 | 수신자 수 상한 없음: 보고서 1건으로 수신자별 PDF와 메일을 대량 생성 (T-04, T-07, SR-02) | 중간 | S-11b. 수신자 501명 지정 → PDF 502개(약 18MB)·메일 501통 생성 | 풀스택 ([be #174](https://github.com/clockout-tf/haejwo-be/issues/174)) | | |
+| VUL-10 | 입력 처리 예외 미처리: 널 바이트 파일명에서 500, 위장 파일 파싱이 `INTERNAL_ERROR`로 종료 (T-07, SR-02) | 낮음 | S-10d, S-10a. 널 바이트가 포함된 파일명으로 입력 선택 → 500 | 풀스택 ([be #175](https://github.com/clockout-tf/haejwo-be/issues/175)) | | |
+| VUL-11 | 응답 헤더로 서버 구현(`server: uvicorn`) 노출 (T-12) | 낮음 | S-06c. API 응답 헤더 확인 | 풀스택·인프라 ([fe #56](https://github.com/clockout-tf/haejwo-fe/issues/56)) | | |
 
 ## 6. 주요 취약점 상세
 
