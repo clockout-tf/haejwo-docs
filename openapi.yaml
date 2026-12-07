@@ -11707,6 +11707,85 @@ components:
         email:
           type: string
           format: email
+          maxLength: 254
+          pattern: '^[A-Za-z0-9_%+-]+(?:\.[A-Za-z0-9_%+-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$'
+        address_kind:
+          type: string
+          enum:
+            - to
+            - cc
+          description: "메일 수신 구분(To/CC). 값: to=직접 수신; cc=참조 수신"
+        visible_section_ids:
+          type: array
+          items:
+            type: string
+          description: 공개할 보고서 항목 식별자 목록
+        attachment_ref_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: 전달 대상 첨부 파일 참조 식별자 목록
+        recipient_role:
+          type: string
+          enum:
+            - recipient
+            - reference
+          description: 업무상 수신 또는 참조 역할. To/CC와 별개
+        required_recipient:
+          type: boolean
+          description: 핵심 수신 대상 부재 시 활성화 근거가 되는 명시적 일반 필수 수신 대상. 서버 검증.
+        visible_followup_keys:
+          type: array
+          items:
+            type: string
+            description: 공개할 후속 업무 ID
+          uniqueItems: true
+          description: 공개할 후속 업무 ID
+          default: []
+        visible_assignee_keys:
+          type: array
+          items:
+            type: string
+            description: 담당자 공개 허용 후속 업무 ID
+          uniqueItems: true
+          description: 담당자 공개 허용 후속 업무 ID
+          default: []
+        visible_deadline_keys:
+          type: array
+          items:
+            type: string
+            description: 기한 공개 허용 후속 업무 ID
+          uniqueItems: true
+          description: 기한 공개 허용 후속 업무 ID
+          default: []
+        visible_source_ref_keys:
+          type: array
+          items:
+            type: string
+            description: 공개할 근거 참조 키
+          uniqueItems: true
+          description: 공개할 근거 참조 키
+          default: []
+        visible_recipient_emails:
+          type: array
+          items:
+            type: string
+            description: 공개할 수신자 목록
+          uniqueItems: true
+          description: 공개할 수신자 목록
+          default: []
+      additionalProperties: false
+      required:
+        - email
+        - address_kind
+        - visible_section_ids
+        - attachment_ref_ids
+        - recipient_role
+      description:
+        작성자가 수동 공개 범위 지정(기본 미공개). 모든 정보는 서버에서 투영·검증. 동일 범위와 수신자 가시성만 공유. audience_key는 서버 계산. 결재자 및 후속 담당자 역할은
+        서버가 승인된 배정에서 산출.
+
           description: 이메일
         address_kind:
           type: string
@@ -11801,6 +11880,7 @@ components:
           description: 업무별 독립 보고서 검토자 식별자
         recipients:
           type: array
+          maxItems: 50
           items:
             $ref: "#/components/schemas/RecipientInput"
           description: 수신 대상 목록
@@ -12776,6 +12856,7 @@ components:
           description: 사용자가 제공한 파일명
           minLength: 1
           maxLength: 255
+          pattern: '^[^\x00-\x1F\x7F-\x9F]+(?![\s\S])'
       additionalProperties: false
       required:
         - source_kind
@@ -13081,6 +13162,7 @@ components:
           description: 파일명
           minLength: 1
           maxLength: 255
+          pattern: '^[^\x00-\x1F\x7F-\x9F]+(?![\s\S])'
         media_type:
           type: string
           description: 매체 유형
@@ -14016,6 +14098,7 @@ components:
       properties:
         recipients:
           type: array
+          maxItems: 50
           items:
             $ref: "#/components/schemas/RecipientInput"
           description: 수신 대상 목록
