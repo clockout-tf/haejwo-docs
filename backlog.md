@@ -357,7 +357,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 - [ ] `BL-020-T01` 동시 편집/승인·반려/재검토 E2E(2일).
 - [ ] `BL-020-T02` 트랜잭션·권한 검증(1일).
 
-**인수 연결:** AT-10, AT-11, AT-12, AT-30, AT-35 · **GitHub:** [FE #17](https://github.com/clockout-tf/haejwo-fe/issues/17), [FE #18](https://github.com/clockout-tf/haejwo-fe/issues/18), [BE #27](https://github.com/clockout-tf/haejwo-be/issues/27), [BE #28](https://github.com/clockout-tf/haejwo-be/issues/28)
+**인수 연결:** AT-10, AT-11, AT-12, AT-30, AT-35 · **GitHub:** [FE #17](https://github.com/clockout-tf/haejwo-fe/issues/17), [FE #18](https://github.com/clockout-tf/haejwo-fe/issues/18), [FE #74](https://github.com/clockout-tf/haejwo-fe/issues/74), [BE #27](https://github.com/clockout-tf/haejwo-be/issues/27), [BE #28](https://github.com/clockout-tf/haejwo-be/issues/28), [BE #201](https://github.com/clockout-tf/haejwo-be/issues/201), [Docs #10](https://github.com/clockout-tf/haejwo-docs/issues/10)
 
 <a id="bl-021"></a>
 ### BL-021 | 결재·참조 수동 필터·승인 PDF 고정
