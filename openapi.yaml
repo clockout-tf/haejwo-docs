@@ -11708,85 +11708,8 @@ components:
           type: string
           format: email
           maxLength: 254
-          pattern: '^(?=[^@]{1,64}@)[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+)*@(?=[^@]{1,253}(?![\s\S]))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?![\s\S])'
-        address_kind:
-          type: string
-          enum:
-            - to
-            - cc
-          description: "메일 수신 구분(To/CC). 값: to=직접 수신; cc=참조 수신"
-        visible_section_ids:
-          type: array
-          items:
-            type: string
-          description: 공개할 보고서 항목 식별자 목록
-        attachment_ref_ids:
-          type: array
-          items:
-            type: string
-            format: uuid
-          description: 전달 대상 첨부 파일 참조 식별자 목록
-        recipient_role:
-          type: string
-          enum:
-            - recipient
-            - reference
-          description: 업무상 수신 또는 참조 역할. To/CC와 별개
-        required_recipient:
-          type: boolean
-          description: 핵심 수신 대상 부재 시 활성화 근거가 되는 명시적 일반 필수 수신 대상. 서버 검증.
-        visible_followup_keys:
-          type: array
-          items:
-            type: string
-            description: 공개할 후속 업무 ID
-          uniqueItems: true
-          description: 공개할 후속 업무 ID
-          default: []
-        visible_assignee_keys:
-          type: array
-          items:
-            type: string
-            description: 담당자 공개 허용 후속 업무 ID
-          uniqueItems: true
-          description: 담당자 공개 허용 후속 업무 ID
-          default: []
-        visible_deadline_keys:
-          type: array
-          items:
-            type: string
-            description: 기한 공개 허용 후속 업무 ID
-          uniqueItems: true
-          description: 기한 공개 허용 후속 업무 ID
-          default: []
-        visible_source_ref_keys:
-          type: array
-          items:
-            type: string
-            description: 공개할 근거 참조 키
-          uniqueItems: true
-          description: 공개할 근거 참조 키
-          default: []
-        visible_recipient_emails:
-          type: array
-          items:
-            type: string
-            description: 공개할 수신자 목록
-          uniqueItems: true
-          description: 공개할 수신자 목록
-          default: []
-      additionalProperties: false
-      required:
-        - email
-        - address_kind
-        - visible_section_ids
-        - attachment_ref_ids
-        - recipient_role
-      description:
-        작성자가 수동 공개 범위 지정(기본 미공개). 모든 정보는 서버에서 투영·검증. 동일 범위와 수신자 가시성만 공유. audience_key는 서버 계산. 결재자 및 후속 담당자 역할은
-        서버가 승인된 배정에서 산출.
-
           description: 이메일
+          pattern: '^(?=[^@]{1,64}@)[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+)*@(?=[^@]{1,253}(?![\s\S]))[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(?![\s\S])'
         address_kind:
           type: string
           enum:
@@ -14479,9 +14402,10 @@ components:
             - missing
             - contradiction
             - uncertain
+            - link_warning
+            - instruction_warning
           description:
-            "AI 검수 후보와 근거에서 구분하는 종류. 값: duplicate=중복 후보; missing=AI 누락 후보; contradiction=모순 후보; uncertain=AI 불확실
-            정보 후보"
+            "AI 검수 후보와 서버 안전 경고 종류. 값: duplicate=중복 후보; missing=AI 누락 후보; contradiction=모순 후보; uncertain=AI 불확실 정보 후보; link_warning=원문 근거 또는 허용 정책 확인이 필요한 외부 링크; instruction_warning=원문 AI 지시 인용"
         message:
           type: string
           description: 안전하게 표시할 메시지
@@ -14496,7 +14420,7 @@ components:
         - kind
         - message
         - source_refs
-      description: AI 검수 후보와 근거
+      description: AI 검수 후보 또는 서버 안전 경고와 근거
     ReviewerInput:
       type: object
       properties:
@@ -14546,7 +14470,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Finding"
-          description: 검수 후보와 근거
+          description: 검수 후보와 현재 정식 버전에 대해 계산한 서버 안전 경고. 안전 경고는 AI 검수 작업 성공 여부와 무관하게 제공한다.
         permitted_attachments:
           type: array
           items:
@@ -14578,7 +14502,7 @@ components:
         - can_approve
         - can_reject
         - blocking_codes
-      description: 배정된 검토 상세
+      description: 배정된 검토 상세. findings의 서버 안전 경고는 현재 정식 버전을 기준으로 계산한다.
     Output:
       type: object
       properties:

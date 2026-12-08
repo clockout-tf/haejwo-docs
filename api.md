@@ -2401,7 +2401,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
 
-- 화면: 현재 검토 결정 및 고정 출력 상태를 다시 조회한다.
+- 화면: 현재 검토 결정, 고정 출력 상태, 정식 버전의 안전 경고를 다시 조회한다. 안전 경고는 AI 검수 성공 여부와 무관하게 현재 정식 버전을 기준으로 제공된다.
 
 - 고정 출력과 결정 사유·항목·판정자·시각 조회.
 - 권한·최신 승인 차단 이유.
@@ -5218,12 +5218,12 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `status` | `cancelled` | 취소됨 |
 
 <a id="schema-Finding"></a>
-#### AI 검수 후보와 근거 — `Finding`
+#### AI 검수 후보·안전 경고와 근거 — `Finding`
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `section_id` | 문자열 | 필수 / 불허 | 보고서 항목 식별자 |
-| `kind` | 문자열(열거값) | 필수 / 불허 | AI 검수 후보와 근거에서 구분하는 종류 |
+| `kind` | 문자열(열거값) | 필수 / 불허 | AI 검수 후보 또는 서버 안전 경고 종류 |
 | `message` | 문자열 | 필수 / 불허 | 안전하게 표시할 메시지 |
 | `source_refs` | [`SourceRef`](#schema-SourceRef) 목록 | 필수 / 불허 | 원본 문서·전사 등 근거 참조 목록 |
 
@@ -5235,6 +5235,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `kind` | `missing` | AI 누락 후보 |
 | `kind` | `contradiction` | 모순 후보 |
 | `kind` | `uncertain` | AI 불확실 정보 후보 |
+| `kind` | `link_warning` | 원문 근거 또는 허용 정책 확인이 필요한 외부 링크 |
+| `kind` | `instruction_warning` | 원문 AI 지시 인용 |
 
 <a id="schema-ReviewerInput"></a>
 #### 독립 검토자 배정 요청 — `ReviewerInput`
@@ -5263,7 +5265,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 |---|---|---|---|
 | `review` | [`ReviewSummary`](#schema-ReviewSummary) | 필수 / 불허 | 검토 |
 | `revision` | [`Revision`](#schema-Revision) | 필수 / 불허 | 정식 버전 |
-| `findings` | [`Finding`](#schema-Finding) 목록 | 필수 / 불허 | 검수 후보와 근거 |
+| `findings` | [`Finding`](#schema-Finding) 목록 | 필수 / 불허 | AI 검수 후보와 현재 정식 버전에 대해 계산한 서버 안전 경고. 안전 경고는 AI 검수 작업 성공 여부와 무관하게 제공한다. |
 | `permitted_attachments` | [`FileRef`](#schema-FileRef) 목록 | 필수 / 불허 | 현재 사용자에게 열람을 허용한 첨부 목록 |
 | `outputs` | [`Output`](#schema-Output) 목록 | 필수 / 불허 | 출력 파일 목록 |
 | `can_approve` | 참/거짓 | 필수 / 불허 | 현재 승인 가능 여부 |
