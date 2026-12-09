@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.21 |
-| 갱신일 | 2026-12-03 |
+| 현재 버전 | 1.22 |
+| 갱신일 | 2026-12-09 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
 | 기준 | [기능 요구사항 v3.10](feature-specification.md), [유스케이스 v2.10](use-cases.md), [시스템 구조도 v2.18](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
@@ -46,7 +46,7 @@
 변경 요청은 기존 세션·Origin·CSRF와 멱등성 규칙을 적용한다. 응답은 기존 `data`, `request_id`, `server_time` 봉투를 사용한다.
 
 - `GET /me/nickname`은 `{nickname: string|null}`을 반환한다. `PUT /me/nickname`은 `{nickname: string}`을 받아 같은 형태로 반환한다. 금지어·형식 위반은 422, 중복은 409다.
-- `GET /reviewers/lookup?nickname=...`은 정확한 닉네임의 활성 사용자 `{user_id, nickname}`을 반환한다. 본인 또는 미존재는 404다.
+- `GET /reviewers/lookup?nickname=...`은 정확한 닉네임의 활성 사용자 `{user_id, nickname}`을 반환한다. 본인 또는 미존재는 404, 검색자 닉네임 미설정은 409 `INVALID_STATE`다. 두 가입자 조회 API는 인증 계정 UUID 기준으로 합산해 60초당 10회, 24시간당 100회까지 허용한다. 초과 시 DB 조회 없이 429 `REQUEST_RATE_LIMIT`과 `Retry-After`, 제한 저장소 장애 시 503 `LOOKUP_ADMISSION_UNAVAILABLE`을 반환한다.
 - 개인 양식 목록과 등록·버전 등록·상태 변경 응답은 기존 Template의 다섯 필드와 필수 boolean `enabled`를 반환한다. 원본 접근이 불가능한 버전은 다시 활성화할 수 없다.
 - `GET /templates/mine`, `POST /templates/mine`, `POST /templates/mine/{template_id}/versions`, `PATCH /templates/mine/{template_id}`는 본인 양식만 관리한다. 등록은 multipart 메타데이터·markdown·docx를 사용하고 검증 후 활성화한다. PATCH는 enabled를 변경한다.
 - 문의는 최초 등록부터 90일이며 답변으로 기한을 연장하지 않는다. 만료된 문의는 사용자·운영자 목록에서 제외하고 상세 조회는 404 `RESOURCE_NOT_FOUND`를 반환한다. 로그인 사용자의 문의는 `POST /support/tickets`, `GET /support/tickets`, `GET /support/tickets/{ticket_id}`를 사용한다. 운영자의 문의 목록·상세와 답변은 운영 서버의 `GET /ops/support/tickets`, `GET /ops/support/tickets/{ticket_id}`, `POST /ops/support/tickets/{ticket_id}/replies`를 사용한다.
@@ -61,7 +61,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.12.2](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.13.5](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -188,7 +188,7 @@
 | `FILE_COUNT_LIMIT`<br>보고서 입력 파일 개수 초과 | 413 | - 발생: `backend`<br>- 해결: `user` | 포함할 자료 수를 조정한다. |
 | `RECORDING_LIMIT`<br>녹음 시간·저장 한도 도달 | 413 | - 발생: `client` / `backend`<br>- 해결: `user` / `frontend` | 녹음을 안전하게 중단하고 저장된 구간을 보존한다. |
 | `PROVIDER_RATE_LIMIT`<br>외부 서비스 또는 앱 발송 한도 도달 | 429 | - 발생: `external_service` / `backend`<br>- 해결: `backend` | 안전한 작업에 한해 Retry-After와 기존 재시도 상한을 적용한다. |
-| `REQUEST_RATE_LIMIT`<br>인증 계정의 SSE 요청 횟수 한도 초과 | 429 | - 발생: `backend`<br>- 해결: `frontend` | 다음 token까지의 `Retry-After` 정수 초 동안 재연결을 멈춘다. 동기화가 필요하면 인증된 `GET /sync`를 호출한다. |
+| `REQUEST_RATE_LIMIT`<br>인증 계정의 사용자 검색 또는 SSE 요청 횟수 한도 초과 | 429 | - 발생: `backend`<br>- 해결: `frontend` | 검색은 `Retry-After` 이후 다시 시도한다. SSE는 `Retry-After` 동안 재연결을 멈추고 필요하면 인증된 `GET /sync`를 호출한다. |
 | `SSE_CONNECTION_LIMIT`<br>인증 계정의 동시 SSE 연결 한도 초과 | 429 | - 발생: `backend`<br>- 해결: `frontend` | 현재 가장 먼저 만료되는 lease까지의 `Retry-After` 정수 초 동안 재연결을 멈춘다. 동기화가 필요하면 인증된 `GET /sync`를 호출한다. |
 | `BACKUP_INVALID`<br>복구용 백업 검증 실패 | 422 | - 발생: `backend` / `client`<br>- 해결: `user` | 권한·필수 구성·서명·해시를 다시 확인한다. |
 | `BACKUP_CONFLICT`<br>백업 버전 식별자·번호 충돌 | 409 | - 발생: `backend`<br>- 해결: `user` | 가져온 내용과 기존 내용을 비교해 선택한다. |
@@ -208,6 +208,7 @@
 | `PC_COMMAND_CONFLICT`<br>PC 명령의 기기·실행권·세대 번호·결과 상태 불일치 | 409 | - 발생: `backend`<br>- 해결: `frontend` / `user` | 명령과 실제 결과를 재조회한다. 오래된 실행 결과를 다시 반영하지 않는다. |
 | `SERVICE_UNAVAILABLE`<br>서비스 최소 상태 확인 실패 또는 일시 사용 불가 | 503 | - 발생: `backend`<br>- 해결: `operator` | 최소 상태만 안내한다. 내부 환경 정보를 노출하지 않는다. |
 | `SSE_ADMISSION_UNAVAILABLE`<br>SSE 입장 제한 저장소를 사용할 수 없음 | 503 | - 발생: `backend`<br>- 해결: `operator` | SSE 연결을 시작하지 않는다. 연결을 닫고 `GET /sync`로 최신 상태를 조회한다. 내부 저장소 정보는 노출하지 않는다. |
+| `LOOKUP_ADMISSION_UNAVAILABLE`<br>사용자 조회 제한 저장소를 사용할 수 없음 | 503 | - 발생: `backend`<br>- 해결: `operator` | 가입자 검색을 실행하지 않고 제한 저장소 복구 후 다시 시도한다. 내부 저장소 정보는 노출하지 않는다. |
 | `AI_INPUT_LIMIT`<br>허용 모델 컨텍스트 또는 64k 입력·8k 출력 한도 초과 | 422 | - 발생: `backend`<br>- 해결: `user` / `operator` | 자료 전체 준비 및 근거 보존 조건을 유지하며 입력 범위 조정 또는 운영 확인. |
 | `AI_COST_LIMIT`<br>동일 생성·검수 작업의 예약·실제 비용이 USD 0.30 초과 예상 | 409 | - 발생: `backend`<br>- 해결: `user` / `operator` | 입력 범위 조정 또는 운영 확인. 사용량 미확인 비용은 0으로 간주하지 않는다. |
 | `AI_PROVIDER_CONFIG_UNAVAILABLE`<br>검증된 모델 지원 한도 또는 단가 설정 없음 | 503 | - 발생: `backend`<br>- 해결: `operator` | 호출 보류 후 검증된 설정으로 복구한다. |
@@ -2970,7 +2971,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 <a id="op-adminAddTeamMember"></a>
 #### 팀 관리자의 가입자 조회와 팀원 등록
 
-`POST /admin/organizations/{org_id}/members/lookup`은 해당 팀의 활성 관리자가 `{email}`을 본문으로 전달해 활성 가입자와 현재 팀 소속을 정확히 조회한다. 이메일 대소문자는 구분하지 않는다. 미가입은 `user_id=null`, 동일 이메일 활성 계정 중복은 UUID 없이 422를 반환한다. 요청 본문·이메일은 로그에 남기지 않는다. 성공 응답은 `{user_id, membership_state, team_revision}`을 반환한다.
+`POST /admin/organizations/{org_id}/members/lookup`은 해당 팀의 활성 관리자가 `{email}`을 본문으로 전달해 활성 가입자와 현재 팀 소속을 정확히 조회한다. 이메일 대소문자는 구분하지 않는다. 미가입은 `user_id=null`, 동일 이메일 활성 계정 중복은 UUID 없이 422를 반환한다. 요청 본문·이메일은 로그에 남기지 않는다. 성공 응답은 `{user_id, membership_state, team_revision}`을 반환한다. 조회 한도는 검토자 조회와 합산해 인증 계정별 60초당 10회, 24시간당 100회다. 초과 시 DB 조회 없이 429 `REQUEST_RATE_LIMIT`과 `Retry-After`, 제한 저장소 장애 시 503 `LOOKUP_ADMISSION_UNAVAILABLE`을 반환한다.
 
 `PUT /admin/organizations/{org_id}/members/{user_id}`는 `{expected_revision, expected_state}`와 기존 멱등 키를 받아 `absent` 또는 `inactive`인 활성 가입자를 `member`로 등록한다. 이미 `member`인 경우 같은 상태의 no-op이며 `admin`인 경우 관리자 소속을 변경하지 않고 거절한다. 성공 응답은 `{user_id, membership_state, team_revision}`이다. 두 요청은 회원 세션·Origin·CSRF와 해당 팀의 활성 관리자 권한을 검사한다. 변경 확정 전 팀·소속·계정 권한과 기대 revision·상태를 재검사하며 동시 변경은 409로 반환한다. 타 팀·권한 회수·대상 없음은 기존 팀 관리 경계의 404를 따른다. 이 기능은 팀 관리자 지정·강등·제거를 제공하지 않는다. 서비스 관리자는 기존 운영 API를 사용한다. 등록 확정 시 동일 이메일의 활성 계정이 중복되면 422 `VALIDATION_ERROR`를 반환하며 계정 UUID를 노출하지 않는다.
 
