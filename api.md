@@ -61,7 +61,7 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.13.5](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.13.6](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
 
 | 계약 | 기준 |
 |---|---|
@@ -4238,6 +4238,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `workflow_id` | UUID | 필수 / 불허 | 업무 식별자 |
 | `kind` | 문자열(열거값) | 필수 / 불허 | 작성 실행 시작 사유 |
 | `status` | 문자열(열거값) | 필수 / 불허 | 업무 작성 실행의 상태 |
+| `input_modes` | 문자열(열거값) 목록 | 필수 / 불허 | 해당 실행에 적용된 입력 방식. 사용자 현재 기본값과 구분. |
 | `period_start` | UTC 시각 | 필수 / 불허 | 보고 기간 시작 |
 | `period_end` | UTC 시각 | 필수 / 불허 | 보고 기간 종료 |
 | `deadline_at` | UTC 시각 / null | 필수 / 허용 | 마감 시각 |
@@ -4266,6 +4267,9 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `status` | `approved` | 승인 확정 |
 | `status` | `blocked` | 해결 대기 또는 실행 차단 |
 | `status` | `ended` | 명시 종료 |
+| `input_modes` | `recording` | 녹음 |
+| `input_modes` | `automatic` | 자동 수집 |
+| `input_modes` | `direct` | 직접 입력 |
 
 <a id="schema-StartInput"></a>
 #### 새 업무 시작 요청 — `StartInput`

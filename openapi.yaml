@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: 해줘 API 계약
-  version: 1.13.5
+  version: 1.13.6
   description: 개인별 AI 사용량과 서비스·개인 저장량 및 팀 필터를 구분한 HTTP 설계 계약. 총 153 operation. 신규 계약의 구현·런타임 인수 검증은 별도로 확인한다.
   x-document-info:
-    current_version: 1.13.5
-    updated_at: "2026-12-09"
+    current_version: 1.13.6
+    updated_at: "2026-12-10"
     responsibility: HTTP 기계 판독 계약
     basis: 상세 기능 · 유스케이스 · 시스템 구조도 · API v1.18 · ADR-018/019/021/022
     status: 현행 설계 기준
@@ -12265,6 +12265,18 @@ components:
           description:
             "업무 작성 실행의 상태. 값: waiting_slot=활성 업무 슬롯 확보 대기; collecting=입력 확보 중; generating=AI 초안 생성 중; checking=최초
             AI 검수 중; editing=편집 중; review_pending=독립 보고서 검토 대기; approved=승인 확정; blocked=해결 대기 또는 실행 차단; ended=명시 종료"
+        input_modes:
+          type: array
+          items:
+            type: string
+            enum:
+              - recording
+              - automatic
+              - direct
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          description: 해당 실행에 적용된 입력 방식. 사용자 현재 기본값과 구분.
         period_start:
           type: string
           format: date-time
@@ -12320,6 +12332,7 @@ components:
         - workflow_id
         - kind
         - status
+        - input_modes
         - period_start
         - period_end
         - deadline_at
