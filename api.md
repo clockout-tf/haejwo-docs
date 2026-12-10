@@ -5408,6 +5408,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | `delivery_roles` | 문자열(열거값) 목록 | 필수 / 불허 | 승인 시 고정한 업무 역할<br>- 중복 금지<br>- 최소 항목 수 1 |
 | `message_id` | UUID | 필수 / 불허 | 수신 대상이 연결된 승인 메시지 |
 | `accepted_at` | UTC 시각 / null | 필수 / 허용 | 해당 전달 메시지의 Gmail 접수 확인 시각. 실제 도착·열람 시각이 아니다. |
+| `viewed_at` | UTC 시각 / null | 필수 / 허용 | 가입 수신자가 서비스에서 전달본을 실제로 연 시각. |
+| `confirmed_at` | UTC 시각 / null | 필수 / 허용 | 가입 수신자가 전달본을 명시적으로 확인한 시각. |
 
 **열거값 의미**
 
