@@ -1098,18 +1098,19 @@ flowchart LR
 
 | 항목 | 코드 정의 | 새 계정 적용·검증 | 관련 이슈 |
 |---|---|---|---|
-| VPC·서브넷·흐름 로그 | 있음 | 미검증 | — |
-| EKS·공용 노드 그룹·관리형 애드온 | 있음 | 미검증 | — |
-| RDS Multi-AZ | 있음(생성 스위치 꺼짐) | 미적용 | — |
-| LB Controller IAM·Helm 값 | 있음(VPC ID 교체 필요) | 미적용 | — |
+| VPC·서브넷·흐름 로그 | 있음 | 2026-12-13 생성 | — |
+| EKS·공용 노드 그룹·관리형 애드온 | 있음(EBS CSI 포함) | 2026-12-13 생성. 노드 1대 Ready, 애드온 4종 ACTIVE | — |
+| RDS Multi-AZ | 있음 | 2026-12-13 생성. 클러스터→5432 연결 확인, 외부 차단. DB 역할·migration 전 | — |
+| LB Controller IAM·Helm 값 | 있음(VPC ID 교체 필요) | IAM 역할 생성, Helm 미설치 | — |
 | Argo CD·관측성·API GitOps | 초안 | 미적용 | — |
 | 워커용 비공개 서브넷·NAT·노드 전환 | Terraform에 기본 비활성 초안 | 미적용·노드 교체 검증 전 | [infra #1](https://github.com/clockout-tf/haejwo-infra/issues/1) |
 | 서비스 내부 ALB·Ingress·CloudFront VPC origin | Ingress 초안은 Kustomize에서 제외, CloudFront 미구현 | 미적용·ACM/DNS/HTTPS 검증 전 | [infra #4](https://github.com/clockout-tf/haejwo-infra/issues/4) |
 | SSM 워커 진단 | 범위 결정, 노드 정책·Agent 접속 미검증 | 미적용 | [infra #1](https://github.com/clockout-tf/haejwo-infra/issues/1) |
-| STT 노드 그룹·Worker/Redis/ES 매니페스트 | 없음 | 미적용 | — |
-| 회원 FE S3·CloudFront·HTML별 CSP | 배포 코드 없음, CSP는 실험안 | 미적용·보안팀 인수 전 | [infra #5](https://github.com/clockout-tf/haejwo-infra/issues/5) |
+| Worker/Redis/ES 매니페스트·내부 TLS | 있음(1차는 STT 제외, STT 노드는 2차) | 미배포. ES 사용자 지정 CA는 BE 코드 변경 대기 | [BE #215](https://github.com/clockout-tf/haejwo-be/issues/215) |
+| 회원 FE S3·CloudFront·HTML별 CSP | S3·CloudFront 있음(CSP 제외 기본 보안 헤더), CSP는 실험안 | 2026-12-13 생성. 기본 `cloudfront.net` 주소에서 테스트 객체 200 확인. FE 미업로드, ACM·도메인 미연결 | [infra #5](https://github.com/clockout-tf/haejwo-infra/issues/5) |
 | CloudFront→ALB 경로의 SSE·연결 제한 | — | 실제 경로 시험 전 | [infra #4](https://github.com/clockout-tf/haejwo-infra/issues/4) |
-| 업무 S3·KMS | 없음(콘솔 수동 생성) | BE 테스트에 사용 중 | — |
+| 업무 S3·KMS | 자원은 콘솔 수동 생성, BE Pod IRSA 역할은 Terraform | IRSA로 S3 쓰기·읽기·버전 삭제, 파일 KMS 데이터 키 확인 | — |
+| 노드·RDS 하루 시작·종료 | 스크립트 있음(노드 대수는 Terraform이 아닌 스크립트가 관리) | 실제 stop/start 검증 전 | — |
 | BE `dev` CI의 이미지 저장소 정리 | — | `dev`에 이전 ECR 설정 잔존 | [BE #214](https://github.com/clockout-tf/haejwo-be/issues/214) |
 
 **ARCH-05(보안·관측 구조도)**는 이 절의 관측성·접근 경계를 바탕으로 보안팀과 별도로 작성한다. 261213 기준 보안 이벤트는 BE stdout JSON(`security/http.denied`)에 남고 지표에는 `error_code`가 없다. Grafana 보안 대시보드를 만들려면 BE의 실제 가드레일 판정 지표, 규칙·위험 등급 매핑, 보안팀 접속 경로와 **운영 지표를 조회할 수 없게 하는 데이터 경계**를 먼저 정해야 한다. Grafana Organization은 화면·데이터 소스 설정을 분리하지만 동일 Prometheus의 지표 접근까지 제한하지는 않는다.
