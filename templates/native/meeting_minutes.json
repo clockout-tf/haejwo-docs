@@ -1,0 +1,788 @@
+{
+  "definition_format": "flow_v2",
+  "template_key": "meeting_minutes",
+  "title": "회의록",
+  "catalog_visibility": "official",
+  "owner": {
+    "kind": "public"
+  },
+  "facts_schema": {
+    "type": "object",
+    "properties": {
+      "author": {
+        "type": "object"
+      },
+      "created_date": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "required": [
+      "author",
+      "created_date"
+    ]
+  },
+  "authored_schema": {
+    "type": "object",
+    "properties": {
+      "department": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "meeting_name": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "meeting_datetime": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "location": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "purpose": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "chair": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "attendees": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "agenda": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "안건"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "discussion": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "안건 / 주제"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "주요 논의사항 및 참석자 의견"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "decisions": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "결정 내용"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "unresolved_items": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "미결정 사항 / 이견"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "추가 확인 내용"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "meeting_followups": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "후속 조치"
+                },
+                "assignee": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "담당자"
+                },
+                "deadline": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "완료 기한"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "next_meeting": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "attachments": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "additionalProperties": false
+  },
+  "fields": [
+    {
+      "field_id": "author",
+      "origin": "facts",
+      "meaning": "작성자 이름",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "department",
+      "origin": "authored",
+      "meaning": "소속부서",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "created_date",
+      "origin": "facts",
+      "meaning": "작성일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "meeting_name",
+      "origin": "authored",
+      "meaning": "회의명",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "meeting_datetime",
+      "origin": "authored",
+      "meaning": "회의 날짜 및 시간",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "location",
+      "origin": "authored",
+      "meaning": "장소",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "purpose",
+      "origin": "authored",
+      "meaning": "회의 목적",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "chair",
+      "origin": "authored",
+      "meaning": "회의 주재자",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "attendees",
+      "origin": "authored",
+      "meaning": "참석자",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "agenda",
+      "origin": "authored",
+      "meaning": "1. 회의 안건",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "discussion",
+      "origin": "authored",
+      "meaning": "2. 주요 논의사항 및 참석자 의견",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "decisions",
+      "origin": "authored",
+      "meaning": "3. 결정사항",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "unresolved_items",
+      "origin": "authored",
+      "meaning": "4. 미결정사항 및 이견",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "meeting_followups",
+      "origin": "authored",
+      "meaning": "5. 후속 조치사항",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "next_meeting",
+      "origin": "authored",
+      "meaning": "차기 회의 일정",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "attachments",
+      "origin": "authored",
+      "meaning": "첨부자료",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    }
+  ],
+  "writing_guide": "# 회의록\n\n> 회의에서 논의된 내용, 결정 사항 및 후속 업무를 기록합니다.\n\n| 작성자 이름 | 소속부서 | 작성일 |\n| --- | --- | --- |\n|  |  |  |\n\n## 회의 기본 정보\n\n| 항목 | 내용 |\n| --- | --- |\n| 회의명 |  |\n| 회의 날짜 및 시간 |  |\n| 장소 |  |\n| 회의 목적 |  |\n| 회의 주재자 |  |\n| 참석자 |  |\n\n## 1. 회의 안건\n\n| 안건 |\n| --- |\n|  |\n|  |\n\n## 2. 주요 논의사항 및 참석자 의견\n\n| 안건 / 주제 | 주요 논의사항 및 참석자 의견 |\n| --- | --- |\n|  |  |\n|  |  |\n\n## 3. 결정사항\n\n| 결정 내용 |\n| --- |\n|  |\n|  |\n\n## 4. 미결정사항 및 이견\n\n| 미결정 사항 / 이견 | 추가 확인 내용 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n\n## 5. 후속 조치사항\n\n| 후속 조치 | 담당자 | 완료 기한 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 6. 차기 회의 일정 (필요시) 및 첨부자료\n\n| 항목 | 내용 |\n| --- | --- |\n| 차기 회의 일정 |  |\n| 첨부자료 |  |\n\n## 결재·검토란\n\n| 검토·결재자 | 검토·결재일 | 결과 | 의견 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n\n\n등록 정의의 작성 가능 필드만 입력한다. 표는 order와 rows를 사용한다. 현재 근거에서 확인되지 않는 날짜, 담당자, 금액, 진행률, 결정 및 결재 결과는 기록하지 않는다. 소속부서와 사용자 직접 작성 항목은 비운다.",
+  "calculation_plan": {
+    "mode": "none",
+    "input_roles": [],
+    "outputs": []
+  },
+  "document_spec": {
+    "page": {
+      "size": "A4",
+      "orientation": "portrait",
+      "margin_pt": 48.2,
+      "header": "",
+      "footer": "",
+      "page_numbers": true
+    },
+    "groups": [
+      {
+        "id": "report",
+        "title": "회의록"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "paragraph_0",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "회의에서 논의된 내용, 결정 사항 및 후속 업무를 기록합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "author",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "작성자 이름",
+        "level": "paragraph",
+        "binding": {
+          "origin": "facts",
+          "field_id": "author"
+        }
+      },
+      {
+        "id": "department",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "소속부서",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "department"
+        }
+      },
+      {
+        "id": "created_date",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "작성일",
+        "level": "paragraph",
+        "binding": {
+          "origin": "facts",
+          "field_id": "created_date"
+        }
+      },
+      {
+        "id": "heading_2",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "회의 기본 정보",
+        "level": "heading"
+      },
+      {
+        "id": "meeting_name",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "회의명",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "meeting_name"
+        }
+      },
+      {
+        "id": "meeting_datetime",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "회의 날짜 및 시간",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "meeting_datetime"
+        }
+      },
+      {
+        "id": "location",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "장소",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "location"
+        }
+      },
+      {
+        "id": "purpose",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "회의 목적",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "purpose"
+        }
+      },
+      {
+        "id": "chair",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "회의 주재자",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "chair"
+        }
+      },
+      {
+        "id": "attendees",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "참석자",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "attendees"
+        }
+      },
+      {
+        "id": "agenda",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "1. 회의 안건",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "agenda"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "안건",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 100.0
+            }
+          }
+        ]
+      },
+      {
+        "id": "discussion",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "2. 주요 논의사항 및 참석자 의견",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "discussion"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "안건 / 주제",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 25.566245740629384
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "주요 논의사항 및 참석자 의견",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 74.43375425937062
+            }
+          }
+        ]
+      },
+      {
+        "id": "decisions",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "3. 결정사항",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "decisions"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "결정 내용",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 100.0
+            }
+          }
+        ]
+      },
+      {
+        "id": "unresolved_items",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "4. 미결정사항 및 이견",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "unresolved_items"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "미결정 사항 / 이견",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 48.29625175385849
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "추가 확인 내용",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 51.703748246141515
+            }
+          }
+        ]
+      },
+      {
+        "id": "meeting_followups",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "5. 후속 조치사항",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "meeting_followups"
+        },
+        "columns": [
+          {
+            "id": "action",
+            "title": "후속 조치",
+            "binding": {
+              "kind": "row",
+              "field_id": "action"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 56.81499298456605
+            }
+          },
+          {
+            "id": "assignee",
+            "title": "담당자",
+            "binding": {
+              "kind": "row",
+              "field_id": "assignee"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 20.455001002204853
+            }
+          },
+          {
+            "id": "deadline",
+            "title": "완료 기한",
+            "binding": {
+              "kind": "row",
+              "field_id": "deadline"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          }
+        ]
+      },
+      {
+        "id": "heading_8",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "6. 차기 회의 일정 (필요시) 및 첨부자료",
+        "level": "heading"
+      },
+      {
+        "id": "next_meeting",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "차기 회의 일정",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "next_meeting"
+        }
+      },
+      {
+        "id": "attachments",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "첨부자료",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "attachments"
+        }
+      },
+      {
+        "id": "approval_heading",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "결재·검토란",
+        "level": "heading"
+      },
+      {
+        "id": "approval_record",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "검토·결재자 | 검토·결재일 | 결과 | 의견",
+        "level": "paragraph"
+      }
+    ],
+    "default_style": {}
+  },
+  "sample_data": {
+    "facts": {},
+    "authored": {},
+    "label": "승인 양식 원본 (빈 양식)"
+  },
+  "asset_keys": [],
+  "render_spec": {
+    "renderer_key": "approved-native-flow",
+    "font_manifest_sha256": null,
+    "layout_version": 1
+  },
+  "source_definition_digest": "8e9dda83e3855539039b9432cf82c4023f5a5a0aaf9d085eb6fffe7b54b1152c",
+  "scope_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "x-user-authored-sections": [
+    "department"
+  ]
+}

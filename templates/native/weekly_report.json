@@ -1,0 +1,457 @@
+{
+  "definition_format": "flow_v2",
+  "template_key": "weekly_report",
+  "title": "주간보고서 (개인)",
+  "catalog_visibility": "official",
+  "owner": {
+    "kind": "public"
+  },
+  "facts_schema": {
+    "type": "object",
+    "properties": {
+      "author": {
+        "type": "object"
+      },
+      "created_date": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "required": [
+      "author",
+      "created_date"
+    ]
+  },
+  "authored_schema": {
+    "type": "object",
+    "properties": {
+      "department": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "previous_period": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "current_period": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "previous_week_tasks": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "업무 구분 (선택)"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "주요 업무 및 진행 상황 요약"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "current_week_tasks": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "업무 구분 (선택)"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "주요 업무 및 진행 상황 요약"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "next_week_plan": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "author_note": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "additionalProperties": false
+  },
+  "fields": [
+    {
+      "field_id": "author",
+      "origin": "facts",
+      "meaning": "작성자 이름",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "department",
+      "origin": "authored",
+      "meaning": "소속부서",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "created_date",
+      "origin": "facts",
+      "meaning": "작성일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "previous_period",
+      "origin": "authored",
+      "meaning": "전주",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "current_period",
+      "origin": "authored",
+      "meaning": "금주",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "previous_week_tasks",
+      "origin": "authored",
+      "meaning": "전주",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "current_week_tasks",
+      "origin": "authored",
+      "meaning": "금주",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "next_week_plan",
+      "origin": "authored",
+      "meaning": "차주 계획 (선택)",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "author_note",
+      "origin": "authored",
+      "meaning": "비고 (사용자 직접 작성)",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    }
+  ],
+  "writing_guide": "# 주간보고서 (개인)\n\n> 개인의 주간 업무 실적 및 진행 상황을 간략하게 기록합니다.\n\n| 작성자 이름 | 소속부서 | 작성일 |\n| --- | --- | --- |\n|  |  |  |\n\n## 보고 기간\n\n| 구분 | 기간 |\n| --- | --- |\n| 전주 |  |\n| 금주 |  |\n\n## 전주\n\n| 업무 구분 (선택) | 주요 업무 및 진행 상황 요약 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n\n## 금주\n\n| 업무 구분 (선택) | 주요 업무 및 진행 상황 요약 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n\n업무 구분은 필요한 경우 주업무 / 보조업무로 기재합니다. 요일별 구분은 하지 않습니다.\n\n## 차주 계획 (선택)\n\n| 내용 |\n| --- |\n|  |\n\n## 비고 (사용자 직접 작성)\n\n| 내용 |\n| --- |\n|  |\n\n## 결재·검토란\n\n| 검토·결재자 | 검토·결재일 | 결과 | 의견 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n\n\n등록 정의의 작성 가능 필드만 입력한다. 표는 order와 rows를 사용한다. 현재 근거에서 확인되지 않는 날짜, 담당자, 금액, 진행률, 결정 및 결재 결과는 기록하지 않는다. 소속부서와 사용자 직접 작성 항목은 비운다.",
+  "calculation_plan": {
+    "mode": "none",
+    "input_roles": [],
+    "outputs": []
+  },
+  "document_spec": {
+    "page": {
+      "size": "A4",
+      "orientation": "portrait",
+      "margin_pt": 48.2,
+      "header": "",
+      "footer": "",
+      "page_numbers": true
+    },
+    "groups": [
+      {
+        "id": "report",
+        "title": "주간보고서 (개인)"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "paragraph_0",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "개인의 주간 업무 실적 및 진행 상황을 간략하게 기록합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "author",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "작성자 이름",
+        "level": "paragraph",
+        "binding": {
+          "origin": "facts",
+          "field_id": "author"
+        }
+      },
+      {
+        "id": "department",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "소속부서",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "department"
+        }
+      },
+      {
+        "id": "created_date",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "작성일",
+        "level": "paragraph",
+        "binding": {
+          "origin": "facts",
+          "field_id": "created_date"
+        }
+      },
+      {
+        "id": "heading_2",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "보고 기간",
+        "level": "heading"
+      },
+      {
+        "id": "previous_period",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "전주",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "previous_period"
+        }
+      },
+      {
+        "id": "current_period",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "금주",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "current_period"
+        }
+      },
+      {
+        "id": "previous_week_tasks",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "전주",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "previous_week_tasks"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "업무 구분 (선택)",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "주요 업무 및 진행 상황 요약",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 77.2699939867709
+            }
+          }
+        ]
+      },
+      {
+        "id": "current_week_tasks",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "금주",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "current_week_tasks"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "업무 구분 (선택)",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "주요 업무 및 진행 상황 요약",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 77.2699939867709
+            }
+          }
+        ]
+      },
+      {
+        "id": "paragraph_9",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "업무 구분은 필요한 경우 주업무 / 보조업무로 기재합니다. 요일별 구분은 하지 않습니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "next_week_plan",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "차주 계획 (선택)",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "next_week_plan"
+        }
+      },
+      {
+        "id": "author_note",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "비고 (사용자 직접 작성)",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "author_note"
+        }
+      },
+      {
+        "id": "approval_heading",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "결재·검토란",
+        "level": "heading"
+      },
+      {
+        "id": "approval_record",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "검토·결재자 | 검토·결재일 | 결과 | 의견",
+        "level": "paragraph"
+      }
+    ],
+    "default_style": {}
+  },
+  "sample_data": {
+    "facts": {},
+    "authored": {},
+    "label": "승인 양식 원본 (빈 양식)"
+  },
+  "asset_keys": [],
+  "render_spec": {
+    "renderer_key": "approved-native-flow",
+    "font_manifest_sha256": null,
+    "layout_version": 1
+  },
+  "source_definition_digest": "3d6d9642447a1bad86edce943796f098965f789f5617bf4de534483da9b931a1",
+  "scope_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "x-user-authored-sections": [
+    "department",
+    "author_note"
+  ]
+}

@@ -1,0 +1,1762 @@
+{
+  "definition_format": "flow_v2",
+  "template_key": "expense_approval",
+  "title": "지출결의서",
+  "catalog_visibility": "official",
+  "owner": {
+    "kind": "public"
+  },
+  "facts_schema": {
+    "type": "object",
+    "properties": {
+      "author": {
+        "type": "object"
+      },
+      "created_date": {
+        "type": "object"
+      },
+      "expense_items": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "expense_date": {
+                  "type": "object",
+                  "description": "지출일자"
+                },
+                "vendor": {
+                  "type": "object",
+                  "description": "거래처"
+                },
+                "item": {
+                  "type": "object",
+                  "description": "지출항목"
+                },
+                "account": {
+                  "type": "object",
+                  "description": "계정과목"
+                },
+                "description": {
+                  "type": "object",
+                  "description": "세부 내역"
+                },
+                "supply_krw": {
+                  "type": "object",
+                  "description": "공급가액"
+                },
+                "vat_krw": {
+                  "type": "object",
+                  "description": "부가세"
+                },
+                "total_krw": {
+                  "type": "object",
+                  "description": "합계금액"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "expense_date",
+                "vendor",
+                "item",
+                "account",
+                "description",
+                "supply_krw",
+                "vat_krw",
+                "total_krw"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "native_metadata": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "native_grid_2": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_1",
+              "row_2",
+              "row_3",
+              "row_4"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_1": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_3": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_4": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_1",
+              "row_2",
+              "row_3",
+              "row_4"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "expense_details": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "source_empty_2",
+              "source_empty_3",
+              "source_empty_4",
+              "source_empty_5"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "expense_date": {
+                  "type": "object",
+                  "description": "지출일자"
+                },
+                "vendor": {
+                  "type": "object",
+                  "description": "거래처"
+                },
+                "item": {
+                  "type": "object",
+                  "description": "지출항목"
+                },
+                "account": {
+                  "type": "object",
+                  "description": "계정과목"
+                },
+                "description": {
+                  "type": "object",
+                  "description": "세부 내역"
+                },
+                "supply_krw": {
+                  "type": "object",
+                  "description": "공급가액"
+                },
+                "vat_krw": {
+                  "type": "object",
+                  "description": "부가세"
+                },
+                "total_krw": {
+                  "type": "object",
+                  "description": "합계금액"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "expense_date",
+                "vendor",
+                "item",
+                "account",
+                "description",
+                "supply_krw",
+                "vat_krw",
+                "total_krw"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "expense_total": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "expense_date": {
+                  "type": "object",
+                  "description": "지출일자"
+                },
+                "vendor": {
+                  "type": "object",
+                  "description": "거래처"
+                },
+                "item": {
+                  "type": "object",
+                  "description": "지출항목"
+                },
+                "account": {
+                  "type": "object",
+                  "description": "계정과목"
+                },
+                "description": {
+                  "type": "object",
+                  "description": "세부 내역"
+                },
+                "supply_krw": {
+                  "type": "object",
+                  "description": "공급가액"
+                },
+                "vat_krw": {
+                  "type": "object",
+                  "description": "부가세"
+                },
+                "total_krw": {
+                  "type": "object",
+                  "description": "합계금액"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "expense_date",
+                "vendor",
+                "item",
+                "account",
+                "description",
+                "supply_krw",
+                "vat_krw",
+                "total_krw"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "approval_record": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      }
+    },
+    "additionalProperties": false,
+    "required": [
+      "author",
+      "created_date",
+      "expense_items",
+      "native_metadata",
+      "native_grid_2",
+      "expense_details",
+      "expense_total",
+      "approval_record"
+    ]
+  },
+  "authored_schema": {
+    "type": "object",
+    "properties": {
+      "department": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "expense_title": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "purpose": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "payment_method": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "payment_due_date": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "evidence": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "증빙 종류"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "파일명 또는 링크"
+                },
+                "column_3": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "관련 지출 내역"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "증빙 종류"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "파일명 또는 링크"
+                  },
+                  "column_3": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "관련 지출 내역"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "증빙 종류"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "파일명 또는 링크"
+                  },
+                  "column_3": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "관련 지출 내역"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_4": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "증빙 종류"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "파일명 또는 링크"
+                  },
+                  "column_3": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "관련 지출 내역"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3",
+            "source_row_4"
+          ],
+          "rows": {
+            "source_row_2": {
+              "column_1": "",
+              "column_2": "",
+              "column_3": ""
+            },
+            "source_row_3": {
+              "column_1": "",
+              "column_2": "",
+              "column_3": ""
+            },
+            "source_row_4": {
+              "column_1": "",
+              "column_2": "",
+              "column_3": ""
+            }
+          }
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "fields": [
+    {
+      "field_id": "author",
+      "origin": "facts",
+      "meaning": "작성자 이름",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "department",
+      "origin": "authored",
+      "meaning": "소속부서",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "created_date",
+      "origin": "facts",
+      "meaning": "작성일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "expense_title",
+      "origin": "authored",
+      "meaning": "지출 제목",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "purpose",
+      "origin": "authored",
+      "meaning": "지출 목적",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "payment_method",
+      "origin": "authored",
+      "meaning": "지급방법",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "payment_due_date",
+      "origin": "authored",
+      "meaning": "지급 예정일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "expense_items",
+      "origin": "facts",
+      "meaning": "세부 지출 내역 (원)",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "evidence",
+      "origin": "authored",
+      "meaning": "증빙자료 첨부",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "native_metadata",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "native_grid_2",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "expense_details",
+      "origin": "facts",
+      "meaning": "원본 지출 표의 상세/총계 행",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "expense_total",
+      "origin": "facts",
+      "meaning": "원본 지출 표의 상세/총계 행",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "approval_record",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    }
+  ],
+  "writing_guide": "# 지출결의서\n\n> 업무상 발생한 지출 내역을 기록하고 지출 승인 및 회계처리에 활용합니다.\n\n| 작성자 이름 | 소속부서 | 작성일 |\n| --- | --- | --- |\n|  |  |  |\n\n## 지출 기본 정보\n\n| 항목 | 내용 |\n| --- | --- |\n| 지출 제목 |  |\n| 지출 목적 |  |\n| 지급방법 |  |\n| 지급 예정일 |  |\n\n## 세부 지출 내역 (원)\n\n| 지출일자 | 거래처 | 지출항목 | 계정과목 | 세부 내역 | 공급가액 | 부가세 | 합계금액 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n|  |  |  |  |  |  |  |  |\n|  |  |  |  |  |  |  |  |\n|  |  |  |  |  |  |  |  |\n|  |  |  |  |  |  |  |  |\n| 총 지출금액 |  |  |  |  |  |  |  |\n\n합계금액 = 공급가액 + 부가세. 부가세는 증빙에 표시된 금액을 기재합니다.\n\n총 지출금액은 각 행의 합계금액을 합산합니다. Markdown은 계산 기능이 없으므로 해줘에서 산출한 금액을 반영하거나 직접 계산하여 입력합니다.\n\n## 증빙자료 첨부\n\n| 증빙 종류 | 파일명 또는 링크 | 관련 지출 내역 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 결재·검토란\n\n| 검토·결재자 | 검토·결재일 | 결과 | 의견 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n\n\n등록 정의의 작성 가능 필드만 입력한다. 표는 order와 rows를 사용한다. 현재 근거에서 확인되지 않는 날짜, 담당자, 금액, 진행률, 결정 및 결재 결과는 기록하지 않는다. 소속부서와 사용자 직접 작성 항목은 비운다.",
+  "calculation_plan": {
+    "mode": "domain",
+    "module_key": "native-expense",
+    "rule_version": 1,
+    "input_roles": [
+      {
+        "id": "native_expense_receipts",
+        "formats": [
+          "json",
+          "csv"
+        ],
+        "columns": [
+          {
+            "name": "receipt_id",
+            "type": "string",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "expense_date",
+            "type": "date",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "vendor",
+            "type": "string",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "item",
+            "type": "string",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "account",
+            "type": "string",
+            "nullable": true,
+            "unit": "none"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "nullable": true,
+            "unit": "none"
+          },
+          {
+            "name": "supply_krw",
+            "type": "integer",
+            "nullable": false,
+            "unit": "KRW"
+          },
+          {
+            "name": "vat_krw",
+            "type": "integer",
+            "nullable": false,
+            "unit": "KRW"
+          }
+        ],
+        "key_columns": [
+          "receipt_id"
+        ],
+        "time_column": "expense_date",
+        "timezone": "Asia/Seoul",
+        "duplicate_policy": "reject",
+        "required": true
+      }
+    ],
+    "outputs": [
+      "expense_items",
+      "expense_details",
+      "expense_total"
+    ],
+    "parameters": {},
+    "tests": []
+  },
+  "document_spec": {
+    "page": {
+      "size": "A4",
+      "orientation": "portrait",
+      "margin_pt": 48.2,
+      "header": "",
+      "footer": "",
+      "page_numbers": true
+    },
+    "groups": [
+      {
+        "id": "report",
+        "title": "지출결의서"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "native_title",
+        "kind": "fixed",
+        "style": {
+          "font_size_pt": 25.0,
+          "foreground": "#23313E",
+          "bold": true,
+          "space_after_pt": 3.0
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "지출결의서",
+        "level": "heading"
+      },
+      {
+        "id": "source_paragraph_1",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "업무상 발생한 지출 내역을 기록하고 지출 승인 및 회계처리에 활용합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "native_metadata",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 25.5,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_metadata"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "작성자 이름",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "facts",
+                  "field_id": "author"
+                }
+              }
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 28.409660286601863
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "소속부서",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "department"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 37.4987473694759
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "작성일",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "facts",
+                  "field_id": "created_date"
+                }
+              }
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 34.09159234392224
+            }
+          }
+        ]
+      },
+      {
+        "id": "native_grid_2",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 22.7,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "지출 기본 정보",
+        "repeat_header": false,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_grid_2"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "지출 기본 정보",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "fixed",
+                "text": "지출 제목"
+              },
+              "row_2": {
+                "kind": "fixed",
+                "text": "지출 목적"
+              },
+              "row_3": {
+                "kind": "fixed",
+                "text": "지급방법"
+              },
+              "row_4": {
+                "kind": "fixed",
+                "text": "지급 예정일"
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 24.997494236744515,
+              "background": "#F0F3F5",
+              "bold": true
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "지출 기본 정보",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "expense_title"
+                }
+              },
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "purpose"
+                }
+              },
+              "row_3": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "payment_method"
+                }
+              },
+              "row_4": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "payment_due_date"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 75.0025057632555
+            }
+          }
+        ]
+      },
+      {
+        "id": "expense_items",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 31.2,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "세부 지출 내역 (원)",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "expense_details"
+        },
+        "columns": [
+          {
+            "id": "expense_date",
+            "title": "지출일자",
+            "binding": {
+              "kind": "row",
+              "field_id": "expense_date"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.363864114640746,
+              "font_size_pt": 9
+            }
+          },
+          {
+            "id": "vendor",
+            "title": "거래처",
+            "binding": {
+              "kind": "row",
+              "field_id": "vendor"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.935063633630625
+            }
+          },
+          {
+            "id": "item",
+            "title": "지출항목",
+            "binding": {
+              "kind": "row",
+              "field_id": "item"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.363864114640746
+            }
+          },
+          {
+            "id": "account",
+            "title": "계정과목",
+            "binding": {
+              "kind": "row",
+              "field_id": "account"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.935063633630625
+            }
+          },
+          {
+            "id": "description",
+            "title": "세부 내역",
+            "binding": {
+              "kind": "row",
+              "field_id": "description"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 16.47459665297124
+            }
+          },
+          {
+            "id": "supply_krw",
+            "title": "공급가액",
+            "binding": {
+              "kind": "row",
+              "field_id": "supply_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 12.4962421084277,
+              "text_align": "right"
+            },
+            "display_decimals": 0,
+            "thousands_separator": true
+          },
+          {
+            "id": "vat_krw",
+            "title": "부가세",
+            "binding": {
+              "kind": "row",
+              "field_id": "vat_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.363864114640746,
+              "text_align": "right"
+            },
+            "display_decimals": 0,
+            "thousands_separator": true
+          },
+          {
+            "id": "total_krw",
+            "title": "합계금액",
+            "binding": {
+              "kind": "row",
+              "field_id": "total_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 13.067441627417578,
+              "text_align": "right"
+            },
+            "display_decimals": 0,
+            "thousands_separator": true
+          }
+        ]
+      },
+      {
+        "id": "expense_total",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 28.35,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "expense_total"
+        },
+        "columns": [
+          {
+            "id": "expense_date",
+            "title": "지출일자",
+            "binding": {
+              "kind": "row",
+              "field_id": "expense_date"
+            },
+            "role": "fact",
+            "style": {
+              "font_size_pt": 9
+            }
+          },
+          {
+            "id": "vendor",
+            "title": "거래처",
+            "binding": {
+              "kind": "row",
+              "field_id": "vendor"
+            },
+            "role": "fact",
+            "style": {}
+          },
+          {
+            "id": "item",
+            "title": "지출항목",
+            "binding": {
+              "kind": "row",
+              "field_id": "item"
+            },
+            "role": "fact",
+            "style": {}
+          },
+          {
+            "id": "account",
+            "title": "계정과목",
+            "binding": {
+              "kind": "row",
+              "field_id": "account"
+            },
+            "role": "fact",
+            "style": {}
+          },
+          {
+            "id": "description",
+            "title": "세부 내역",
+            "binding": {
+              "kind": "row",
+              "field_id": "description"
+            },
+            "role": "fact",
+            "style": {}
+          },
+          {
+            "id": "supply_krw",
+            "title": "공급가액",
+            "binding": {
+              "kind": "row",
+              "field_id": "supply_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 12.4962421084277,
+              "text_align": "right"
+            },
+            "display_decimals": 0,
+            "thousands_separator": true
+          },
+          {
+            "id": "vat_krw",
+            "title": "부가세",
+            "binding": {
+              "kind": "row",
+              "field_id": "vat_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.363864114640746,
+              "text_align": "right"
+            },
+            "display_decimals": 0,
+            "thousands_separator": true
+          },
+          {
+            "id": "total_krw",
+            "title": "합계금액",
+            "binding": {
+              "kind": "row",
+              "field_id": "total_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 13.067441627417578,
+              "text_align": "right"
+            },
+            "display_decimals": 0,
+            "thousands_separator": true
+          }
+        ]
+      },
+      {
+        "id": "source_paragraph_6",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "합계금액 = 공급가액 + 부가세. 부가세는 증빙에 표시된 금액을 기재합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "evidence",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 22.7,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "증빙자료 첨부",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "evidence"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "증빙 종류",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 24.433754259370616
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "파일명 또는 링크",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 44.31749849669273
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "관련 지출 내역",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_3"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 31.248747243936663
+            }
+          }
+        ]
+      },
+      {
+        "id": "approval_record",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 34.0,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "결재·검토란",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "approval_record"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "검토·결재자",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 23.862497494487876
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "검토·결재일",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "결과",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 15.904990980156343
+            }
+          },
+          {
+            "id": "column_4",
+            "title": "의견",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 37.50250551212668
+            }
+          }
+        ]
+      }
+    ],
+    "default_style": {}
+  },
+  "sample_data": {
+    "facts": {},
+    "authored": {},
+    "label": "승인 양식 원본 (빈 양식)"
+  },
+  "asset_keys": [],
+  "render_spec": {
+    "renderer_key": "approved-native-flow",
+    "font_manifest_sha256": null,
+    "layout_version": 2
+  },
+  "source_definition_digest": "fc2d996bb718ee9fd72f563ecea38993799de88e9a0eecae4e78382fc796dc65",
+  "scope_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "x-user-authored-sections": [
+    "department"
+  ],
+  "_flow_print_layout": {
+    "version": 1,
+    "title_block_id": "native_title",
+    "page": {
+      "width_pt": 595.3,
+      "height_pt": 841.9,
+      "margin_top_pt": 51.0,
+      "margin_right_pt": 48.2,
+      "margin_bottom_pt": 48.2,
+      "margin_left_pt": 48.2
+    },
+    "theme": {
+      "accent": "#4F81BD",
+      "foreground": "#23313E",
+      "muted": "#5C6874",
+      "default_font_size_pt": 10.0,
+      "body_line_height": 1.15,
+      "title_size_pt": 25.0
+    },
+    "show_section_rule": true,
+    "header_text": "해줘  |  업무 문서 양식",
+    "header_style": {
+      "border_style": "none",
+      "font_size_pt": 8.0,
+      "foreground": "#5C6874",
+      "bold": true
+    },
+    "footer_text": "지출결의서  |  ",
+    "footer_align": "right",
+    "footer_style": {
+      "font_size_pt": 8,
+      "foreground": "#5C6874",
+      "border_style": "none"
+    },
+    "rows": [
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_title"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "source_paragraph_1"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_metadata"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_grid_2"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "expense_items"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "expense_total"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "source_paragraph_6"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "evidence"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "approval_record"
+            ]
+          }
+        ]
+      }
+    ],
+    "tables": {
+      "native_metadata": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 28.409660286601863,
+          "column_2": 37.4987473694759,
+          "column_3": 34.09159234392224
+        },
+        "suppress_header": false,
+        "suppress_title": true,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            },
+            "column_3": {
+              "min_row_height_pt": 25.5
+            }
+          }
+        }
+      },
+      "native_grid_2": {
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 24.997494236744515,
+          "column_2": 75.0025057632555
+        },
+        "suppress_header": true,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_1": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            }
+          },
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 39.7
+            },
+            "column_2": {
+              "min_row_height_pt": 39.7
+            }
+          },
+          "row_3": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            }
+          },
+          "row_4": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            }
+          }
+        }
+      },
+      "expense_items": {
+        "header_style": {
+          "min_row_height_pt": 28.35,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "expense_date": 11.363864114640746,
+          "vendor": 11.935063633630625,
+          "item": 11.363864114640746,
+          "account": 11.935063633630625,
+          "description": 16.47459665297124,
+          "supply_krw": 12.4962421084277,
+          "vat_krw": 11.363864114640746,
+          "total_krw": 13.067441627417578
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        }
+      },
+      "expense_total": {
+        "header_style": {
+          "min_row_height_pt": 28.35,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "total_label": 63.07245214951398,
+          "supply_krw": 12.4962421084277,
+          "vat_krw": 11.363864114640746,
+          "total_krw": 13.067441627417578
+        },
+        "suppress_header": true,
+        "suppress_title": true,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "continuation_of": "expense_items",
+        "column_groups": [
+          {
+            "id": "total_label",
+            "title": "총 지출금액",
+            "column_ids": [
+              "expense_date",
+              "vendor",
+              "item",
+              "account",
+              "description"
+            ],
+            "width_pct": 63.07245214951398
+          },
+          {
+            "id": "supply_krw",
+            "title": "공급가액",
+            "column_ids": [
+              "supply_krw"
+            ],
+            "width_pct": 12.4962421084277
+          },
+          {
+            "id": "vat_krw",
+            "title": "부가세",
+            "column_ids": [
+              "vat_krw"
+            ],
+            "width_pct": 11.363864114640746
+          },
+          {
+            "id": "total_krw",
+            "title": "합계금액",
+            "column_ids": [
+              "total_krw"
+            ],
+            "width_pct": 13.067441627417578
+          }
+        ]
+      },
+      "evidence": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 24.433754259370616,
+          "column_2": 44.31749849669273,
+          "column_3": 31.248747243936663
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            },
+            "column_3": {
+              "min_row_height_pt": 22.7
+            }
+          },
+          "source_row_3": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            },
+            "column_3": {
+              "min_row_height_pt": 22.7
+            }
+          },
+          "source_row_4": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            },
+            "column_3": {
+              "min_row_height_pt": 22.7
+            }
+          }
+        }
+      },
+      "approval_record": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 23.862497494487876,
+          "column_2": 22.730006013229104,
+          "column_3": 15.904990980156343,
+          "column_4": 37.50250551212668
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 34.0
+            },
+            "column_2": {
+              "min_row_height_pt": 34.0
+            },
+            "column_3": {
+              "min_row_height_pt": 34.0
+            },
+            "column_4": {
+              "min_row_height_pt": 34.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1455 @@
+{
+  "definition_format": "flow_v2",
+  "template_key": "weekly_report",
+  "title": "주간보고서 (개인)",
+  "catalog_visibility": "official",
+  "owner": {
+    "kind": "public"
+  },
+  "facts_schema": {
+    "type": "object",
+    "properties": {
+      "author": {
+        "type": "object"
+      },
+      "created_date": {
+        "type": "object"
+      },
+      "native_metadata": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "native_grid_2": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_1",
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_1": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_1",
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "native_grid_5": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_1"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_1": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_1"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "native_grid_6": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_1"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_1": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_1"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "approval_record": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      }
+    },
+    "additionalProperties": false,
+    "required": [
+      "author",
+      "created_date",
+      "native_metadata",
+      "native_grid_2",
+      "native_grid_5",
+      "native_grid_6",
+      "approval_record"
+    ]
+  },
+  "authored_schema": {
+    "type": "object",
+    "properties": {
+      "department": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "previous_period": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "current_period": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "previous_week_tasks": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "업무 구분 (선택)"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "주요 업무 및 진행 상황 요약"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "업무 구분 (선택)"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 업무 및 진행 상황 요약"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "업무 구분 (선택)"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 업무 및 진행 상황 요약"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_4": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "업무 구분 (선택)"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 업무 및 진행 상황 요약"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3",
+            "source_row_4"
+          ],
+          "rows": {
+            "source_row_2": {
+              "column_1": "",
+              "column_2": ""
+            },
+            "source_row_3": {
+              "column_1": "",
+              "column_2": ""
+            },
+            "source_row_4": {
+              "column_1": "",
+              "column_2": ""
+            }
+          }
+        }
+      },
+      "current_week_tasks": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "업무 구분 (선택)"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "주요 업무 및 진행 상황 요약"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "업무 구분 (선택)"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 업무 및 진행 상황 요약"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "업무 구분 (선택)"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 업무 및 진행 상황 요약"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_4": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "업무 구분 (선택)"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 업무 및 진행 상황 요약"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3",
+            "source_row_4"
+          ],
+          "rows": {
+            "source_row_2": {
+              "column_1": "",
+              "column_2": ""
+            },
+            "source_row_3": {
+              "column_1": "",
+              "column_2": ""
+            },
+            "source_row_4": {
+              "column_1": "",
+              "column_2": ""
+            }
+          }
+        }
+      },
+      "next_week_plan": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "author_note": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "additionalProperties": false
+  },
+  "fields": [
+    {
+      "field_id": "author",
+      "origin": "facts",
+      "meaning": "작성자 이름",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "department",
+      "origin": "authored",
+      "meaning": "소속부서",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "created_date",
+      "origin": "facts",
+      "meaning": "작성일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "previous_period",
+      "origin": "authored",
+      "meaning": "전주",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "current_period",
+      "origin": "authored",
+      "meaning": "금주",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "previous_week_tasks",
+      "origin": "authored",
+      "meaning": "전주",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "current_week_tasks",
+      "origin": "authored",
+      "meaning": "금주",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "next_week_plan",
+      "origin": "authored",
+      "meaning": "차주 계획 (선택)",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "author_note",
+      "origin": "authored",
+      "meaning": "비고 (사용자 직접 작성)",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "native_metadata",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "native_grid_2",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "native_grid_5",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "native_grid_6",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "approval_record",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    }
+  ],
+  "writing_guide": "# 주간보고서 (개인)\n\n> 개인의 주간 업무 실적 및 진행 상황을 간략하게 기록합니다.\n\n| 작성자 이름 | 소속부서 | 작성일 |\n| --- | --- | --- |\n|  |  |  |\n\n## 보고 기간\n\n| 구분 | 기간 |\n| --- | --- |\n| 전주 |  |\n| 금주 |  |\n\n## 전주\n\n| 업무 구분 (선택) | 주요 업무 및 진행 상황 요약 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n\n## 금주\n\n| 업무 구분 (선택) | 주요 업무 및 진행 상황 요약 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n\n업무 구분은 필요한 경우 주업무 / 보조업무로 기재합니다. 요일별 구분은 하지 않습니다.\n\n## 차주 계획 (선택)\n\n| 내용 |\n| --- |\n|  |\n\n## 비고 (사용자 직접 작성)\n\n| 내용 |\n| --- |\n|  |\n\n## 결재·검토란\n\n| 검토·결재자 | 검토·결재일 | 결과 | 의견 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n\n\n등록 정의의 작성 가능 필드만 입력한다. 표는 order와 rows를 사용한다. 현재 근거에서 확인되지 않는 날짜, 담당자, 금액, 진행률, 결정 및 결재 결과는 기록하지 않는다. 소속부서와 사용자 직접 작성 항목은 비운다.",
+  "calculation_plan": {
+    "mode": "none",
+    "input_roles": [],
+    "outputs": []
+  },
+  "document_spec": {
+    "page": {
+      "size": "A4",
+      "orientation": "portrait",
+      "margin_pt": 48.2,
+      "header": "",
+      "footer": "",
+      "page_numbers": true
+    },
+    "groups": [
+      {
+        "id": "report",
+        "title": "주간보고서 (개인)"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "native_title",
+        "kind": "fixed",
+        "style": {
+          "font_size_pt": 25.0,
+          "foreground": "#23313E",
+          "bold": true,
+          "space_after_pt": 3.0
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "주간보고서 (개인)",
+        "level": "heading"
+      },
+      {
+        "id": "source_paragraph_1",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "개인의 주간 업무 실적 및 진행 상황을 간략하게 기록합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "native_metadata",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 25.5,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_metadata"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "작성자 이름",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "facts",
+                  "field_id": "author"
+                }
+              }
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 28.409660286601863
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "소속부서",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "department"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 37.4987473694759
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "작성일",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "facts",
+                  "field_id": "created_date"
+                }
+              }
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 34.09159234392224
+            }
+          }
+        ]
+      },
+      {
+        "id": "native_grid_2",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 22.7,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "보고 기간",
+        "repeat_header": false,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_grid_2"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "보고 기간",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "fixed",
+                "text": "전주"
+              },
+              "row_2": {
+                "kind": "fixed",
+                "text": "금주"
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 24.997494236744515,
+              "background": "#F0F3F5",
+              "bold": true
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "보고 기간",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "previous_period"
+                }
+              },
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "current_period"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 75.0025057632555
+            }
+          }
+        ]
+      },
+      {
+        "id": "previous_week_tasks",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 25.5,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "전주",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "previous_week_tasks"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "업무 구분 (선택)",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "주요 업무 및 진행 상황 요약",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 77.2699939867709
+            }
+          }
+        ]
+      },
+      {
+        "id": "current_week_tasks",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 25.5,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "금주",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "current_week_tasks"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "업무 구분 (선택)",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "주요 업무 및 진행 상황 요약",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 77.2699939867709
+            }
+          }
+        ]
+      },
+      {
+        "id": "source_paragraph_6",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "업무 구분은 필요한 경우 주업무 / 보조업무로 기재합니다. 요일별 구분은 하지 않습니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "native_grid_5",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 39.7,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "차주 계획 (선택)",
+        "repeat_header": false,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_grid_5"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "차주 계획 (선택)",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "next_week_plan"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 100.0
+            }
+          }
+        ]
+      },
+      {
+        "id": "native_grid_6",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 45.35,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "비고 (사용자 직접 작성)",
+        "repeat_header": false,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_grid_6"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "비고 (사용자 직접 작성)",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "author_note"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 100.0
+            }
+          }
+        ]
+      },
+      {
+        "id": "approval_record",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 34.0,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "결재·검토란",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "approval_record"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "검토·결재자",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 23.862497494487876
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "검토·결재일",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "결과",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 15.904990980156343
+            }
+          },
+          {
+            "id": "column_4",
+            "title": "의견",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 37.50250551212668
+            }
+          }
+        ]
+      }
+    ],
+    "default_style": {}
+  },
+  "sample_data": {
+    "facts": {},
+    "authored": {},
+    "label": "승인 양식 원본 (빈 양식)"
+  },
+  "asset_keys": [],
+  "render_spec": {
+    "renderer_key": "approved-native-flow",
+    "font_manifest_sha256": null,
+    "layout_version": 2
+  },
+  "source_definition_digest": "f08bd27b8511d79bd7e67fadea04dfc5e11243e7976a43dac66c8b59d3ee3faa",
+  "scope_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "x-user-authored-sections": [
+    "department",
+    "author_note"
+  ],
+  "_flow_print_layout": {
+    "version": 1,
+    "title_block_id": "native_title",
+    "page": {
+      "width_pt": 595.3,
+      "height_pt": 841.9,
+      "margin_top_pt": 51.0,
+      "margin_right_pt": 48.2,
+      "margin_bottom_pt": 48.2,
+      "margin_left_pt": 48.2
+    },
+    "theme": {
+      "accent": "#4F81BD",
+      "foreground": "#23313E",
+      "muted": "#5C6874",
+      "default_font_size_pt": 10.0,
+      "body_line_height": 1.15,
+      "title_size_pt": 25.0
+    },
+    "show_section_rule": true,
+    "header_text": "해줘  |  업무 문서 양식",
+    "header_style": {
+      "border_style": "none",
+      "font_size_pt": 8.0,
+      "foreground": "#5C6874",
+      "bold": true
+    },
+    "footer_text": "주간보고서 (개인)  |  ",
+    "footer_align": "right",
+    "footer_style": {
+      "font_size_pt": 8,
+      "foreground": "#5C6874",
+      "border_style": "none"
+    },
+    "rows": [
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_title"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "source_paragraph_1"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_metadata"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_grid_2"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "previous_week_tasks"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "current_week_tasks"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "source_paragraph_6"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_grid_5"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_grid_6"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "approval_record"
+            ]
+          }
+        ]
+      }
+    ],
+    "tables": {
+      "native_metadata": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 28.409660286601863,
+          "column_2": 37.4987473694759,
+          "column_3": 34.09159234392224
+        },
+        "suppress_header": false,
+        "suppress_title": true,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            },
+            "column_3": {
+              "min_row_height_pt": 25.5
+            }
+          }
+        }
+      },
+      "native_grid_2": {
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 24.997494236744515,
+          "column_2": 75.0025057632555
+        },
+        "suppress_header": true,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_1": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            }
+          },
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 22.7
+            },
+            "column_2": {
+              "min_row_height_pt": 22.7
+            }
+          }
+        }
+      },
+      "previous_week_tasks": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 22.730006013229104,
+          "column_2": 77.2699939867709
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "source_row_3": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "source_row_4": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          }
+        }
+      },
+      "current_week_tasks": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 22.730006013229104,
+          "column_2": 77.2699939867709
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "source_row_3": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "source_row_4": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          }
+        }
+      },
+      "native_grid_5": {
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 100.0
+        },
+        "suppress_header": true,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_1": {
+            "column_1": {
+              "min_row_height_pt": 39.7
+            }
+          }
+        }
+      },
+      "native_grid_6": {
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 100.0
+        },
+        "suppress_header": true,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_1": {
+            "column_1": {
+              "min_row_height_pt": 45.35
+            }
+          }
+        }
+      },
+      "approval_record": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 23.862497494487876,
+          "column_2": 22.730006013229104,
+          "column_3": 15.904990980156343,
+          "column_4": 37.50250551212668
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 34.0
+            },
+            "column_2": {
+              "min_row_height_pt": 34.0
+            },
+            "column_3": {
+              "min_row_height_pt": 34.0
+            },
+            "column_4": {
+              "min_row_height_pt": 34.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

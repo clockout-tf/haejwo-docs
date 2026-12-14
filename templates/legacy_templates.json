@@ -1,0 +1,11 @@
+{
+  "required_before_cutover": [
+    "weekly_report",
+    "periodic_report",
+    "meeting_minutes",
+    "expense_approval"
+  ],
+  "legacy_reads": "preserve",
+  "new_flow_required_before_cutover": true,
+  "note": "Fetch the real original DOCX/MD asset versions from the supplied product ZIP/test storage; do not manufacture them from D01–D13. Existing native templates retain legacy writing until validated flow version exists."
+}

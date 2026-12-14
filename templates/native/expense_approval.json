@@ -1,0 +1,652 @@
+{
+  "definition_format": "flow_v2",
+  "template_key": "expense_approval",
+  "title": "지출결의서",
+  "catalog_visibility": "official",
+  "owner": {
+    "kind": "public"
+  },
+  "facts_schema": {
+    "type": "object",
+    "properties": {
+      "author": {
+        "type": "object"
+      },
+      "created_date": {
+        "type": "object"
+      },
+      "expense_items": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "expense_date": {
+                  "type": "object",
+                  "description": "지출일자"
+                },
+                "vendor": {
+                  "type": "object",
+                  "description": "거래처"
+                },
+                "item": {
+                  "type": "object",
+                  "description": "지출항목"
+                },
+                "account": {
+                  "type": "object",
+                  "description": "계정과목"
+                },
+                "description": {
+                  "type": "object",
+                  "description": "세부 내역"
+                },
+                "supply_krw": {
+                  "type": "object",
+                  "description": "공급가액"
+                },
+                "vat_krw": {
+                  "type": "object",
+                  "description": "부가세"
+                },
+                "total_krw": {
+                  "type": "object",
+                  "description": "합계금액"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "expense_date",
+                "vendor",
+                "item",
+                "account",
+                "description",
+                "supply_krw",
+                "vat_krw",
+                "total_krw"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      }
+    },
+    "additionalProperties": false,
+    "required": [
+      "author",
+      "created_date",
+      "expense_items"
+    ]
+  },
+  "authored_schema": {
+    "type": "object",
+    "properties": {
+      "department": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "expense_title": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "purpose": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "payment_method": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "payment_due_date": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "evidence": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "증빙 종류"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "파일명 또는 링크"
+                },
+                "column_3": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "관련 지출 내역"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "fields": [
+    {
+      "field_id": "author",
+      "origin": "facts",
+      "meaning": "작성자 이름",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "department",
+      "origin": "authored",
+      "meaning": "소속부서",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "created_date",
+      "origin": "facts",
+      "meaning": "작성일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "expense_title",
+      "origin": "authored",
+      "meaning": "지출 제목",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "purpose",
+      "origin": "authored",
+      "meaning": "지출 목적",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "payment_method",
+      "origin": "authored",
+      "meaning": "지급방법",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "payment_due_date",
+      "origin": "authored",
+      "meaning": "지급 예정일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "expense_items",
+      "origin": "facts",
+      "meaning": "세부 지출 내역 (원)",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "evidence",
+      "origin": "authored",
+      "meaning": "증빙자료 첨부",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    }
+  ],
+  "writing_guide": "# 지출결의서\n\n> 업무상 발생한 지출 내역을 기록하고 지출 승인 및 회계처리에 활용합니다.\n\n| 작성자 이름 | 소속부서 | 작성일 |\n| --- | --- | --- |\n|  |  |  |\n\n## 지출 기본 정보\n\n| 항목 | 내용 |\n| --- | --- |\n| 지출 제목 |  |\n| 지출 목적 |  |\n| 지급방법 |  |\n| 지급 예정일 |  |\n\n## 세부 지출 내역 (원)\n\n| 지출일자 | 거래처 | 지출항목 | 계정과목 | 세부 내역 | 공급가액 | 부가세 | 합계금액 |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n|  |  |  |  |  |  |  |  |\n|  |  |  |  |  |  |  |  |\n|  |  |  |  |  |  |  |  |\n|  |  |  |  |  |  |  |  |\n| 총 지출금액 |  |  |  |  |  |  |  |\n\n합계금액 = 공급가액 + 부가세. 부가세는 증빙에 표시된 금액을 기재합니다.\n\n총 지출금액은 각 행의 합계금액을 합산합니다. Markdown은 계산 기능이 없으므로 해줘에서 산출한 금액을 반영하거나 직접 계산하여 입력합니다.\n\n## 증빙자료 첨부\n\n| 증빙 종류 | 파일명 또는 링크 | 관련 지출 내역 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 결재·검토란\n\n| 검토·결재자 | 검토·결재일 | 결과 | 의견 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n\n\n등록 정의의 작성 가능 필드만 입력한다. 표는 order와 rows를 사용한다. 현재 근거에서 확인되지 않는 날짜, 담당자, 금액, 진행률, 결정 및 결재 결과는 기록하지 않는다. 소속부서와 사용자 직접 작성 항목은 비운다.",
+  "calculation_plan": {
+    "mode": "domain",
+    "module_key": "native-expense",
+    "rule_version": 1,
+    "input_roles": [
+      {
+        "id": "native_expense_receipts",
+        "formats": [
+          "json",
+          "csv"
+        ],
+        "columns": [
+          {
+            "name": "receipt_id",
+            "type": "string",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "expense_date",
+            "type": "date",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "vendor",
+            "type": "string",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "item",
+            "type": "string",
+            "nullable": false,
+            "unit": "none"
+          },
+          {
+            "name": "account",
+            "type": "string",
+            "nullable": true,
+            "unit": "none"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "nullable": true,
+            "unit": "none"
+          },
+          {
+            "name": "supply_krw",
+            "type": "integer",
+            "nullable": false,
+            "unit": "KRW"
+          },
+          {
+            "name": "vat_krw",
+            "type": "integer",
+            "nullable": false,
+            "unit": "KRW"
+          }
+        ],
+        "key_columns": [
+          "receipt_id"
+        ],
+        "time_column": "expense_date",
+        "timezone": "Asia/Seoul",
+        "duplicate_policy": "reject",
+        "required": true
+      }
+    ],
+    "outputs": [
+      "expense_items"
+    ],
+    "parameters": {},
+    "tests": []
+  },
+  "document_spec": {
+    "page": {
+      "size": "A4",
+      "orientation": "portrait",
+      "margin_pt": 48.2,
+      "header": "",
+      "footer": "",
+      "page_numbers": true
+    },
+    "groups": [
+      {
+        "id": "report",
+        "title": "지출결의서"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "paragraph_0",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "업무상 발생한 지출 내역을 기록하고 지출 승인 및 회계처리에 활용합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "author",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "작성자 이름",
+        "level": "paragraph",
+        "binding": {
+          "origin": "facts",
+          "field_id": "author"
+        }
+      },
+      {
+        "id": "department",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "소속부서",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "department"
+        }
+      },
+      {
+        "id": "created_date",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "label": "작성일",
+        "level": "paragraph",
+        "binding": {
+          "origin": "facts",
+          "field_id": "created_date"
+        }
+      },
+      {
+        "id": "heading_2",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "지출 기본 정보",
+        "level": "heading"
+      },
+      {
+        "id": "expense_title",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "지출 제목",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "expense_title"
+        }
+      },
+      {
+        "id": "purpose",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "지출 목적",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "purpose"
+        }
+      },
+      {
+        "id": "payment_method",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "지급방법",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "payment_method"
+        }
+      },
+      {
+        "id": "payment_due_date",
+        "kind": "field",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "label": "지급 예정일",
+        "level": "paragraph",
+        "binding": {
+          "origin": "authored",
+          "field_id": "payment_due_date"
+        }
+      },
+      {
+        "id": "expense_items",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "세부 지출 내역 (원)",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "expense_items"
+        },
+        "columns": [
+          {
+            "id": "expense_date",
+            "title": "지출일자",
+            "binding": {
+              "kind": "row",
+              "field_id": "expense_date"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.363864114640746
+            }
+          },
+          {
+            "id": "vendor",
+            "title": "거래처",
+            "binding": {
+              "kind": "row",
+              "field_id": "vendor"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.935063633630625
+            }
+          },
+          {
+            "id": "item",
+            "title": "지출항목",
+            "binding": {
+              "kind": "row",
+              "field_id": "item"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.363864114640746
+            }
+          },
+          {
+            "id": "account",
+            "title": "계정과목",
+            "binding": {
+              "kind": "row",
+              "field_id": "account"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.935063633630625
+            }
+          },
+          {
+            "id": "description",
+            "title": "세부 내역",
+            "binding": {
+              "kind": "row",
+              "field_id": "description"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 16.47459665297124
+            }
+          },
+          {
+            "id": "supply_krw",
+            "title": "공급가액",
+            "binding": {
+              "kind": "row",
+              "field_id": "supply_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 12.4962421084277,
+              "text_align": "right"
+            }
+          },
+          {
+            "id": "vat_krw",
+            "title": "부가세",
+            "binding": {
+              "kind": "row",
+              "field_id": "vat_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 11.363864114640746,
+              "text_align": "right"
+            }
+          },
+          {
+            "id": "total_krw",
+            "title": "합계금액",
+            "binding": {
+              "kind": "row",
+              "field_id": "total_krw"
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 13.067441627417578,
+              "text_align": "right"
+            }
+          }
+        ]
+      },
+      {
+        "id": "paragraph_10",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "합계금액 = 공급가액 + 부가세. 부가세는 증빙에 표시된 금액을 기재합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "evidence",
+        "kind": "table",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "증빙자료 첨부",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "evidence"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "증빙 종류",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 24.433754259370616
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "파일명 또는 링크",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 44.31749849669273
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "관련 지출 내역",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_3"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 31.248747243936663
+            }
+          }
+        ]
+      },
+      {
+        "id": "approval_heading",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "결재·검토란",
+        "level": "heading"
+      },
+      {
+        "id": "approval_record",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "검토·결재자 | 검토·결재일 | 결과 | 의견",
+        "level": "paragraph"
+      }
+    ],
+    "default_style": {}
+  },
+  "sample_data": {
+    "facts": {},
+    "authored": {},
+    "label": "승인 양식 원본 (빈 양식)"
+  },
+  "asset_keys": [],
+  "render_spec": {
+    "renderer_key": "approved-native-flow",
+    "font_manifest_sha256": null,
+    "layout_version": 1
+  },
+  "source_definition_digest": "c8839f7fb470c21ecaf4a25d5ff77062889b8fc3b4227c7cd96c3b51ea9513b8",
+  "scope_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "x-user-authored-sections": [
+    "department"
+  ]
+}

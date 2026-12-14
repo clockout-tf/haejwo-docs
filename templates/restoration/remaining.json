@@ -1,0 +1,3475 @@
+{
+  "templates": {
+    "D03-01": {
+      "policy": {
+        "id": "D03-01",
+        "title": "금융 거래 기간 종합 내부 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "경영진 요약·업무 방향·부서별 해석·권고·3쪽 자료 해석 및 운영상 제한 전체(숫자 포함).",
+        "locked": "지표 정의·공식·KPI·계산표·차트의 실제 값. 문장 내 수치는 작성 영역.",
+        "omit": "별도 삭제 없음.",
+        "structure": "실제 관측 월 행, 연도 열 가변. 필수 의미 행 제거 시 표 표시 범위 명시",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 이전 제안 유지(별도 확인)"
+      },
+      "source": "D03-01_01.pdf:p1~p3",
+      "originals": [
+        "054c6c3e3db7906c6c9752c48c9d1ef4f1d9a620e82afb280e5e8c16793d608d"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0003"
+        ],
+        "r02.c1": [
+          "observation_span"
+        ],
+        "r03.c1": [
+          "source_p01_t0004",
+          "customers",
+          "customer_definition"
+        ],
+        "r03.c2": [
+          "source_p01_t0005",
+          "transactions",
+          "observed_months"
+        ],
+        "r03.c3": [
+          "source_p01_t0006",
+          "income",
+          "income_count"
+        ],
+        "r03.c4": [
+          "source_p01_t0007",
+          "expense",
+          "expense_count"
+        ],
+        "r04.c1": [
+          "source_p01_t0008",
+          "source_p01_t0009"
+        ],
+        "r05.c1": [
+          "annual_kpis"
+        ],
+        "r06.c1": [
+          "source_p01_t0020"
+        ],
+        "r06.c2": [
+          "source_p01_t0022"
+        ],
+        "r07.c1": [
+          "cashflow"
+        ],
+        "r08.c1": [
+          "source_p01_t0025",
+          "source_p01_t0026"
+        ],
+        "r09.c1": [
+          "executive_summary"
+        ],
+        "r10.c1": [
+          "source_p01_t0027"
+        ],
+        "r10.c2": [
+          "cashflow_facts"
+        ],
+        "r11.c1": [
+          "cashflow_advice"
+        ],
+        "r12.c1": [
+          "source_p01_t0028"
+        ],
+        "r12.c2": [
+          "customer_product_facts"
+        ],
+        "r13.c1": [
+          "product_advice"
+        ],
+        "r14.c1": [
+          "source_p01_t0029"
+        ],
+        "r14.c2": [
+          "annual_quality"
+        ],
+        "r15.c1": [
+          "index_title"
+        ],
+        "r16.c1": [
+          "monthly_bundle_index"
+        ],
+        "r17.c1": [
+          "index_note"
+        ],
+        "r18.c1": [
+          "coverage_note"
+        ],
+        "r19.c1": [
+          "source_p03_t0003"
+        ],
+        "r20.c1": [
+          "source_p03_t0004",
+          "definitions_heading"
+        ],
+        "r21.c1": [
+          "source_p03_t0006"
+        ],
+        "r21.c2": [
+          "source_p03_t0007"
+        ],
+        "r22.c1": [
+          "source_p03_t0008"
+        ],
+        "r22.c2": [
+          "source_p03_t0009"
+        ],
+        "r23.c1": [
+          "source_p03_t0010"
+        ],
+        "r23.c2": [
+          "source_p03_t0011"
+        ],
+        "r24.c1": [
+          "source_p03_t0012"
+        ],
+        "r25.c1": [
+          "source_p03_t0013"
+        ],
+        "r25.c2": [
+          "source_p03_t0014"
+        ],
+        "r26.c1": [
+          "source_p03_t0015"
+        ],
+        "r26.c2": [
+          "source_p03_t0016"
+        ],
+        "r27.c1": [
+          "source_p03_t0017"
+        ],
+        "r27.c2": [
+          "source_p03_t0018"
+        ],
+        "r28.c1": [
+          "source_p03_t0019"
+        ],
+        "r28.c2": [
+          "source_p03_t0020"
+        ],
+        "r29.c1": [
+          "source_p03_t0021"
+        ],
+        "r29.c2": [
+          "source_p03_t0022"
+        ],
+        "r30.c1": [
+          "source_p03_t0023"
+        ],
+        "r30.c2": [
+          "source_p03_t0024"
+        ],
+        "r31.c1": [
+          "source_p03_t0025",
+          "source_p03_t0026"
+        ],
+        "r32.c1": [
+          "source_p03_t0027",
+          "management_interpretation"
+        ],
+        "r32.c2": [
+          "source_p03_t0028"
+        ],
+        "r33.c1": [
+          "source_p03_t0029",
+          "service_interpretation"
+        ],
+        "r33.c2": [
+          "source_p03_t0030"
+        ],
+        "r34.c1": [
+          "source_p03_t0031",
+          "marketing_interpretation"
+        ],
+        "r34.c2": [
+          "source_p03_t0032"
+        ],
+        "r35.c1": [
+          "source_p03_t0033",
+          "product_interpretation"
+        ],
+        "r35.c2": [
+          "source_p03_t0034"
+        ],
+        "r36.c1": [
+          "source_p03_t0035",
+          "data_interpretation"
+        ],
+        "r36.c2": [
+          "source_p03_t0036"
+        ],
+        "r37.c1": [
+          "source_p03_t0037",
+          "source_p03_t0038"
+        ],
+        "r38.c1": [
+          "source_p03_t0039"
+        ],
+        "r38.c2": [
+          "input_note",
+          "rounding_note"
+        ],
+        "r39.c1": [
+          "source_p03_t0040"
+        ],
+        "r39.c2": [
+          "tag_note",
+          "availability_note"
+        ],
+        "r40.c1": [
+          "source_p03_t0041"
+        ],
+        "r40.c2": [
+          "operating_limits",
+          "comparison_note",
+          "color_note"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "executive_summary": "기간별 핵심 변화와 판단 근거",
+        "cashflow_advice": "입·출금·순흐름 변화와 관리 조치",
+        "product_advice": "고객·목표 태그와 상품 활용 해석",
+        "management_interpretation": "경영진의 의사결정에 필요한 변화",
+        "service_interpretation": "서비스 사용·소비 현상과 확인 과제",
+        "marketing_interpretation": "목표 고객과 확인 가능한 접점",
+        "product_interpretation": "상품 관련 거래와 후속 탐색",
+        "data_interpretation": "누락·불일치·관측 범위와 확인 사항",
+        "operating_limits": "제공 기간·결측·인과 해석의 제한"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "구조와 그룹은 대체로 대응. 금액과 등락의 부호·정밀도 차이는 계산 근거 대사 필요.",
+      "review_state": "HOLD"
+    },
+    "D03-02": {
+      "policy": {
+        "id": "D03-02",
+        "title": "금융 거래 월간 내부 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "경영진 브리핑·부서별 해석 및 다음 달 실행 제안·데이터 품질 및 운영 유의사항 전체.",
+        "locked": "실제 거래·집계·KPI·표·차트 값과 공식은 잠금. 품질 수치가 포함된 작성 문단은 전체 편집.",
+        "omit": "데이터 품질 및 운영 유의사항은 유지. 예시 수치 고정 금지.",
+        "structure": "당월/전월/비중 관련 행·열은 표시 기준 검증. 관련 지표를 숨겨 검증 우회 금지",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D03-02_01~24.pdf:p1 경영진 핵심 브리핑",
+      "originals": [
+        "23e7d75c8fdacdfa69793b318df672c5267fc9ea5d55e427c642a6719baaeb4c",
+        "ab354c589ac5ca3ec9c74a4d1bbaa0ec4890abd68576c21a7a608b61d895bfc9",
+        "b5354802f3fe7a0fb4c8b3b566aa3908ea1b0c213bf79746317ab718a8f4f6c9",
+        "b121f636e2cbc97744374eaa62c26fe51c8859dccaef23496c51f368286f7669",
+        "3c9b317a98ebc0dd72af131043b64d5b22529ed05e9912123e86e1dcb4f251fe",
+        "46ca0de740c4132f5f85f867b451580cf1aa0b3496fce6cbd7eafda6c4affbcc",
+        "937356f6a141ad3c570fa1566f6eb368f4706af99a6ee2c8c29ddb0cc8988abf",
+        "a8496050b289114f7d6c19b47816c00961e2fc919e2a4d3ba3e018d1a5a8418e",
+        "9775dbaf3228b9fc38f3814d2a60083d13d8249123bab91280b2202dc58bba93",
+        "60c946892943bba379afbf2b39109765aa6fbdf67fb3f4081784221b76ad0309",
+        "1e7114923ae2638ee505e923300a5153894a66f82f4c36383e9b0f5cf4a01009",
+        "6254f91e7a958b290b256309ba48164d3f1a0e96f7ab689058f5851f87f72c96",
+        "87180e628790396336a3ab84606eb928cdab5188141df07f21f307963aa68c45",
+        "ce6510f82a43014f9d0e3b8b7340d01d0ee7f28e44aceeef130cafc9b5e55a09",
+        "d37ad25cadd2712b3e1bc6dfc1ab0d8ed7533f8c688f1238df5e56f01a2267a9",
+        "e6c6e3fedbd92ad8b639af26f797bba9ac86f66ec6310f998275883ed33177d2",
+        "ab0a1747564a337640e1e87bc7ae32bf4ecc4453cbda23f9f4c731f0373267dc",
+        "51e24178fbbade0766594d78b212d445f68eade7875d9200aa641bf358175529",
+        "09fb3cc4adca3e9e575aa77decade044bfae000f10eec150d4a660896630a65f",
+        "883b113857a5d8b7dcc4685fa85cb7578c409ec5137acc726127216de2dad914",
+        "0d127cf3704160f6e96dfef99352c1b193bfc5f46474d0413b86ff65064662cd",
+        "f4f5b754691d1ec9b994ebbd8d0ca55e6da38cfcc266bbfdf3e58ebaa342b31a",
+        "63489b0e771264e96ec4843ab8d02da5419266e24574f60c1356f3022467fd8b",
+        "071ceae9f7ce0af037a359f6b76cb0b5a3d457f2ea3b8defba19e7b5d80c168a"
+      ],
+      "groups": {
+        "r01.c1": [
+          "month_title"
+        ],
+        "r02.c1": [
+          "observation"
+        ],
+        "r03.c1": [
+          "source_p01_t0003",
+          "executive_brief"
+        ],
+        "r04.c1": [
+          "source_p01_t0004",
+          "source_heading_monthly",
+          "source_p01_t0006"
+        ],
+        "r05.c1": [
+          "monthly_kpis"
+        ],
+        "r06.c1": [
+          "source_p01_t0020",
+          "source_heading_categories"
+        ],
+        "r06.c2": [
+          "source_p01_t0022",
+          "source_heading_goals"
+        ],
+        "r07.c1": [
+          "outgoing_categories"
+        ],
+        "r07.c2": [
+          "goals",
+          "source_goal_summary"
+        ],
+        "r08.c1": [
+          "merchant_payroll"
+        ],
+        "r09.c1": [
+          "source_p01_t0052",
+          "source_p01_t0053"
+        ],
+        "r10.c1": [
+          "source_p01_t0054"
+        ],
+        "r10.c2": [
+          "analytics_facts",
+          "analytics_interpretation"
+        ],
+        "r11.c1": [
+          "source_p01_t0055"
+        ],
+        "r11.c2": [
+          "crm_facts",
+          "crm_interpretation"
+        ],
+        "r12.c1": [
+          "source_p01_t0056"
+        ],
+        "r12.c2": [
+          "product_facts",
+          "product_interpretation"
+        ],
+        "r13.c1": [
+          "source_p01_t0057",
+          "source_p01_t0058"
+        ],
+        "r14.c1": [
+          "balance_continuity",
+          "quality_and_operations",
+          "quality_missing",
+          "kpi_formula"
+        ],
+        "footer": [
+          "input_files"
+        ]
+      },
+      "writing": {
+        "executive_brief": "당월 순흐름과 비교 변화·주요 요인",
+        "analytics_interpretation": "주요 지표의 변화·서비스 해석·다음 달 확인",
+        "crm_interpretation": "목표 고객 구성과 CRM 실행·한계",
+        "product_interpretation": "상품 연관 거래와 다음 달 검증",
+        "quality_and_operations": "자료 품질 수치와 사용 제한"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "24개 원본에서 작성된 상단 브리핑 카드가 이전 출력에는 비어 있음.",
+      "review_state": "HOLD"
+    },
+    "D04-01": {
+      "policy": {
+        "id": "D04-01",
+        "title": "하루의 투자 Morning Brief",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "자료 상태·범위 표시 문안; 오늘의 리서치; 기업 및 테마 분석; 오늘의 검토 안건; 2쪽 분석·확인 문장 및 작성 셀; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "실제 보고 기준일·집계 창·문서 수·ID·발행 시각·달력·근거; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "2문서 고정 표시 상한 해제",
+        "structure": "문서 패널과 안건 가변, 긴 문단·문서 3개 이상 페이지 증가",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D04-01_01~03.pdf:p1 오늘의 리서치·검토 안건, p2 기업·테마 분석",
+      "originals": [
+        "c9b08163c751343489544002fa286eb9b365e9165ebf31f501467db79790213c",
+        "2b938adaacdb61c770162b2f44d1441218cde9d05956282980c2e412edfb5248",
+        "5ae2210075b7c44fdd68bf746614d6ec550bbec7aa6d65667d52d9868ffca700"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0004"
+        ],
+        "r02.c1": [
+          "source_p01_t0005",
+          "source_p01_t0006"
+        ],
+        "r03.c1": [
+          "source_p01_t0007"
+        ],
+        "r04.c1": [
+          "report_date",
+          "calendar_period",
+          "calendar",
+          "source_p01_t0015",
+          "document_count",
+          "source_p01_t0016",
+          "source_p01_t0017",
+          "coverage_window_start",
+          "coverage_window_end",
+          "source_p01_t0018",
+          "market_observation",
+          "source_p01_t0019",
+          "coverage_status",
+          "source_authority",
+          "source_timezone",
+          "source_p01_t0020",
+          "coverage_description"
+        ],
+        "r04.c2": [
+          "source_p01_t0021",
+          "research_headline",
+          "research_narrative",
+          "source_p01_t0022",
+          "companies_and_themes",
+          "source_p01_t0023",
+          "agenda",
+          "scope_limit"
+        ],
+        "r05.c1": [
+          "source_p02_t0004"
+        ],
+        "r06.c1": [
+          "source_p02_t0005"
+        ],
+        "r07.c1": [
+          "research_topic"
+        ],
+        "r08.c1": [
+          "analysis_reference"
+        ],
+        "r09.c1": [
+          "source_p02_t0007",
+          "source_documents",
+          "source_scope",
+          "source_p02_t0008",
+          "source_p02_t0010"
+        ],
+        "r09.c2": [
+          "morning_notes",
+          "request_materials",
+          "source_p02_t0016"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "research_headline": "실제 문서와 주제에 근거한 오늘의 제목",
+        "research_narrative": "당일 자료의 공통점과 중요한 차이",
+        "coverage_status": "자료 확보 상태와 미확인 범위",
+        "coverage_description": "실제 문서·시점 범위",
+        "companies_and_themes": "문서별 기업·테마와 분석 차이",
+        "agenda": "의사결정 또는 조사 질문과 필요 근거",
+        "research_topic": "다룰 주제와 기준",
+        "morning_notes_heading": "실제 수록 문서별 작성 제목",
+        "morning_notes_interpretation": "각 문서의 주장과 근거 해석",
+        "morning_notes_check": "각 문서의 확인할 실증 자료",
+        "request_materials": "실제 안건에 대응하는 자료 요청"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본 해당 작성 설명이 대체로 공란으로 보이며 실데이터 작성·편집 재확인 필요.",
+      "review_state": "HOLD"
+    },
+    "D04-03": {
+      "policy": {
+        "id": "D04-03",
+        "title": "기업 업데이트 / Company Update",
+        "status": "template",
+        "status_ko": "양식 전용",
+        "author": "핵심 판단; 변경 해석; 실증 확인 과제; 후속 조치; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "기업·테마 실제 분류·발행 시각·수록 기간·문서 수·실제 판단 변화 횟수·근거; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "정식 보고서 목록·정식 표시에서 제외. 양식 목록에는 유지",
+        "structure": "타임라인 전부 또는 명시 범위, 비교 행 가변",
+        "notes": "등록 양식 전용 유지. 정식 보고서 카탈로그에는 표시하지 않음."
+      },
+      "source": "D04-03_01.pdf:p1 핵심 판단·판단 타임라인·후속 조치",
+      "originals": [
+        "7d00bb03c03c2e76e55ec3824fba86162974ffc0179b59b1186c710353040029"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0004"
+        ],
+        "r02.c1": [
+          "company_context"
+        ],
+        "r03.c1": [
+          "b_interpretation"
+        ],
+        "r04.c1": [
+          "scope_display"
+        ],
+        "r05.c1": [
+          "source_p01_t0005",
+          "b_document_count",
+          "document_year_caption",
+          "source_p01_t0006",
+          "latest_published_display",
+          "source_p01_t0007",
+          "judgment_change_display",
+          "source_p01_t0008",
+          "latest_judgment",
+          "source_p01_t0009",
+          "price_data_note",
+          "source_p01_t0010",
+          "source_basis_note"
+        ],
+        "r05.c2": [
+          "source_p01_t0012",
+          "b_assessment",
+          "source_p01_t0013",
+          "b_documents",
+          "source_p01_t0014",
+          "b_comparisons",
+          "source_p01_t0018",
+          "b_follow_up"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "assessment": "수록 기업·테마의 문서별 판단과 변화",
+        "interpretation": "관측된 판단 변화와 시점 차이",
+        "verification_tasks": "판단을 비교하기 위해 필요한 외부 근거",
+        "follow_up": "불확실성을 남긴 후속 조사",
+        "comparison_tasks": "실제 문서쌍별 차이와 실증 확인"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "핵심 판단 공란, 후속 문단이 2쪽까지 길게 반복됨. 정책상 양식 선택용·정식 목록 제외는 PDF만으로 판정 불가.",
+      "review_state": "HOLD"
+    },
+    "D04-04": {
+      "policy": {
+        "id": "D04-04",
+        "title": "산업·기업 비교 / Industry·Peer Analysis",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "산업 관점; 기업 선택·동적 기업 열 제목; 비교 항목·정성 셀; 판단 흐름·비교 한계·리서치 방향; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "원본 기업명·문서 수·최종 발행일·원문 인용·실제 계산값·근거; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "2개 기업 열 고정 제한 해제",
+        "structure": "비교 기업 수·비교 항목 가변. 공통 표 형식 유지. AI 및 사용자 열 제목/셀 수정 가능(필수 구조는 템플릿 편집)",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D04-04_01.pdf:p1 산업 문서의 정성적 관점·비교 분석",
+      "originals": [
+        "5c90853c800d6cb95cbfbe76951aee24791f4f335d8849cec75bd1e10b9102ec"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0004"
+        ],
+        "r02.c1": [
+          "industry_context"
+        ],
+        "r03.c1": [
+          "comparison_selection"
+        ],
+        "r04.c1": [
+          "analysis_span"
+        ],
+        "r05.c1": [
+          "source_p01_t0005",
+          "selected_docs",
+          "source_p01_t0006",
+          "source_p01_t0007",
+          "judgment_counts",
+          "source_p01_t0009",
+          "limits_and_timing",
+          "source_p01_t0010",
+          "source_documents",
+          "citation_convention"
+        ],
+        "r05.c2": [
+          "source_p01_t0012",
+          "industry_interpretation",
+          "source_p01_t0013",
+          "company_evidence",
+          "company_qualitative",
+          "source_p01_t0021",
+          "comparison_strategy"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "comparison_selection": "비교 대상과 실제 문서의 주요 변수",
+        "industry_interpretation": "문서별 관점과 차이",
+        "limits_and_timing": "문서 시점·비교 범위·자료 한계",
+        "comparison_strategy": "변수 확인 및 후속 리서치 방향"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본의 관점·분석 작성 본문이 공란이며 사이드바가 별도 쪽으로 넘침.",
+      "review_state": "HOLD"
+    },
+    "D04-05": {
+      "policy": {
+        "id": "D04-05",
+        "title": "보유 종목 위험 요인 / Portfolio Research Monitor",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "우선 확인·자료 공백·일반 검토 카드 제목과 본문; 판단 해석; 검토 규칙 설명·표시 범위 문안; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "원본 ID·발행일·경과일·입력 관심 목록·실측 근거; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "4개 카드 고정 제한 해제",
+        "structure": "관심 종목 수에 따라 카드·줄·페이지 증감. Enter와 자연 줄바꿈. 일정 간격 유지",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D04-05_01.pdf:p1 보유 종목 위험 요인",
+      "originals": [
+        "aa0ceeab5f1ce27ea38886c5b09f6647cef1a4d93cb762a1f658f0a546389a2a"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0004"
+        ],
+        "r02.c1": [
+          "source_p01_t0005"
+        ],
+        "r03.c1": [
+          "risk_summary"
+        ],
+        "r04.c1": [
+          "analysis_span"
+        ],
+        "r05.c1": [
+          "source_p01_t0006",
+          "watchlist",
+          "source_p01_t0007",
+          "source_p01_t0008",
+          "source_p01_t0009",
+          "source_p01_t0010",
+          "source_p01_t0011",
+          "rule_definition",
+          "rule_explanation",
+          "source_p01_t0012",
+          "source_documents",
+          "scope_narrative"
+        ],
+        "r05.c2": [
+          "risk_notes"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "risk_summary": "관심 종목의 위험과 우선 확인 이유",
+        "scope_narrative": "관심 목록과 실제 보유 여부의 구분",
+        "rule_explanation": "자료 공백·경과일 등 분류 기준",
+        "risk_notes_heading": "실제 항목별 위험 제목",
+        "risk_notes_interpretation": "해당 문서에 근거한 항목별 해석",
+        "risk_notes_check": "항목별 확인할 근거"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본의 항목별 해석과 후속 내용이 비어 있으며 사이드바가 별도 쪽으로 넘침.",
+      "review_state": "HOLD"
+    },
+    "D05-01": {
+      "policy": {
+        "id": "D05-01",
+        "title": "교육 성과 및 운영 현황 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 진단; 운영 활용 의견; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "활성 학습자·세션·수료·비율·주간 기간·이벤트·사용자·차트·월간 합계; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "5주 고정 행 수 해제. 월간 합계는 유지",
+        "structure": "월요일~일요일, 월경계 절단 4~6행; 월 합계 마지막 고정 의미 행. 기간 변경 시 새 계산",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D05-01_01~02.pdf:p1 핵심 진단·운영 활용",
+      "originals": [
+        "c896e6c10962da23583793eee01bcce27f0d630e2ec139ff4a2b0d9c1998dfe7",
+        "1ed8cf0980ab522728355dfee4bed0cc90b74fce3b6a108857e077217f017412"
+      ],
+      "groups": {
+        "title": [
+          "b_period_label"
+        ],
+        "r01.c1": [
+          "b_report_title"
+        ],
+        "r02.c1": [
+          "b_coverage"
+        ],
+        "r03.c1": [
+          "b_active_users",
+          "b_active_users_note"
+        ],
+        "r03.c2": [
+          "b_sessions",
+          "b_org_course_note"
+        ],
+        "r03.c3": [
+          "b_completed_sessions",
+          "b_completed_sessions_note"
+        ],
+        "r03.c4": [
+          "b_completion_rate",
+          "b_completion_rate_note"
+        ],
+        "r04.c1": [
+          "weekly_sessions"
+        ],
+        "r05.c1": [
+          "week_rule"
+        ],
+        "r06.c1": [
+          "b_weeks"
+        ],
+        "r07.c1": [
+          "b_month_total"
+        ],
+        "r08.c1": [
+          "b_diagnosis"
+        ],
+        "r09.c1": [
+          "b_operations"
+        ],
+        "r10.c1": [
+          "b_session_note"
+        ],
+        "footer": [
+          "b_source_names"
+        ]
+      },
+      "writing": {
+        "diagnosis": "핵심 진단",
+        "operations": "운영 활용"
+      },
+      "original_meaning_order": [
+        {
+          "section": "헤더와 범위",
+          "expectation": "월·기간·부서·출처를 해당 실행 입력에 맞게 표시"
+        },
+        {
+          "section": "KPI 4개",
+          "expectation": "월 고유 학습자, 최초 이벤트 귀속 세션, 수료 이벤트 발생 세션, 수료 세션/세션 비율 및 조직·과정 수"
+        },
+        {
+          "section": "01 주별 학습 이용량",
+          "expectation": "기간별 세션 차트와 주간 표의 동일 값 연결; 4~6개 주 가능"
+        },
+        {
+          "section": "02 주간 성과 세부 현황",
+          "expectation": "월 경계 절단 주의 이벤트·세션·활성 사용자·수료·비율과 별도 월간 합계/고유 행"
+        },
+        {
+          "section": "핵심 진단",
+          "expectation": "관측 주간 값·월 세션 및 수료 비율을 근거로 해석; 값이 없으면 미관측"
+        },
+        {
+          "section": "운영 활용",
+          "expectation": "확인 가능한 수집 공백이나 수료 데이터의 한계를 바탕으로 점검 작업을 작성; 원인·성과를 단정하지 않음"
+        },
+        {
+          "section": "주의와 출처",
+          "expectation": "수료 발생률은 공식 이수율이 아니며 세션 경과 중앙값은 실제 시청시간이 아니다"
+        }
+      ],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본 작성 본문 공란. 비율 정밀도와 주간 고유 인원은 원자료·귀속 규칙 대사 필요.",
+      "review_state": "HOLD"
+    },
+    "D05-02": {
+      "policy": {
+        "id": "D05-02",
+        "title": "교육 과정별 성과 분석 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 진단; 운영 활용 문장; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "활성 과정·학습 세션·수료 미발생·우선 점검 후보 4개 모두; 세션·수료·퀴즈 지표; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "후보 부족 시 가짜 빈 행 제거",
+        "structure": "과정 집계·상위 N·실제 후보 수 가변, 부족 행 제거",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D05-02_01~02.pdf:p1 핵심 진단·운영 활용",
+      "originals": [
+        "634a7ecdd59e9b4eb96262bca6891343216cf4f32d426065c2c7332bd2f82c68",
+        "6ae1daa733475323693c16b5683acc0ccd2d5af682a9d3495f79e39a7a3ef684"
+      ],
+      "groups": {
+        "r01.c1": [
+          "period_label"
+        ],
+        "r02.c1": [
+          "source_p01_t0002"
+        ],
+        "r03.c1": [
+          "coverage"
+        ],
+        "r04.c1": [
+          "source_p01_t0003",
+          "active_groups",
+          "source_p01_t0004"
+        ],
+        "r04.c2": [
+          "source_p01_t0005",
+          "sessions",
+          "source_p01_t0006"
+        ],
+        "r04.c3": [
+          "source_p01_t0007",
+          "no_completion_groups",
+          "no_completion_share"
+        ],
+        "r04.c4": [
+          "source_p01_t0008",
+          "priority_groups",
+          "source_p01_t0009"
+        ],
+        "r05.c1": [
+          "session_chart"
+        ],
+        "r06.c1": [
+          "participation_note",
+          "source_p01_t0041"
+        ],
+        "r07.c1": [
+          "inspection_rows"
+        ],
+        "r08.c1": [
+          "inspection_rule",
+          "inspection_groups"
+        ],
+        "r09.c1": [
+          "diagnosis"
+        ],
+        "r10.c1": [
+          "operations"
+        ],
+        "r11.c1": [
+          "limits"
+        ],
+        "footer": [
+          "source_files"
+        ]
+      },
+      "writing": {
+        "diagnosis": "핵심 진단",
+        "operations": "운영 활용"
+      },
+      "original_meaning_order": [
+        "월간 KPI: 활성 과정·세션·수료 미발생·우선 점검 후보",
+        "01 과정별 세션 상위: 참여 규모이며 성과 순위 아님",
+        "02 수료 발생률 우선 점검: 10세션 이상, 수료율 오름차순, 동률 세션 내림차순 및 월간 합계",
+        "핵심 진단: 최우선 실제 과정·세션과 미발생·우선 후보 수",
+        "운영 활용: 수료 조건과 재생·진도 기록 확인",
+        "주의: 등록 대상·기한 미제공, 공식 이수율 및 품질 저하 단정 금지"
+      ],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본에 해당 작성 문단이 나타나지 않음. 원본과 다른 두 자리 비율의 표시 계약도 확인 필요.",
+      "review_state": "HOLD"
+    },
+    "D05-03": {
+      "policy": {
+        "id": "D05-03",
+        "title": "조직별 교육 성과 분석 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 진단; 운영 활용 문장; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "활성 조직·세션·수료 미발생·점검 후보·조직별 계산값; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "후보 부족 시 가짜 빈 행 제거",
+        "structure": "D05-02와 동일 구조, 조직 그룹에 맞춰 실제 행",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 이전 제안 유지(별도 확인)"
+      },
+      "source": "D05-03_01~02.pdf:p1 핵심 진단·운영 활용",
+      "originals": [
+        "af99544e54c08bc94d468d947b268291932293b5d0eafa318e602f24dac39d9d",
+        "459bf5f7fa113ed21c919c290d9816d993538c1eb7dfdee019fb1b1011296b7d"
+      ],
+      "groups": {
+        "r01.c1": [
+          "period_label"
+        ],
+        "r02.c1": [
+          "source_p01_t0002"
+        ],
+        "r03.c1": [
+          "coverage"
+        ],
+        "r04.c1": [
+          "source_p01_t0003",
+          "active_groups",
+          "source_p01_t0004"
+        ],
+        "r04.c2": [
+          "source_p01_t0005",
+          "sessions",
+          "source_p01_t0006"
+        ],
+        "r04.c3": [
+          "source_p01_t0007",
+          "no_completion_groups",
+          "no_completion_share"
+        ],
+        "r04.c4": [
+          "source_p01_t0008",
+          "priority_groups",
+          "source_p01_t0009"
+        ],
+        "r05.c1": [
+          "session_chart"
+        ],
+        "r06.c1": [
+          "participation_note",
+          "source_p01_t0041"
+        ],
+        "r07.c1": [
+          "inspection_rows"
+        ],
+        "r08.c1": [
+          "inspection_rule",
+          "inspection_groups"
+        ],
+        "r09.c1": [
+          "diagnosis"
+        ],
+        "r10.c1": [
+          "operations"
+        ],
+        "r11.c1": [
+          "limits"
+        ],
+        "footer": [
+          "source_files"
+        ]
+      },
+      "writing": {
+        "diagnosis": "핵심 진단",
+        "operations": "운영 활용"
+      },
+      "original_meaning_order": [
+        "월간 KPI: 활성 조직·세션·수료 미발생·우선 후보",
+        "01 조직별 세션 상위: 참여 규모이며 성과 순위 아님",
+        "02 수료 발생률 우선 점검 조직과 월간 합계",
+        "핵심 진단: 실제 최우선 조직·세션 및 수료 미발생/우선 후보 수",
+        "운영 활용: 수강 등록·기한·원천 기록 확인 및 지원",
+        "주의: 등록 대상·기한 미제공, 조직 우열·품질 저하 단정 금지"
+      ],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본에 해당 작성 문단이 나타나지 않음. 표의 비율 정밀도 확인 필요.",
+      "review_state": "HOLD"
+    },
+    "D05-04": {
+      "policy": {
+        "id": "D05-04",
+        "title": "학습 정체 및 위험군 관리 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 진단·운영 활용 전체. 판정 기준/실무 확인 열에서 화살표 뒤 실행·확인 제안은 편집.",
+        "locked": "분류, 월말 조합 수, 실제 분류 조건(최고/최신 진도, 미활동 기간, 수료 이벤트) 및 계산·차트.",
+        "omit": "판정 기준과 실무 확인을 논리적으로 분리. 기존 한 열로 표시 가능.",
+        "structure": "실제 주간/지원 후보 행 및 차트, 행 숨김은 집계와 분리",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D05-04_01~02.pdf:p1 핵심 진단·운영 활용·월말 분포",
+      "originals": [
+        "b40209d86cdc86643b583fa0cd97c220725fbf3e65ccdf03913644145f4ea892",
+        "413ad28f3dc7e65623d00d72a4e144bd3ea720dfecff40917cc4ef73d3f2bc38"
+      ],
+      "groups": {
+        "r01.c1": [
+          "period_label"
+        ],
+        "r02.c1": [
+          "source_p01_t0002"
+        ],
+        "r03.c1": [
+          "coverage"
+        ],
+        "r04.c1": [
+          "source_p01_t0003",
+          "pairs",
+          "source_p01_t0004"
+        ],
+        "r04.c2": [
+          "source_p01_t0005",
+          "support",
+          "support_share"
+        ],
+        "r04.c3": [
+          "source_p01_t0006",
+          "learners",
+          "source_p01_t0007"
+        ],
+        "r04.c4": [
+          "source_p01_t0008",
+          "pre_completion",
+          "source_p01_t0009"
+        ],
+        "r05.c1": [
+          "risk_trend"
+        ],
+        "r05.c2": [
+          "state_chart"
+        ],
+        "r06.c1": [
+          "week_definition"
+        ],
+        "r07.c1": [
+          "risk_criteria"
+        ],
+        "r08.c1": [
+          "diagnosis"
+        ],
+        "r09.c1": [
+          "operations"
+        ],
+        "r10.c1": [
+          "classification_priority",
+          "source_p01_t0055"
+        ],
+        "footer": [
+          "source_files"
+        ]
+      },
+      "writing": {
+        "action_suggestions": "실무 확인",
+        "diagnosis": "핵심 진단",
+        "operations": "운영 활용"
+      },
+      "original_meaning_order": [
+        "월간 학습자×과정 조합·지원 후보·고유 학습자·직전 정체 KPI",
+        "01 월말 누적 상태 및 주별 추이",
+        "02 기록 확인·수료 직전·중간·초기·수료 확인·관찰 분류와 근거, 행별 제안",
+        "핵심 진단: 실제 분류 건수와 비중",
+        "운영 활용: 등록·기한 확인 후 기록 확인과 지원 및 추후 결과 확인",
+        "주의: 후보는 규칙상 신호이며 이탈 확정 아님; 지원 효과·등록 기한 미제공"
+      ],
+      "overrides": {},
+      "design": {
+        "state_chart": "분류별 고유색, 실제 순서 가로 막대"
+      },
+      "baseline_defect": "보존본 작성 문단 부재, 원본 분류별 색상이 단일색으로 축소됨. 행별 실행 제안 편집 권한은 PDF만으로 확인 불가.",
+      "review_state": "HOLD"
+    },
+    "D05-05": {
+      "policy": {
+        "id": "D05-05",
+        "title": "데이터 수집 이상 및 운영 안정성 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "운영 활용; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "clean/noisy·일별·월간 집계·품질·무로그·비교·계산 정의 및 나머지 영역; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "별도 삭제 영역 없음. 데이터 없는 패딩 행만 제거",
+        "structure": "실제 관측 기간 행 가변. 표/행/셀 색상 등 스타일 변경 허용",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D05-05_01~02.pdf:p1 로그 추이·운영 활용",
+      "originals": [
+        "d54069bc70e877b1ab3418896b2ee0162ee30eb5e8a41d34ab51388ec7238f7d",
+        "4f3d0d08c513c401ca3ddf539fde85eadbf1126576628c8ae1014fbab7aaa853"
+      ],
+      "groups": {
+        "r01.c1": [
+          "period_label"
+        ],
+        "r02.c1": [
+          "source_p01_t0002"
+        ],
+        "r03.c1": [
+          "coverage"
+        ],
+        "r04.c1": [
+          "source_p01_t0003",
+          "clean",
+          "source_p01_t0004"
+        ],
+        "r04.c2": [
+          "source_p01_t0005",
+          "noisy",
+          "source_p01_t0006"
+        ],
+        "r04.c3": [
+          "source_p01_t0007",
+          "days",
+          "source_p01_t0008"
+        ],
+        "r04.c4": [
+          "source_p01_t0009",
+          "gaps",
+          "source_p01_t0010"
+        ],
+        "r05.c1": [
+          "daily_collection"
+        ],
+        "r06.c1": [
+          "daily_basis",
+          "source_p01_t0043"
+        ],
+        "r07.c1": [
+          "quality_rows"
+        ],
+        "r08.c1": [
+          "diagnosis"
+        ],
+        "r09.c1": [
+          "operations"
+        ],
+        "r10.c1": [
+          "quality_limit",
+          "source_p01_t0044"
+        ],
+        "footer": [
+          "source_files"
+        ]
+      },
+      "writing": {
+        "operations": "운영 활용",
+        "diagnosis": "무로그일과 급감, Clean/Noisy 차이의 판단과 한계. 장애 확정 금지"
+      },
+      "original_meaning_order": [
+        "월별 Clean·Noisy·관측일·무로그일 KPI",
+        "01 일별 clean/noisy 추이",
+        "02 무로그일·중앙값·범위·고유 이벤트·월말 공백",
+        "핵심 진단: 입력에 관측된 일자와 양쪽 기록 현황",
+        "운영 활용: 해당 수집 일정·적재 이력·원천 로그 확인",
+        "주의: 무로그·감소만으로 장애를 확정하지 않음"
+      ],
+      "overrides": {
+        "p01_line038": "diagnosis",
+        "p01_line039": "operations"
+      },
+      "design": {},
+      "baseline_defect": "자료 품질 신호는 보이나 원본의 진단·운영 활용 라벨 및 문단과 구성이 다름. 작성/잠금 경계 추가 검증 필요.",
+      "review_state": "HOLD"
+    },
+    "D06-01": {
+      "policy": {
+        "id": "D06-01",
+        "title": "전시 부스 방문·체류 행동 분석",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 발견 제목·문단; 각 페이지 분석·실무 판단·운영 적용; 관측 행동 설명; 일별 변동·연관 방문 해석; 우선 실행 과제 제목·내용·검증 기준; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "매 페이지 날짜·위치 로그 출처; 입장·방문·체류·도달률·중앙값·시간별/일별/Lift·상관계수·지표 정의; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "‘데이터 구조와 분석 신뢰도’ 본문 제거. 필수 품질/근거 경고 별도 유지. 관측 후보 중복·결측 행 제외",
+        "structure": "p2 데이터 구조와 분석 신뢰도 본문 제거. 필수 출처/품질 경고는 근거 패널 유지. 발견/행/과제 가변, 실무 판단 박스 내용 높이",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D06-01_01.pdf:p1 핵심 발견·추천 활용, p2 삭제 본문, p5 체류 분포",
+      "originals": [
+        "2163b0b094f88e71f01dd5dad930014c022712d2d7687971b500794351a5ec1e"
+      ],
+      "groups": {
+        "r01.c1": [
+          "p01_t0003"
+        ],
+        "r02.c1": [
+          "p01_t0004"
+        ],
+        "r03.c1": [
+          "p01_t0006",
+          "p01_line007",
+          "p01_line008"
+        ],
+        "r03.c2": [
+          "p01_t0007",
+          "p01_line010",
+          "p01_t0008"
+        ],
+        "r03.c3": [
+          "p01_t0009",
+          "p01_line013",
+          "p01_line014"
+        ],
+        "r04.c1": [
+          "p01_t0010",
+          "p01_line016",
+          "p01_t0011"
+        ],
+        "r04.c2": [
+          "p01_t0012",
+          "p01_line019",
+          "p01_t0013"
+        ],
+        "r04.c3": [
+          "p01_t0014",
+          "p01_line022",
+          "p01_line023"
+        ],
+        "r05.c1": [
+          "p01_t0015"
+        ],
+        "r06.c1": [
+          "p01_line025"
+        ],
+        "r07.c1": [
+          "discovery_1"
+        ],
+        "r08.c1": [
+          "p01_line028"
+        ],
+        "r09.c1": [
+          "discovery_2"
+        ],
+        "r10.c1": [
+          "p01_line031"
+        ],
+        "r11.c1": [
+          "discovery_3"
+        ],
+        "r12.c1": [
+          "p01_t0016",
+          "p01_line035"
+        ],
+        "r13.c1": [
+          "p03_t0003"
+        ],
+        "r14.c1": [
+          "p03_line003"
+        ],
+        "r15.c1": [
+          "p03_t0005"
+        ],
+        "r16.c1": [
+          "p03_t0006"
+        ],
+        "r17.c1": [
+          "chart_3_0"
+        ],
+        "r18.c1": [
+          "p03_line025"
+        ],
+        "r19.c1": [
+          "p03_t0007"
+        ],
+        "r20.c1": [
+          "p03_line027"
+        ],
+        "r21.c1": [
+          "chart_3_1"
+        ],
+        "r22.c1": [
+          "p03_t0008",
+          "p03_line050",
+          "p03_line051"
+        ],
+        "r22.c2": [
+          "p03_t0009",
+          "p03_line053",
+          "p03_line054"
+        ],
+        "r22.c3": [
+          "p03_t0010",
+          "p03_line056",
+          "p03_line057"
+        ],
+        "r23.c1": [
+          "peak_interpretation"
+        ],
+        "r24.c1": [
+          "p04_line002"
+        ],
+        "r25.c1": [
+          "p04_line003"
+        ],
+        "r26.c1": [
+          "chart_4_0"
+        ],
+        "r27.c1": [
+          "position_definition"
+        ],
+        "r28.c1": [
+          "p04-table0"
+        ],
+        "r29.c1": [
+          "p04_t0017"
+        ],
+        "r30.c1": [
+          "special_benchmark"
+        ],
+        "r31.c1": [
+          "p05_t0003"
+        ],
+        "r32.c1": [
+          "p05_line003"
+        ],
+        "r33.c1": [
+          "p05_t0005"
+        ],
+        "r34.c1": [
+          "chart_5_0"
+        ],
+        "r35.c1": [
+          "p05_line039"
+        ],
+        "r36.c1": [
+          "p05_t0007"
+        ],
+        "r37.c1": [
+          "p05-table0"
+        ],
+        "r38.c1": [
+          "p05_t0012",
+          "dwell_caution"
+        ],
+        "r39.c1": [
+          "p06_t0003"
+        ],
+        "r40.c1": [
+          "p06_line003"
+        ],
+        "r41.c1": [
+          "p06_line006",
+          "daily_rep_heatmap"
+        ],
+        "r42.c1": [
+          "p06_t0005"
+        ],
+        "r43.c1": [
+          "daily_stability"
+        ],
+        "r44.c1": [
+          "p06_t0006"
+        ],
+        "r45.c1": [
+          "p06_t0007"
+        ],
+        "r45.c2": [
+          "p06_t0008"
+        ],
+        "r45.c3": [
+          "p06_t0009"
+        ],
+        "r46.c1": [
+          "lift_rows"
+        ],
+        "r47.c1": [
+          "lift_note"
+        ],
+        "r48.c1": [
+          "p06_t0010",
+          "p06_line071"
+        ],
+        "r49.c1": [
+          "p07_t0003"
+        ],
+        "r50.c1": [
+          "p07_line003"
+        ],
+        "r51.c1": [
+          "p07_t0005"
+        ],
+        "r52.c1": [
+          "p07_line007"
+        ],
+        "r53.c1": [
+          "chart_7_0"
+        ],
+        "r54.c1": [
+          "p07_t0006"
+        ],
+        "r55.c1": [
+          "p07_line021"
+        ],
+        "r56.c1": [
+          "chart_7_1"
+        ],
+        "r57.c1": [
+          "p07_t0007"
+        ],
+        "r57.c2": [
+          "p07_t0008"
+        ],
+        "r57.c3": [
+          "p07_t0009"
+        ],
+        "r57.c4": [
+          "p07_t0010"
+        ],
+        "r58.c1": [
+          "p07_t0011",
+          "metadata_interpretation"
+        ],
+        "r59.c1": [
+          "p08_t0003"
+        ],
+        "r60.c1": [
+          "p08_line003"
+        ],
+        "r61.c1": [
+          "p08_t0005"
+        ],
+        "r62.c1": [
+          "p08_t0006",
+          "p08_line008",
+          "p08_line009",
+          "p08_line010"
+        ],
+        "r63.c1": [
+          "p08_t0007",
+          "p08_line012",
+          "p08_line013",
+          "p08_line014"
+        ],
+        "r64.c1": [
+          "p08_t0008",
+          "p08_line016",
+          "p08_line017",
+          "p08_line018"
+        ],
+        "r65.c1": [
+          "p08_t0009",
+          "p08_line020",
+          "p08_line021",
+          "p08_line022"
+        ],
+        "r66.c1": [
+          "p08_t0010"
+        ],
+        "r67.c1": [
+          "application_conditions"
+        ],
+        "r68.c1": [
+          "privacy_note"
+        ],
+        "r69.c1": [
+          "p09_t0003"
+        ],
+        "r70.c1": [
+          "p09_line003"
+        ],
+        "r71.c1": [
+          "p09-table0"
+        ],
+        "r72.c1": [
+          "p09_line142"
+        ],
+        "r73.c1": [
+          "metric_definitions"
+        ],
+        "r74.c1": [
+          "p09-prose0"
+        ],
+        "r75.c1": [
+          "p09_t0028"
+        ],
+        "r76.c1": [
+          "p09_t0029"
+        ],
+        "r77.c1": [
+          "quality_caption",
+          "events_note",
+          "quality_note",
+          "p02_sources"
+        ],
+        "footer": [
+          "footer_brand",
+          "p01_line004",
+          "footer_source_label"
+        ]
+      },
+      "writing": {
+        "p01_line025": "유입·체류 관련 핵심 발견 제목",
+        "discovery_1": "유입과 체류의 동시 비교 및 근거",
+        "p01_line028": "방문 집중 시간 제목",
+        "discovery_2": "시간별 집중과 현장 운영 시사점",
+        "p01_line031": "관측과 실제 성과 구분 제목",
+        "discovery_3": "기기·체류 지표의 해석 한계",
+        "p01_line035": "실제 운영 활용과 검증",
+        "peak_interpretation": "방문 피크와 운영 여건 확인",
+        "p04-table0_col_2_authored": "분류별 우선 검증 방향",
+        "dwell_caution": "체류와 관심·대기의 구분",
+        "daily_stability": "일자별 변동과 범위",
+        "lift_note": "연관 방문과 인과 관계 구분",
+        "p06_line071": "연관 동선의 운영 적용",
+        "metadata_interpretation": "메타데이터와 관측의 관계 및 한계",
+        "p08_t0006": "첫 실행 과제 제목",
+        "p08_line009": "첫 실행 과제의 근거·조치",
+        "p08_line010": "첫 실행 과제의 검증 지표",
+        "p08_t0007": "둘째 실행 과제 제목",
+        "p08_line013": "둘째 실행 과제의 근거·조치",
+        "p08_line014": "둘째 실행 과제의 검증 지표",
+        "p08_t0008": "셋째 실행 과제 제목",
+        "p08_line017": "셋째 실행 과제의 근거·조치",
+        "p08_line018": "셋째 실행 과제의 검증 지표",
+        "p08_t0009": "넷째 실행 과제 제목",
+        "p08_line021": "넷째 실행 과제의 근거·조치",
+        "p08_line022": "넷째 실행 과제의 검증 지표"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {
+        "chart_5_0": "horizontal_interval Q25–Q75, median, 5분 이상 비율 별도 잠금. p2 본문 제외, 경고 유지",
+        "daily_rep_heatmap": "원본 p6의 의미 순서: 도달률 제목 → 분모/계산식 → 일자별 heatmap → 해석. 실제28개 값은 원자료 계산 유지. label9.5pt/value9pt를 공통 heatmap style 계약으로 표현.",
+        "chart_7_1": "원본 p7 p07_t0007..0010 범례4개는 chart_7_1 source_anchor에 통합한다. 실제 점 색상·linear_fit/identity 파선 swatch로 공통 renderer가 표시하며, 같은 글자만 따로 반복하지 않는다. 선은 실제 관측 데이터로 계산하며 축/값을 예시 상수로 고정하지 않는다."
+      },
+      "baseline_defect": "정책상 p2 삭제는 방향 일치. p1 작성 본문 공란, p5 가로 구간 차트가 보존 p4 세로로 변경.",
+      "review_state": "FAIL"
+    },
+    "D07-01": {
+      "policy": {
+        "id": "D07-01",
+        "title": "12시간 장애 관리 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "검토 제안만; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "예정·관측 기간·요청·오류·지연·장애 수치 및 검토 제안 이외 전체; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "별도 삭제 영역 없음. 데이터 없는 패딩 행만 제거",
+        "structure": "계산 행 가변, 검토 제안 문단 길이 가변",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D07-01_01.pdf:p1 우선 대응·장애 감소 우선순위·실행계획",
+      "originals": [
+        "482ef3a3b885e34705995e37dc7651b215e8d1d61914a68515441da01ca3e73e"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0003"
+        ],
+        "r02.c1": [
+          "purpose"
+        ],
+        "r03.c1": [
+          "observation_range"
+        ],
+        "r04.c1": [
+          "coverage"
+        ],
+        "r05.c1": [
+          "suggestion",
+          "incident_summary"
+        ],
+        "r06.c1": [
+          "source_p01_t0005"
+        ],
+        "r06.c2": [
+          "source_p01_t0006"
+        ],
+        "r06.c3": [
+          "source_p01_t0007"
+        ],
+        "r07.c1": [
+          "abnormal_rate"
+        ],
+        "r07.c2": [
+          "error_rate"
+        ],
+        "r07.c3": [
+          "p95"
+        ],
+        "r08.c1": [
+          "requests",
+          "abnormal_count"
+        ],
+        "r08.c2": [
+          "explicit_errors"
+        ],
+        "r08.c3": [
+          "normal_p95"
+        ],
+        "r09.c1": [
+          "source_p01_t0008"
+        ],
+        "r10.c1": [
+          "incident_priority_amounts"
+        ],
+        "r11.c1": [
+          "chart_incidents"
+        ],
+        "r12.c1": [
+          "http200_throttle"
+        ],
+        "r13.c1": [
+          "source_p01_t0014"
+        ],
+        "r14.c1": [
+          "plan_policy",
+          "source_p01_t0016"
+        ],
+        "r15.c1": [
+          "shift_actions"
+        ],
+        "r16.c1": [
+          "report_followup",
+          "source_p01_t0036"
+        ],
+        "r16.c2": [
+          "source_p01_t0037"
+        ],
+        "r17.c1": [
+          "source_p01_t0038"
+        ],
+        "r18.c1": [
+          "label_constraint",
+          "source_constraints"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "suggestion": "이상 유형·관측 지연과 다음 근무조에서 우선 확인할 조치 및 검증"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {
+        "shift_actions": "최신 v6 편집지도상 실행계획은잠금/계산행가변. 원본PDF의전체표는P0 OOM/P0 Timeout/P0 503/P1 Throttle 4행이며첫3행만확인하여3행으로말했던Root판단은철회한다. v7 code/fixture도4행. 원본3열 우선·담당 / 관측근거→실행조치 / 현재비율→검증KPI를보존한다. PDF측정폭94/238/183.28pt,9pt본문/13pt행간/최소45pt행. 기존owner/basis/action/verify/overall_share는보존하고owner_display/basis_action/verify_current표시필드만현재새정의에연결한다. OOM VRAM P50(단위미기재별표),Timeout 지연P95,503 건수+처리량P50(RPS),Throttle GPUP50(%)을실제자료에서직접표시반올림한다. 명시when_exists=None일때만미발생행을제외하고0과구분한다. 355P1표시근거의미복원누락은수정후D07만357재시험하며전양식통과로확대하지않는다."
+      },
+      "baseline_defect": "보존본의 대응 카드 표현과 순위 그래프 색상이 원본과 다르고 실행 계획은 분할됨. 작성 역할과 경계는 별도 확인.",
+      "review_state": "FAIL"
+    },
+    "D07-02": {
+      "policy": {
+        "id": "D07-02",
+        "title": "GPU 용량 및 증설 판단 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "결정 영역; 증설 의사결정 게이트의 결정 열(3개 본문 셀); 추가 확인 데이터 표의 작성 셀.",
+        "locked": "실제 관측·계산값·그래프·게이트 단계와 판단 기준. 헤더는 고정.",
+        "omit": "별도 내용 삭제 없음. 결정 열 경계는 등록된 411pt 사용.",
+        "structure": "게이트 판단 행, 확인 자료 목록 가변",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D07-02_01.pdf:p1 결정·시간대 부하, p2 상관관계",
+      "originals": [
+        "cd3d9baa528465e070cead9162d9f7d7a64f6751fc244a332ea1d7e9cdfe81d1"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0003"
+        ],
+        "r02.c1": [
+          "capacity_purpose"
+        ],
+        "r03.c1": [
+          "observation_range"
+        ],
+        "r04.c1": [
+          "coverage_note"
+        ],
+        "r05.c1": [
+          "decision_title",
+          "decision_text"
+        ],
+        "r06.c1": [
+          "source_p01_t0005"
+        ],
+        "r06.c2": [
+          "source_p01_t0007"
+        ],
+        "r06.c3": [
+          "source_p01_t0008"
+        ],
+        "r07.c1": [
+          "gpu_p50"
+        ],
+        "r07.c2": [
+          "gpu_high_abnormal"
+        ],
+        "r07.c3": [
+          "normal_p95"
+        ],
+        "r08.c1": [
+          "request_grain"
+        ],
+        "r08.c2": [
+          "high_abnormal",
+          "high_count"
+        ],
+        "r08.c3": [
+          "not_service_slo",
+          "source_p01_t0009"
+        ],
+        "r09.c1": [
+          "hour_heading",
+          "source_p01_t0010"
+        ],
+        "r10.c1": [
+          "hour_note"
+        ],
+        "r11.c1": [
+          "hour_count"
+        ],
+        "r11.c2": [
+          "hour_gpu_p50"
+        ],
+        "r12.c1": [
+          "hour_normal_input_p50"
+        ],
+        "r12.c2": [
+          "hour_adjusted_exceed_rate"
+        ],
+        "r13.c1": [
+          "hour_comparison"
+        ],
+        "r14.c1": [
+          "token_adjustment_note"
+        ],
+        "r15.c1": [
+          "gate_basis",
+          "source_p01_t0028"
+        ],
+        "r16.c1": [
+          "source_p01_t0030"
+        ],
+        "r17.c1": [
+          "capacity_gate"
+        ],
+        "r18.c1": [
+          "incidents_and_capacity",
+          "source_p01_t0044"
+        ],
+        "r19.c1": [
+          "performance_evidence"
+        ],
+        "r20.c1": [
+          "performance_purpose",
+          "source_p02_t0004"
+        ],
+        "r21.c1": [
+          "pearson_groups",
+          "source_p02_t0005"
+        ],
+        "r22.c1": [
+          "all_request_count",
+          "normal_request_count"
+        ],
+        "r23.c1": [
+          "source_p02_t0007"
+        ],
+        "r23.c2": [
+          "source_p02_t0020"
+        ],
+        "r24.c1": [
+          "source_p02_t0008"
+        ],
+        "r24.c2": [
+          "source_p02_t0009"
+        ],
+        "r24.c3": [
+          "source_p02_t0010"
+        ],
+        "r24.c4": [
+          "source_p02_t0011"
+        ],
+        "r25.c1": [
+          "source_p02_t0012"
+        ],
+        "r25.c2": [
+          "source_p02_t0013"
+        ],
+        "r25.c3": [
+          "source_p02_t0021"
+        ],
+        "r25.c4": [
+          "source_p02_t0022"
+        ],
+        "r26.c1": [
+          "source_p02_t0023"
+        ],
+        "r26.c2": [
+          "source_p02_t0024"
+        ],
+        "r26.c3": [
+          "source_p02_t0025"
+        ],
+        "r26.c4": [
+          "source_p02_t0026"
+        ],
+        "r27.c1": [
+          "pearson_all"
+        ],
+        "r27.c2": [
+          "pearson_normal"
+        ],
+        "r28.c1": [
+          "source_p02_t0014"
+        ],
+        "r28.c2": [
+          "source_p02_t0027"
+        ],
+        "r29.c1": [
+          "source_p02_t0015"
+        ],
+        "r29.c2": [
+          "source_p02_t0028"
+        ],
+        "r30.c1": [
+          "source_p02_t0016"
+        ],
+        "r30.c2": [
+          "source_p02_t0029"
+        ],
+        "r31.c1": [
+          "source_p02_t0017"
+        ],
+        "r31.c2": [
+          "source_p02_t0030"
+        ],
+        "r32.c1": [
+          "source_p02_t0018"
+        ],
+        "r32.c2": [
+          "source_p02_t0031"
+        ],
+        "r33.c1": [
+          "source_p02_t0019"
+        ],
+        "r33.c2": [
+          "source_p02_t0032"
+        ],
+        "r34.c1": [
+          "correlation_note"
+        ],
+        "r35.c1": [
+          "causality_limit"
+        ],
+        "r36.c1": [
+          "source_p02_t0033"
+        ],
+        "r37.c1": [
+          "token_latency"
+        ],
+        "r38.c1": [
+          "token_adjustment_formula",
+          "source_p02_t0041"
+        ],
+        "r39.c1": [
+          "source_p02_t0042"
+        ],
+        "r40.c1": [
+          "source_p02_t0043"
+        ],
+        "r41.c1": [
+          "additional_checks"
+        ],
+        "r42.c1": [
+          "sizing_formula"
+        ],
+        "r43.c1": [
+          "source_p02_t0054"
+        ],
+        "footer": [
+          "report_range"
+        ]
+      },
+      "writing": {
+        "decision_title": "관측 범위에 근거한 증설 검토 제목",
+        "decision_text": "부하·지연·남은 미확인 조건과 보류 또는 검토 이유",
+        "gate_decisions": "각 게이트별 판단과 실제 입력에서 확인할 조건",
+        "additional_verification": "역할별 수집할 장비·부하·목표 데이터",
+        "sizing_formula": "측정 가능한 기준과 가정·산정 제한"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본 결정 카드 본문 공란, 시간대 네 그래프가 두 페이지에 분리. 상관행렬·운영 판단의 실제 값은 별도 대사 필요.",
+      "review_state": "HOLD"
+    },
+    "D08-02": {
+      "policy": {
+        "id": "D08-02",
+        "title": "소프트웨어 배포 성능 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "권고 판정에 대한 작성자 판단; 과거 회귀 후보 해석; 집계 방식별 결론 해석; 한계 및 승인 조건의 제목·문단; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "규칙 판정·실제 후보 태그/시험/감소율·동일 서버/전체 중앙값·기준선·임계값·원본 통계; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "별도 삭제 영역 없음. 데이터 없는 패딩 행만 제거",
+        "structure": "태그 전환 수에 따라 열, 시험/후보 행 가변. 제목 수정 가능",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D08-02_01.pdf:p3 오류 기록률 변화·p4 배포 판정",
+      "originals": [
+        "d29966c1e36bf55cffe391477a934d449e542923c0047f052ad0e507a2b6e9a1"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0003"
+        ],
+        "r02.c1": [
+          "source_p01_t0004"
+        ],
+        "r03.c1": [
+          "evaluation_tag",
+          "baseline_tag"
+        ],
+        "r04.c1": [
+          "source_p01_t0005",
+          "evaluation_runs",
+          "evaluation_errors"
+        ],
+        "r04.c2": [
+          "source_p01_t0006",
+          "read_throughput",
+          "source_p01_t0007"
+        ],
+        "r04.c3": [
+          "source_p01_t0008",
+          "network_throughput",
+          "source_p01_t0009"
+        ],
+        "r05.c1": [
+          "rule_verdict",
+          "release_judgment",
+          "observations"
+        ],
+        "r06.c1": [
+          "version_runs"
+        ],
+        "r07.c1": [
+          "source_p01_t0015"
+        ],
+        "r08.c1": [
+          "source_p01_t0016"
+        ],
+        "r09.c1": [
+          "evaluation_rule"
+        ],
+        "r10.c1": [
+          "source_p01_t0018"
+        ],
+        "r11.c1": [
+          "release_limits",
+          "source_p01_t0019"
+        ],
+        "r12.c1": [
+          "source_p01_t0020"
+        ],
+        "r13.c1": [
+          "source_p02_t0003"
+        ],
+        "r14.c1": [
+          "history_heading"
+        ],
+        "r15.c1": [
+          "history_rule"
+        ],
+        "r16.c1": [
+          "transitions"
+        ],
+        "r17.c1": [
+          "degraded_servers"
+        ],
+        "r18.c1": [
+          "historical_candidate",
+          "historical_interpretation",
+          "historical_basis"
+        ],
+        "r19.c1": [
+          "source_p02_t0019",
+          "aggregation_basis",
+          "aggregation_interpretation"
+        ],
+        "r20.c1": [
+          "normal_sample"
+        ],
+        "r21.c1": [
+          "source_p03_t0003"
+        ],
+        "r22.c1": [
+          "release_comparison",
+          "detail_heading"
+        ],
+        "r23.c1": [
+          "comparison_units"
+        ],
+        "r24.c1": [
+          "worst_test"
+        ],
+        "r25.c1": [
+          "chart_worst_hosts"
+        ],
+        "r26.c1": [
+          "release_error_rates"
+        ],
+        "r27.c1": [
+          "retest_proposal"
+        ],
+        "r28.c1": [
+          "source_p04_t0003"
+        ],
+        "r29.c1": [
+          "gate_heading"
+        ],
+        "r30.c1": [
+          "gate_scope",
+          "source_p04_t0005"
+        ],
+        "r31.c1": [
+          "release_thresholds"
+        ],
+        "r32.c1": [
+          "evaluation_verdicts"
+        ],
+        "r33.c1": [
+          "gate_decision_formula",
+          "source_p04_t0030"
+        ],
+        "r34.c1": [
+          "source_p04_t0031"
+        ],
+        "r35.c1": [
+          "source_p04_t0032"
+        ],
+        "r35.c2": [
+          "operations_plan"
+        ],
+        "r36.c1": [
+          "source_p04_t0034"
+        ],
+        "r36.c2": [
+          "source_p04_t0035"
+        ],
+        "r37.c1": [
+          "source_p04_t0036"
+        ],
+        "r37.c2": [
+          "source_p04_t0037"
+        ],
+        "r38.c1": [
+          "source_p04_t0038",
+          "approval_limits_title",
+          "source_p04_line046_guidance",
+          "approval_limits"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "release_judgment": "기준과 비교된 버전의 현상·작성자 판단",
+        "historical_interpretation": "과거 후보의 처리량 저하와 비교 조건",
+        "aggregation_interpretation": "같은 서버 비교와 전체 집계의 차이",
+        "retest_proposal": "동일 환경의 처리량·지연·오류 재시험",
+        "approval_limits_title": "승인 조건 및 한계 제목",
+        "approval_limits": "관측 불가 항목과 조건부 승인 기준"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존 p5는 오류 기록률 표의 마지막 행만 존재. p3 제목·구간과 본문 동행 및 빈 여백 검토 필요.",
+      "review_state": "HOLD"
+    },
+    "D08-03": {
+      "policy": {
+        "id": "D08-03",
+        "title": "서버 성능 이상 탐지 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "요약 및 권고; 검증 한계; 관련 근거 확인 후 검토 제안; 운영 적용 계획·조사 가이드 표의 본문 셀; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "혼동 행렬·임계치·서버별 통계·검출률·실제 사례·수치·기준선 정의; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "실제 없는 사례 패딩 행 제거. 실제 [연결 오류]는 결함 표시·해결",
+        "structure": "미탐지 등은 실제 행만(2건이면 2행). 미측정 상태 한 줄; [연결 오류]는 오류로 별도 차단. 운영 표 행/열 가변",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D08-03_01.pdf:p3 이상 후보와 미탐지",
+      "originals": [
+        "e4ae126a313447d884fde7bed5f47d0ab29403e9086873fe6608515654655d40"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0003"
+        ],
+        "r02.c1": [
+          "source_p01_t0004"
+        ],
+        "r03.c1": [
+          "surrogate_definition",
+          "evaluation_tag"
+        ],
+        "r04.c1": [
+          "source_p01_t0005",
+          "candidates",
+          "evaluated",
+          "assessed"
+        ],
+        "r04.c2": [
+          "source_p01_t0006",
+          "precision",
+          "true_positives"
+        ],
+        "r04.c3": [
+          "source_p01_t0007",
+          "recall",
+          "error_denominator"
+        ],
+        "r05.c1": [
+          "source_p01_t0008",
+          "calculation_summary",
+          "summary_recommendation"
+        ],
+        "r06.c1": [
+          "cohorts"
+        ],
+        "r07.c1": [
+          "baseline_pools"
+        ],
+        "r08.c1": [
+          "source_p01_t0020"
+        ],
+        "r09.c1": [
+          "source_p01_t0021"
+        ],
+        "r10.c1": [
+          "detection_rule"
+        ],
+        "r11.c1": [
+          "label_use"
+        ],
+        "r12.c1": [
+          "source_p02_t0003"
+        ],
+        "r13.c1": [
+          "validation_heading"
+        ],
+        "r14.c1": [
+          "source_p02_t0005"
+        ],
+        "r15.c1": [
+          "confusion"
+        ],
+        "r16.c1": [
+          "source_p02_t0014",
+          "false_positive_rate",
+          "false_positives",
+          "no_error_denominator"
+        ],
+        "r16.c2": [
+          "source_p02_t0015",
+          "f1",
+          "f1_formula"
+        ],
+        "r16.c3": [
+          "source_p02_t0017",
+          "false_negatives",
+          "source_p02_t0018"
+        ],
+        "r17.c1": [
+          "anomaly_tests"
+        ],
+        "r18.c1": [
+          "proxy_review"
+        ],
+        "r19.c1": [
+          "sensitivity"
+        ],
+        "r20.c1": [
+          "sensitivity_limit"
+        ],
+        "r21.c1": [
+          "source_p03_t0003"
+        ],
+        "r22.c1": [
+          "triage_heading"
+        ],
+        "r23.c1": [
+          "host_detection"
+        ],
+        "r24.c1": [
+          "host_note"
+        ],
+        "r25.c1": [
+          "source_p03_t0011"
+        ],
+        "r26.c1": [
+          "unlogged_outliers"
+        ],
+        "r27.c1": [
+          "case_source"
+        ],
+        "r28.c1": [
+          "missed_outliers"
+        ],
+        "r29.c1": [
+          "missed_characteristics",
+          "evidence_review_proposal"
+        ],
+        "r30.c1": [
+          "source_p04_t0003"
+        ],
+        "r31.c1": [
+          "operations_heading"
+        ],
+        "r32.c1": [
+          "operations_scope"
+        ],
+        "r33.c1": [
+          "application_plan"
+        ],
+        "r34.c1": [
+          "investigation_guide"
+        ],
+        "r35.c1": [
+          "source_p04_t0036",
+          "source_p04_line036_guidance",
+          "validation_limits"
+        ],
+        "footer": []
+      },
+      "writing": {
+        "summary_recommendation": "대리 라벨 기반 성능과 후속 검증",
+        "evidence_review_proposal": "탐지·미탐지 증거에 대한 확인",
+        "application_plan": "단계별 처리·조치·검증 책임",
+        "investigation_guide": "관측된 오류 유형별 확인 항목",
+        "validation_limits": "대리 라벨 및 재현성 한계"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존 출력은 p3~p4로 표가 분리되고 p4에 표 맥락이 불명확함. 항목별 값과 권한은 재대사 필요.",
+      "review_state": "HOLD"
+    },
+    "D09-02": {
+      "policy": {
+        "id": "D09-02",
+        "title": "학습자 이탈 및 재참여 전략",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 제안, 재참여 대상 선정 바로 아래 두 줄 문단 전체, 그림 설명과 운영 확인 사항, 재참여 캠페인 운영안 작성 셀·안내·일정·한계.",
+        "locked": "실제 유지율·표본·계산된 재개율 및 Wilson 구간·대상 분류 규칙과 그래프. 문장 전체 편집.",
+        "omit": "문단이 늘어나면 막대 그래프/표가 아래로 이동. 고정 높이 제거.",
+        "structure": "대상 선정 표와 아래 요소 겹침 금지. 캠페인 행·열·문단 자동 증가; 지표 예시/실측 구분",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D09-02_01.pdf:p1 학습자 유지 현황",
+      "originals": [
+        "41194a8e01c549e165d6e81e48bb0d1bac435cee929e67cbd3c6f7e7fd77b23f"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0003"
+        ],
+        "r02.c1": [
+          "source_p01_t0004"
+        ],
+        "r03.c1": [
+          "cutoff"
+        ],
+        "r04.c1": [
+          "proposal"
+        ],
+        "r05.c1": [
+          "retention_rate",
+          "source_p01_t0005",
+          "retained",
+          "prior_population"
+        ],
+        "r05.c2": [
+          "incomplete",
+          "source_p01_t0006",
+          "learners"
+        ],
+        "r05.c3": [
+          "campaign_primary",
+          "source_p01_t0007"
+        ],
+        "r06.c1": [
+          "retention_stack"
+        ],
+        "r07.c1": [
+          "retention_limit",
+          "retention_caption"
+        ],
+        "r08.c1": [
+          "selection_title"
+        ],
+        "r09.c1": [
+          "selection_rules",
+          "selection_paragraph"
+        ],
+        "r10.c1": [
+          "campaign_priorities"
+        ],
+        "r11.c1": [
+          "campaign_note",
+          "campaign_caption"
+        ],
+        "r12.c1": [
+          "candidate_cohorts"
+        ],
+        "r13.c1": [
+          "other_observations"
+        ],
+        "r14.c1": [
+          "source_p01_t0016"
+        ],
+        "r15.c1": [
+          "operating_checks"
+        ],
+        "r16.c1": [
+          "consent_note"
+        ],
+        "r17.c1": [
+          "source_p02_t0003"
+        ],
+        "r18.c1": [
+          "source_p02_t0004"
+        ],
+        "r19.c1": [
+          "operation_goal"
+        ],
+        "r20.c1": [
+          "campaign_schedule"
+        ],
+        "r21.c1": [
+          "message_draft"
+        ],
+        "r22.c1": [
+          "campaign_backtest",
+          "observed_backtest"
+        ],
+        "r23.c1": [
+          "backtest_rules",
+          "backtest_note",
+          "backtest_caption"
+        ],
+        "r24.c1": [
+          "trial_plan"
+        ],
+        "r25.c1": [
+          "execution_timeline"
+        ],
+        "r26.c1": [
+          "analysis_basis",
+          "analysis_limits"
+        ],
+        "footer": [
+          "period"
+        ]
+      },
+      "writing": {
+        "proposal": "재참여 대상·조건·연락 전 검증",
+        "retention_caption": "유지 대상·분모·기간과 해석",
+        "selection_paragraph": "실제 후보 조건·제외 기준과 규모",
+        "campaign_caption": "우선순위별 후보와 지원 방식",
+        "operating_checks": "연락 동의·자격·실제 가능 여부",
+        "campaign_schedule": "시점별 구체 조치·담당",
+        "message_draft": "대상자의 상태에 맞는 안내 예시",
+        "backtest_caption": "사후 관측 구간·표본·불확실성",
+        "trial_plan": "실험 대상·비교·지표·판단 기준",
+        "execution_timeline": "검증 일정과 단계",
+        "analysis_limits": "인과·표본·동의 및 자료 제한"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {
+        "retention_stack": "인접 월 한 쌍의 retained 다음 lost 순, 수평 구성비 막대·범례·명·비율. 쌍 없으면 빈 상태"
+      },
+      "baseline_defect": "원본 가로 구성비 막대가 보존본에서 작은 세로 누적 그래프로 변경. 제목·작성 문단·시각 의미 추가 확인 필요.",
+      "review_state": "HOLD"
+    },
+    "D10-01": {
+      "policy": {
+        "id": "D10-01",
+        "title": "접근 감사 로그 EDA 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 분석 결론; 실무 의미; 실제 업무 적용의 검증 및 한계; 그 외 비계산 해석; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "구조·행·키 중복·결측·로그·사건·사용자·위험도·통계·지표 정의; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "별도 삭제 영역 없음. 데이터 없는 패딩 행만 제거",
+        "structure": "실제 시스템·월·유형·분포 표 가변. 판단 문단은 한 블록",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D10-01_01.pdf:p1 핵심 분석 결론, p2 정상·이상 구성비",
+      "originals": [
+        "1445fad7bea61bff3d893323e9a09c9ce17fc3075d73f90100347785bdc6377a"
+      ],
+      "groups": {
+        "r01.c1": [
+          "p01_t0003"
+        ],
+        "r02.c1": [
+          "p01_t0004"
+        ],
+        "r03.c1": [
+          "audit_period"
+        ],
+        "r04.c1": [
+          "p01_t0006",
+          "p01_line006",
+          "p01_line007"
+        ],
+        "r04.c2": [
+          "p01_t0007",
+          "p01_line009",
+          "p01_line010"
+        ],
+        "r04.c3": [
+          "p01_t0008",
+          "p01_line012",
+          "p01_line013"
+        ],
+        "r04.c4": [
+          "p01_t0009",
+          "p01_line015",
+          "p01_line016"
+        ],
+        "r05.c1": [
+          "p01_t0010",
+          "p01_line018"
+        ],
+        "r06.c1": [
+          "p01_t0011"
+        ],
+        "r07.c1": [
+          "p01_t0012",
+          "p01_line022",
+          "p01_t0013"
+        ],
+        "r07.c2": [
+          "p01_t0014",
+          "p01_line025",
+          "p01_t0015"
+        ],
+        "r07.c3": [
+          "p01_t0016",
+          "p01_line028",
+          "p01_t0017"
+        ],
+        "r08.c1": [
+          "p01_t0018",
+          "p01_line031"
+        ],
+        "r09.c1": [
+          "p01_t0019"
+        ],
+        "r10.c1": [
+          "p01-table0"
+        ],
+        "r11.c1": [
+          "p01_line058"
+        ],
+        "r12.c1": [
+          "p01_line059"
+        ],
+        "r13.c1": [
+          "p01_t0029"
+        ],
+        "r14.c1": [
+          "p01-table1"
+        ],
+        "r15.c1": [
+          "p01_line073"
+        ],
+        "r16.c1": [
+          "p02_t0003"
+        ],
+        "r17.c1": [
+          "p02_t0004"
+        ],
+        "r18.c1": [
+          "p02_line004"
+        ],
+        "r19.c1": [
+          "p02_t0005"
+        ],
+        "r20.c1": [
+          "chart_2_0"
+        ],
+        "r21.c1": [
+          "p02_t0006"
+        ],
+        "r21.c2": [
+          "p02_line009"
+        ],
+        "r22.c1": [
+          "chart_2_1"
+        ],
+        "r23.c1": [
+          "p02-table0"
+        ],
+        "r24.c1": [
+          "p02_t0018"
+        ],
+        "r25.c1": [
+          "chart_2_2"
+        ],
+        "r25.c2": [
+          "chart_2_3"
+        ],
+        "r26.c1": [
+          "p02_line053"
+        ],
+        "r27.c1": [
+          "p02_line054"
+        ],
+        "r28.c1": [
+          "p02_t0027"
+        ],
+        "r29.c1": [
+          "p02_t0028",
+          "p02_line057",
+          "p02_t0029"
+        ],
+        "r29.c2": [
+          "p02_t0030",
+          "p02_line060",
+          "p02_t0031"
+        ],
+        "r29.c3": [
+          "p02_t0032",
+          "p02_line063",
+          "p02_line064"
+        ],
+        "r30.c1": [
+          "p02_line065"
+        ],
+        "r31.c1": [
+          "p02_line066"
+        ],
+        "r32.c1": [
+          "p03_t0003"
+        ],
+        "r33.c1": [
+          "p03_t0004"
+        ],
+        "r34.c1": [
+          "p03_line004"
+        ],
+        "r35.c1": [
+          "p03_t0005"
+        ],
+        "r35.c2": [
+          "p03_line006"
+        ],
+        "r36.c1": [
+          "chart_3_0"
+        ],
+        "r37.c1": [
+          "p03-table0"
+        ],
+        "r38.c1": [
+          "p03_t0011"
+        ],
+        "r38.c2": [
+          "p03_line057"
+        ],
+        "r39.c1": [
+          "chart_3_1"
+        ],
+        "r40.c1": [
+          "chart_3_2"
+        ],
+        "r41.c1": [
+          "p03_t0012",
+          "p03_line084",
+          "p03_line085",
+          "p03_line086"
+        ],
+        "r42.c1": [
+          "p04_t0003"
+        ],
+        "r43.c1": [
+          "p04_t0004"
+        ],
+        "r44.c1": [
+          "p04_t0005"
+        ],
+        "r45.c1": [
+          "p04_t0006"
+        ],
+        "r45.c2": [
+          "p04_line006"
+        ],
+        "r46.c1": [
+          "p04-table0"
+        ],
+        "r47.c1": [
+          "p04_t0020"
+        ],
+        "r47.c2": [
+          "p04_line056"
+        ],
+        "r48.c1": [
+          "chart_4_0"
+        ],
+        "r49.c1": [
+          "p04_t0030"
+        ],
+        "r50.c1": [
+          "p04_t0031",
+          "p04_line074",
+          "p04_line075"
+        ],
+        "r50.c2": [
+          "p04_t0032",
+          "p04_line077",
+          "p04_line078"
+        ],
+        "r50.c3": [
+          "p04_t0033",
+          "p04_line080",
+          "p04_line081"
+        ],
+        "r51.c1": [
+          "p04_line082"
+        ],
+        "r52.c1": [
+          "p04_line083"
+        ],
+        "r53.c1": [
+          "p04_t0034",
+          "p04_line085"
+        ],
+        "r54.c1": [
+          "p05_t0003"
+        ],
+        "r55.c1": [
+          "p05_t0004"
+        ],
+        "r56.c1": [
+          "p05_line004"
+        ],
+        "r57.c1": [
+          "p05_t0005"
+        ],
+        "r57.c2": [
+          "p05_line006"
+        ],
+        "r58.c1": [
+          "p05-table0"
+        ],
+        "r59.c1": [
+          "p05_t0024"
+        ],
+        "r59.c2": [
+          "p05_line026"
+        ],
+        "r60.c1": [
+          "chart_5_0"
+        ],
+        "r61.c1": [
+          "p05_line037"
+        ],
+        "r62.c1": [
+          "p05_line038"
+        ],
+        "r63.c1": [
+          "p05_t0030"
+        ],
+        "r64.c1": [
+          "p05-table1"
+        ],
+        "r65.c1": [
+          "p05_line052"
+        ],
+        "r66.c1": [
+          "p05_line053"
+        ],
+        "footer": [
+          "p01_t0036"
+        ]
+      },
+      "writing": {
+        "p01_line018": "기간 내 주요 위험 유형과 독립 증거에 근거한 결론",
+        "p04_line085": "중요 자원 성공·접근 맥락의 실무 의미와 한계",
+        "p05-table1_col_1_authored": "실제 확인 가능한 운영 데이터 보완 과제"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {
+        "chart_2_0": "정상 #177D85, 이상 #BC483D 순 건수와 비율 가로 구성비"
+      },
+      "baseline_defect": "핵심 분석 카드 공란, 가로 구성비가 원형 차트로 변경됨. 보존 p2에는 짧은 주의 문장만 있음.",
+      "review_state": "HOLD"
+    },
+    "D10-02": {
+      "policy": {
+        "id": "D10-02",
+        "title": "일일 접근 위험도 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "핵심 판단; 당일 조치 권고 전체; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "날짜·위험도/등급·시계열·유형별 기여·증적·원본 ID/시각·나머지 전체; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "별도 삭제 영역 없음. 데이터 없는 패딩 행만 제거",
+        "structure": "증적 실제 선택 행 가변, 권고 한 블록",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D10-02_01~05.pdf:p1 핵심 판단·당일 조치 권고",
+      "originals": [
+        "bdd8c078b248c3c91625379522a2b946ed15e84387d1ba32756b10a875d668bb",
+        "e107d75f5996eb95c353b503082a7290e1dd40ce4ba3a53e24123398599848a9",
+        "05fcfc4ab479670980d98635dbb1476b857a8a4cd1d7d5b0899ac0a95b94a83c",
+        "4c814a82f988eeed7101d027e8fa454c28b5ef207c8b50341c0206041395029d",
+        "54c9d152951f6fe43c59b3c739b7bfb9bdf38eb3c00f28badedd11a511d32ca8"
+      ],
+      "groups": {
+        "r01.c1": [
+          "range"
+        ],
+        "r02.c1": [
+          "source_p01_t0003"
+        ],
+        "r03.c1": [
+          "source_p01_t0004",
+          "risk",
+          "day_coverage"
+        ],
+        "r03.c2": [
+          "source_p01_t0005",
+          "count",
+          "learners"
+        ],
+        "r03.c3": [
+          "source_p01_t0006",
+          "anomalies",
+          "abnormal_share"
+        ],
+        "r03.c4": [
+          "source_p01_t0007",
+          "important",
+          "privilege_count"
+        ],
+        "r04.c1": [
+          "source_p01_t0008",
+          "judgment"
+        ],
+        "r05.c1": [
+          "hour_basis"
+        ],
+        "r06.c1": [
+          "hour_chart"
+        ],
+        "r07.c1": [
+          "scores"
+        ],
+        "r08.c1": [
+          "type_risk"
+        ],
+        "r09.c1": [
+          "weighting"
+        ],
+        "r10.c1": [
+          "evidence_order"
+        ],
+        "r11.c1": [
+          "audit_evidence"
+        ],
+        "r12.c1": [
+          "source_p01_t0028",
+          "resource_actions",
+          "user_actions"
+        ],
+        "r13.c1": [
+          "action_limit"
+        ],
+        "r14.c1": [
+          "inputs"
+        ],
+        "footer": [
+          "source_p01_t0029"
+        ]
+      },
+      "writing": {
+        "judgment": "당일 위험 점수·이상 유형·우선 증적을 근거로 한 판단",
+        "resource_actions": "중요 자원별 확인 주체와 승인 이력 검토",
+        "user_actions": "사용자·권한·반복 실패의 확인 조치"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "핵심 판단 및 권고 카드 본문이 보존본에서 공란. 요청 ID 등 표 표현의 잠금과 개인정보 범위 확인 필요.",
+      "review_state": "HOLD"
+    },
+    "D10-04": {
+      "policy": {
+        "id": "D10-04",
+        "title": "분기 접근 위험도 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "기간 총평; 관리자 판단 기준의 설명; 후속 조치 권고 전체(한 블록); 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "분기 범위·집계·비교·점수·등급·수치·출처·공식; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "후속 조치 권고의 줄별 분리 슬롯 제거 → 단일 문단",
+        "structure": "기간 범위와 실제 행, 문단 가변",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D10-04_01.pdf:p1 기간 총평, p2 후속 조치",
+      "originals": [
+        "c4ed1b69ebc781cd2b984a3b6c6542fb13fe7dc76582e63499dc28f5e0a620ee"
+      ],
+      "groups": {
+        "r01.c1": [
+          "range"
+        ],
+        "r02.c1": [
+          "source_p01_t0003"
+        ],
+        "r03.c1": [
+          "source_p01_t0004",
+          "risk",
+          "day_coverage"
+        ],
+        "r03.c2": [
+          "source_p01_t0005",
+          "count",
+          "learners"
+        ],
+        "r03.c3": [
+          "source_p01_t0006",
+          "anomalies",
+          "abnormal_share"
+        ],
+        "r03.c4": [
+          "source_p01_t0007",
+          "important",
+          "privilege_count"
+        ],
+        "r04.c1": [
+          "source_p01_t0008",
+          "judgment"
+        ],
+        "r05.c1": [
+          "chart_basis"
+        ],
+        "r06.c1": [
+          "daily_risk"
+        ],
+        "r07.c1": [
+          "comparison_period"
+        ],
+        "r08.c1": [
+          "period_comparison"
+        ],
+        "r09.c1": [
+          "manager_judgment"
+        ],
+        "r10.c1": [
+          "detail_range"
+        ],
+        "r11.c1": [
+          "score_basis"
+        ],
+        "r12.c1": [
+          "type_risk"
+        ],
+        "r13.c1": [
+          "exposure_order"
+        ],
+        "r14.c1": [
+          "system_exposure"
+        ],
+        "r15.c1": [
+          "high_days_basis"
+        ],
+        "r16.c1": [
+          "high_days"
+        ],
+        "r17.c1": [
+          "source_p02_t0037",
+          "followup",
+          "action_status"
+        ],
+        "r18.c1": [
+          "risk_formula"
+        ],
+        "r19.c1": [
+          "detail_sources"
+        ],
+        "footer": [
+          "summary_sources"
+        ]
+      },
+      "writing": {
+        "judgment": "분기 평균·최고 구간·이상 유형과 직전 비교",
+        "manager_judgment": "관리 우선순위 및 지표 해석의 한계",
+        "followup": "시스템·자원·계정별 근거 확인과 후속 조치"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "기간 총평 공란. 보존 p2는 표 나머지, p4는 주의 문장만 표시. 분기와 입력 기간이 달라 숫자 직접 비교 불가.",
+      "review_state": "HOLD"
+    },
+    "D11-01": {
+      "policy": {
+        "id": "D11-01",
+        "title": "비용 개요 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "다음 결산 검토 문단만; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "모든 비용·비율·일평균·차트·순위·결산 규칙 판정 및 다음 결산 검토 외 전체; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "다음 결산 검토 외 AI 작성권 제거. 검증 가능한 규칙 문안 또는 미확정 상태로 대체",
+        "structure": "실제 일/월/팀/SKU/프로젝트 행 가변. 다음 결산 검토 길이 자동",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D11-01_01~06.pdf:p1 서비스별 비용 구성, p2 배분 품질·다음 결산 검토",
+      "originals": [
+        "f13176aee554fed1d3c0f3559095301aab867812393b57324c4a3ac74d58f7e8",
+        "d4755b0b09e4fbeff65352869106640591a3d7dec60733fa6ff43b8fe4109b49",
+        "75de2ba43a5a173d384c638688984c7dc6295878225090e6eb9a80ecee5dc79b",
+        "5d737785a012e252a7b781fde3ba495ad3b1d190c755edde565b510eb8bfba30",
+        "cdb37cfd4eb45a40202b979de61f59a139635c7ef6f984919bcff2396098a71d",
+        "20d61750a830d5ac8e55a7677f88f637b4e81f69b7d35fe6f4feb41500f0fb90"
+      ],
+      "groups": {
+        "r01.c1": [
+          "report_period"
+        ],
+        "r02.c1": [
+          "source_p01_t0002",
+          "total",
+          "month_change"
+        ],
+        "r02.c2": [
+          "source_p01_t0003",
+          "daily_average",
+          "observed_days",
+          "calendar_days"
+        ],
+        "r02.c3": [
+          "source_p01_t0004",
+          "tag_completeness",
+          "tag_incomplete_cost"
+        ],
+        "r03.c1": [
+          "max_day",
+          "min_day"
+        ],
+        "r04.c1": [
+          "daily_cost"
+        ],
+        "r05.c1": [
+          "source_p01_t0009"
+        ],
+        "r05.c2": [
+          "source_p01_t0011"
+        ],
+        "r06.c1": [
+          "monthly_totals"
+        ],
+        "r06.c2": [
+          "monthly_means"
+        ],
+        "r07.c1": [
+          "source_p01_t0013"
+        ],
+        "r08.c1": [
+          "service_composition"
+        ],
+        "r09.c1": [
+          "service_amounts"
+        ],
+        "r10.c1": [
+          "source_p01_t0017"
+        ],
+        "r11.c1": [
+          "close_rule"
+        ],
+        "r12.c1": [
+          "detail_period"
+        ],
+        "r13.c1": [
+          "source_p02_t0003"
+        ],
+        "r13.c2": [
+          "source_p02_t0005"
+        ],
+        "r14.c1": [
+          "teams"
+        ],
+        "r14.c2": [
+          "environments"
+        ],
+        "r15.c1": [
+          "service_comparison_caption"
+        ],
+        "r16.c1": [
+          "service_comparison_basis"
+        ],
+        "r17.c1": [
+          "service_comparison"
+        ],
+        "r18.c1": [
+          "source_p02_t0008"
+        ],
+        "r18.c2": [
+          "source_p02_t0010"
+        ],
+        "r19.c1": [
+          "skus"
+        ],
+        "r19.c2": [
+          "projects"
+        ],
+        "r20.c1": [
+          "source_p02_t0012"
+        ],
+        "r21.c1": [
+          "tag_cost_composition"
+        ],
+        "r22.c1": [
+          "tag_amounts"
+        ],
+        "r23.c1": [
+          "source_p02_t0017",
+          "next_close"
+        ],
+        "r24.c1": [
+          "reconciliation"
+        ],
+        "r25.c1": [
+          "reconciliation_limits"
+        ],
+        "footer": [
+          "source_overview"
+        ]
+      },
+      "writing": {
+        "next_close": "다음 결산 검토"
+      },
+      "original_meaning_order": [
+        "월 총액·일평균·태그 완전성 KPI",
+        "01 일별 비용, 02 월별 총액, 03 월별 일평균, 04 서비스 비용",
+        "결산 판단: 정해진 기준에 따른 잠금 문안 또는 미확정",
+        "05 팀·06 환경·서비스별 비교·07 SKU·08 프로젝트·09 태그 품질",
+        "다음 결산 검토: 실제 상위 SKU/프로젝트와 태그 미완전 비용을 근거로 점검",
+        "정합성과 외부 청구서·통화·예산·할인·세금 미제공 한계"
+      ],
+      "overrides": {},
+      "design": {
+        "service_composition": "원장 금액, 건 표시 금지",
+        "tag_cost_composition": "태그별 원장 금액"
+      },
+      "baseline_defect": "구성비 범례에 금액을 건으로 표기. 다음 결산 검토 원본보다 보존본 작성 문단이 빈약하며 카드와 표가 여러 쪽으로 이동.",
+      "review_state": "HOLD"
+    },
+    "D11-02": {
+      "policy": {
+        "id": "D11-02",
+        "title": "이상 비용 분석 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "판정 및 해석; 조사 및 종료 기준 전체; 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "원장 비용·기준·임계치·순초과·증가율·탐지 후보·원인 근거·규칙 판정; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "2건 상세 표시 상한 해제",
+        "structure": "0/1/2/3+ 후보 실제 행과 상세 패널 자동 증가. 3+ 기존 2건 제한 해제",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D11-02_01~06.pdf:p1 판정 및 해석, p2 증가 리소스 TOP3·조사 및 종료 기준",
+      "originals": [
+        "aebf2988fc06ae219182a0c99a363fbd5597fdcd326d244b2a6eb934be8b7c26",
+        "f5c46c0fe1ce65dec9639a51b30f9ad7af677d1e3f788ec0d0aab757d391e96e",
+        "72ca123a72603ab41d52aa0d0ca215b4ec43788da6bd213d3f76faf6af449f0f",
+        "9fa9c05df04445674bc493894e7917b3213e6c05806e341746b21b71c8dc8279",
+        "b1beba6decd221189cadd91a7c9bd96d41a9c268fa5b1838e53d99f84bff1b73",
+        "3bfc8079e12c592e6518851255f18b147a9ad0a07667e9eb382fb0a599fa3291"
+      ],
+      "groups": {
+        "r01.c1": [
+          "report_period"
+        ],
+        "r02.c1": [
+          "source_p01_t0002",
+          "candidates",
+          "evaluated"
+        ],
+        "r02.c2": [
+          "source_p01_t0003",
+          "excess",
+          "source_p01_t0004"
+        ],
+        "r02.c3": [
+          "source_p01_t0005",
+          "max_cost",
+          "max_date"
+        ],
+        "r03.c1": [
+          "threshold_rule"
+        ],
+        "r04.c1": [
+          "actual_threshold"
+        ],
+        "r05.c1": [
+          "excess_rule"
+        ],
+        "r06.c1": [
+          "excess_daily"
+        ],
+        "r07.c1": [
+          "candidate_summary"
+        ],
+        "r08.c1": [
+          "judgment"
+        ],
+        "r09.c1": [
+          "detail_period"
+        ],
+        "r10.c1": [
+          "investigation_details"
+        ],
+        "r11.c1": [
+          "source_p02_t0002"
+        ],
+        "r11.c2": [
+          "source_p02_t0006"
+        ],
+        "r12.c1": [
+          "investigation_services_chart"
+        ],
+        "r12.c2": [
+          "investigation_display_skus_chart"
+        ],
+        "r13.c1": [
+          "source_p02_t0007"
+        ],
+        "r14.c1": [
+          "source_p02_t0014"
+        ],
+        "r15.c1": [
+          "source_p02_t0016"
+        ],
+        "r16.c1": [
+          "monthly_excess"
+        ],
+        "r17.c1": [
+          "source_p02_t0017",
+          "max_cost_note"
+        ],
+        "r18.c1": [
+          "source_p02_t0018",
+          "closure",
+          "closure_basis"
+        ],
+        "footer": [
+          "source_overview"
+        ]
+      },
+      "writing": {
+        "judgment": "판정 및 해석",
+        "closure": "조사 및 종료 기준"
+      },
+      "original_meaning_order": [
+        "탐지 후보·평가 가능 일수·순초과·최고 일비용 KPI",
+        "01 실제·4주 동일 요일 기준·임계선, 02 순초과, 03 후보 및 평가 가능 관찰일",
+        "판정 및 해석: 평가 일수와 후보를 설명하고 미평가 구간을 정상 확정하지 않음",
+        "후보 또는 관찰일별 서비스·SKU·리소스 기여, 월간 비교 및 최고일",
+        "조사 및 종료 기준: 청구 행·실제 운영 기록·담당자 확인과 승인 기준",
+        "주의: 초과액은 손실·회수 확정액이 아니며 운영 기록과 정답 라벨 없음"
+      ],
+      "overrides": {},
+      "design": {
+        "missing_baseline_band": {
+          "source": "D11-02_01.pdf:p1 actual-vs-baseline/threshold chart",
+          "meaning": "baseline 비교값 미관측 영역. 0원은 관측값으로 처리한다.",
+          "representation": "연속 null series 슬롯의 중간 경계부터 다음 관측 슬롯 중간 경계까지 회색 배경. 첫/끝 plot 경계로 자른다.",
+          "series_field": "baseline",
+          "series_index": 1,
+          "fill_color": "#E9EDF2",
+          "label": "미평가",
+          "label_font_size_pt": 8,
+          "label_color": "#536B7E",
+          "label_inset_pt": {
+            "left": 9,
+            "top": 4.44
+          },
+          "source_rect_pt": [
+            80,
+            242,
+            497.5392,
+            368
+          ],
+          "allowed_variability": "미평가 날짜·길이·구간 수는 실제 자료의 결측 상태에서 동적 계산; 28일/날짜/축 상수 금지. 데이터 순서/값/축 범위를 변경하지 않는다.",
+          "expected_empty_behavior": "결측 없음→음영 없음; 전체 결측→전체 plot;0→음영 없음",
+          "state": "IMPLEMENTATION_IN_PROGRESS"
+        }
+      },
+      "baseline_defect": "판정 및 해석 카드 누락. 보존 p2 TOP3 제목만 있고 행 표 부재, 조사 기준 본문은 p3로 떨어짐.",
+      "review_state": "HOLD"
+    },
+    "D11-03": {
+      "policy": {
+        "id": "D11-03",
+        "title": "비용 최적화 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "1쪽 실행 판단 및 산정 한계 전체; 2쪽 실행 과제 및 완료 기준의 모든 본문 셀.",
+        "locked": "실제 비용·가정 계산 결과·리소스·SKU·태그 품질·차트 수치. 산정 한계 설명은 편집.",
+        "omit": "리소스명·막대·수치를 같은 행 내 배치. 헤더 유지.",
+        "structure": "실제 리소스 순위와 막대, 과제 표 행/열 가변. p2 그래픽이 셀과 겹치지 않도록 단일 표 흐름",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D11-03_01~06.pdf:p1 범위·시나리오·실행 판단, p2 실행 과제 및 완료 기준",
+      "originals": [
+        "fa57462db2d05156ce65e39fe3367804bd708f3ff671f7359706ae9df00d830f",
+        "8bdfb478912b97c9dfcbaa8f1c09cb6a581dca5b07c8d924a2accef2e669cbf2",
+        "de61eee12a49152099494f3ecce95707c092638e50456f6145f5e49fdde9c991",
+        "74677efcefd0ed3720593d9cf1a2d21983e0f786c15853ef54f9488f5265830a",
+        "6ec361cba0d0bf1ec881b940def90042f468df167870d4becf88dc84583e756f",
+        "d00d26284837cf05e995d8503522d5a9c9979a51cb5b26baf51e752d3eb712e2"
+      ],
+      "groups": {
+        "r01.c1": [
+          "report_title"
+        ],
+        "r02.c1": [
+          "observed_month"
+        ],
+        "r03.c1": [
+          "source_p01_t0002",
+          "assumed_saving",
+          "saving_share"
+        ],
+        "r03.c2": [
+          "source_p01_t0003",
+          "estimated_after",
+          "after_formula",
+          "source_p01_t0004"
+        ],
+        "r03.c3": [
+          "source_p01_t0005",
+          "incomplete_tag_cost",
+          "incomplete_tag_share"
+        ],
+        "r04.c1": [
+          "scope_policy",
+          "source_p01_t0007"
+        ],
+        "r05.c1": [
+          "chart_cost_pools"
+        ],
+        "r06.c1": [
+          "source_p01_t0008"
+        ],
+        "r07.c1": [
+          "cost_pools_table"
+        ],
+        "r08.c1": [
+          "source_p01_t0011"
+        ],
+        "r09.c1": [
+          "scenario_scope",
+          "source_p01_t0012"
+        ],
+        "r10.c1": [
+          "chart_scenario_parts"
+        ],
+        "r11.c1": [
+          "scenario_totals"
+        ],
+        "r12.c1": [
+          "source_p01_t0013"
+        ],
+        "r13.c1": [
+          "source_p01_t0014"
+        ],
+        "r14.c1": [
+          "source_p01_t0015"
+        ],
+        "r15.c1": [
+          "source_p01_t0016"
+        ],
+        "r15.c2": [
+          "source_p01_t0017"
+        ],
+        "r16.c1": [
+          "chart_waterfall"
+        ],
+        "r17.c1": [
+          "source_p01_t0023",
+          "execution_judgment_and_limits",
+          "scope_warning"
+        ],
+        "r18.c1": [
+          "resource_review_policy",
+          "source_p02_t0003"
+        ],
+        "r19.c1": [
+          "chart_top_resources_storage"
+        ],
+        "r20.c1": [
+          "source_p02_t0005"
+        ],
+        "r21.c1": [
+          "chart_top_resources_nonprod"
+        ],
+        "r22.c1": [
+          "source_p02_t0006"
+        ],
+        "r23.c1": [
+          "tag_quality_policy"
+        ],
+        "r24.c1": [
+          "chart_tag_quality"
+        ],
+        "r25.c1": [
+          "tag_quality_table"
+        ],
+        "r26.c1": [
+          "tag_review"
+        ],
+        "r27.c1": [
+          "action_plan"
+        ],
+        "footer": [
+          "evidence_scope"
+        ]
+      },
+      "writing": {
+        "execution_judgment_and_limits": "실행 판단 및 산정 한계",
+        "action_plan": "실행 과제 및 완료 기준 본문"
+      },
+      "original_meaning_order": [
+        {
+          "section": "헤더 및 KPI",
+          "expectation": "가정 절감액·가정 후 비용·태그 미완전 비용 및 비율; 실제 절감이 아님"
+        },
+        {
+          "section": "01 검토 범위",
+          "expectation": "겹치지 않는 standard CloudStorage, Dev/Stage AmazonEC2·ManagedDB, 기타 비용과 비중"
+        },
+        {
+          "section": "02 절감률 시나리오",
+          "expectation": "보수 5/10, 기본 10/15, 공격 15/20 퍼센트 가정; 각 항목과 총액 별도"
+        },
+        {
+          "section": "03 전후 waterfall",
+          "expectation": "총 원가 → 스토리지 가정 감소 → 비운영 EC2/DB 가정 감소 → 예상 비용; cost 원본 단위"
+        },
+        {
+          "section": "실행 판단 및 산정 한계",
+          "expectation": "해당 실행의 기준 비용과 가정률·가정 결과를 함께 설명하고 사용률·접근·이전 수수료 부재를 구분; 실제 순절감 보장 금지"
+        },
+        {
+          "section": "04~05 리소스",
+          "expectation": "실제 범위별 원가 내림차순 상위 최대 5개; resource/project/SKU/비용과 막대가 같은 행; 낭비 확정 아님"
+        },
+        {
+          "section": "06 태그 품질",
+          "expectation": "완전·팀 누락·환경 누락·둘 다 누락의 비용 및 비율; 복원 가능 후보와 실제 태그 변경 분리"
+        },
+        {
+          "section": "07 실행 과제 및 완료 기준",
+          "expectation": "담당·실행 과제·완료 기준 모두 authored; 스토리지 접근/전환, EC2/DB 이용·가용성, 태그 소유자 확인을 실제 존재하는 범위에 따라 제안"
+        },
+        {
+          "section": "자료 한계와 출처",
+          "expectation": "사용률·접근 기록·요금 정책 부재는 미제공으로 명시하고 자동 변경 및 확정 절감으로 단정하지 않음"
+        }
+      ],
+      "overrides": {},
+      "design": {
+        "chart_cost_pools": "원장 금액, 건 표시 금지",
+        "chart_tag_quality": "태그별 원장 금액"
+      },
+      "baseline_defect": "범례에서 비용을 건으로 표기. 실행 과제·완료 기준 작성 셀 공란, 표·설명 중복. 원본 대비 4쪽이라는 사실만으로 실패 판정하지 않음.",
+      "review_state": "HOLD"
+    },
+    "D13-01": {
+      "policy": {
+        "id": "D13-01",
+        "title": "일일 LLM 리소스 사용량 및 성능 보고서",
+        "status": "official",
+        "status_ko": "정식 보고서",
+        "author": "운영 조치사항 표의 헤더 외 작성 셀(우선순위 포함); 모든 실제 LLM 작성 문단·핵심 진단은 숫자를 포함한 문장 전체 수정",
+        "locked": "요청·토큰·P95·등급·임계값·추정군 및 운영 조치사항 작성 셀 외 전체; 문장 내 숫자 잠금 아님. 샘플 값은 양식 편집에서 변경 가능 (독립 데이터 필드에만 적용. 작성 문장 내 수치 및 샘플 값은 예외.)",
+        "omit": "별도 삭제 영역 없음. 데이터 없는 패딩 행만 제거",
+        "structure": "실제 시간/유형 행 및 운영 조치 행 가변",
+        "notes": "v6: 계산 데이터와 작성 문장 분리. 예시 문구·수치는 변수/샘플이며 실행값으로 복사하지 않음. 양식 영역 정책 - 구현 시 필드 매핑 검증"
+      },
+      "source": "D13-01_01.pdf:p2 06 운영 조치사항",
+      "originals": [
+        "d0e1916c9b218271fd5e4714d8fa4f9e928daf8bd92116216caa8f149689117b"
+      ],
+      "groups": {
+        "r01.c1": [
+          "source_p01_t0002"
+        ],
+        "r02.c1": [
+          "observed"
+        ],
+        "r03.c1": [
+          "source_p01_t0003",
+          "overall_grade",
+          "overall_level"
+        ],
+        "r03.c2": [
+          "review_domain",
+          "risk_basis_text"
+        ],
+        "r04.c1": [
+          "source_p01_t0004"
+        ],
+        "r05.c1": [
+          "source_kpi_grid"
+        ],
+        "r06.c1": [
+          "source_note_p01_line034"
+        ],
+        "r07.c1": [
+          "tokens"
+        ],
+        "r08.c1": [
+          "latency"
+        ],
+        "r09.c1": [
+          "source_note_p01_line036"
+        ],
+        "r10.c1": [
+          "source_note_p01_line037"
+        ],
+        "r11.c1": [
+          "source_note_p01_line038"
+        ],
+        "r12.c1": [
+          "concentration"
+        ],
+        "r13.c1": [
+          "source_p02_t0002"
+        ],
+        "r14.c1": [
+          "source_p02_t0003"
+        ],
+        "r15.c1": [
+          "risk_bands"
+        ],
+        "r16.c1": [
+          "source_p02_t0031"
+        ],
+        "r17.c1": [
+          "judgment_basis"
+        ],
+        "r18.c1": [
+          "scenario_summary"
+        ],
+        "r19.c1": [
+          "aggregate_rule"
+        ],
+        "r20.c1": [
+          "operating_actions"
+        ],
+        "r21.c1": [
+          "source_p02_t0049"
+        ],
+        "r22.c1": [
+          "assessment_limit"
+        ],
+        "r23.c1": [
+          "source_p02_t0050"
+        ],
+        "r24.c1": [
+          "source_p02_t0051"
+        ],
+        "footer": [
+          "source_footer"
+        ]
+      },
+      "writing": {
+        "operating_actions": "실제 위험 및 지표에 대응하는 우선순위·권고 조치·확인 방법"
+      },
+      "original_meaning_order": [],
+      "overrides": {},
+      "design": {},
+      "baseline_defect": "보존본에서 운영 조치 및 확인 사항 셀이 공란. 값·단위 및 수정 권한은 API/화면 별도 확인 필요.",
+      "review_state": "HOLD"
+    }
+  },
+  "rules": [
+    "그룹은 이전 구조와 원본을 대조할 기준이다. 의미 순서와 스타일의 최종 근거는 원본 완성 예시다. 불일치는 미해결로 보류한다.",
+    "본문·카드·표·캡션·차트를 필수로 보존한다. 명시된 제외와 실제 행이 없는 조건만 다르게 표시한다.",
+    "표는 원자료와 계산 계약의 순서, 행 ID와 열 바인딩을 따른다. 레이아웃 행은 문서 순서이며 키 정렬을 금지한다.",
+    "작성은 수치 포함 문장 전체, 잠금은 원자료·독립 계산·수식. 수치의 단위·scale·정밀도·부호·천 단위 구분은 각 의미 필드의 원본과 최신 사용자 계약으로 명시한다. 일괄 소수 1자리 규칙은 사용하지 않으며 표시 반올림은 마지막 한 번만 수행한다. 통화·단위는 추정하지 않는다.",
+    "D05-01 주별 활성 사용자는 이벤트 distinct, 수료 세션은 첫 이벤트 귀속. 월 사용자는 기간 전체 distinct."
+  ]
+}

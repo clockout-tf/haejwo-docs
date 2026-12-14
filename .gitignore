@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.zip
+
+# 과거 로컬 평가 자료. 이미 추적된 이력은 보존하고 정식 반영 브랜치에서 제외한다.
+poc/

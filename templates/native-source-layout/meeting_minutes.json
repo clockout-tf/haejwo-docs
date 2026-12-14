@@ -1,0 +1,2060 @@
+{
+  "definition_format": "flow_v2",
+  "template_key": "meeting_minutes",
+  "title": "회의록",
+  "catalog_visibility": "official",
+  "owner": {
+    "kind": "public"
+  },
+  "facts_schema": {
+    "type": "object",
+    "properties": {
+      "author": {
+        "type": "object"
+      },
+      "created_date": {
+        "type": "object"
+      },
+      "native_metadata": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "native_grid_2": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_1",
+              "row_2",
+              "row_3",
+              "row_4",
+              "row_5",
+              "row_6"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_1": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_3": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_4": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_5": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_6": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_1",
+              "row_2",
+              "row_3",
+              "row_4",
+              "row_5",
+              "row_6"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "native_grid_8": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_1",
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_1": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_1",
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      },
+      "approval_record": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "const": [
+              "row_2"
+            ]
+          },
+          "rows": {
+            "type": "object",
+            "properties": {
+              "row_2": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "row_2"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ]
+      }
+    },
+    "additionalProperties": false,
+    "required": [
+      "author",
+      "created_date",
+      "native_metadata",
+      "native_grid_2",
+      "native_grid_8",
+      "approval_record"
+    ]
+  },
+  "authored_schema": {
+    "type": "object",
+    "properties": {
+      "department": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "meeting_name": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "meeting_datetime": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "location": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "purpose": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "chair": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "attendees": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "agenda": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "안건"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "안건"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "안건"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3"
+          ],
+          "rows": {
+            "source_row_2": {
+              "column_1": ""
+            },
+            "source_row_3": {
+              "column_1": ""
+            }
+          }
+        }
+      },
+      "discussion": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "안건 / 주제"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "주요 논의사항 및 참석자 의견"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "안건 / 주제"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 논의사항 및 참석자 의견"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "안건 / 주제"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "주요 논의사항 및 참석자 의견"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3"
+          ],
+          "rows": {
+            "source_row_2": {
+              "column_1": "",
+              "column_2": ""
+            },
+            "source_row_3": {
+              "column_1": "",
+              "column_2": ""
+            }
+          }
+        }
+      },
+      "decisions": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "결정 내용"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "결정 내용"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "결정 내용"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3"
+          ],
+          "rows": {
+            "source_row_2": {
+              "column_1": ""
+            },
+            "source_row_3": {
+              "column_1": ""
+            }
+          }
+        }
+      },
+      "unresolved_items": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "column_1": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "미결정 사항 / 이견"
+                },
+                "column_2": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "추가 확인 내용"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "미결정 사항 / 이견"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "추가 확인 내용"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "미결정 사항 / 이견"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "추가 확인 내용"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_4": {
+                "type": "object",
+                "properties": {
+                  "column_1": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "미결정 사항 / 이견"
+                  },
+                  "column_2": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "추가 확인 내용"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3",
+            "source_row_4"
+          ],
+          "rows": {
+            "source_row_2": {
+              "column_1": "",
+              "column_2": ""
+            },
+            "source_row_3": {
+              "column_1": "",
+              "column_2": ""
+            },
+            "source_row_4": {
+              "column_1": "",
+              "column_2": ""
+            }
+          }
+        }
+      },
+      "meeting_followups": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "후속 조치"
+                },
+                "assignee": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "담당자"
+                },
+                "deadline": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "완료 기한"
+                }
+              },
+              "additionalProperties": false
+            },
+            "properties": {
+              "source_row_2": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "후속 조치"
+                  },
+                  "assignee": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "담당자"
+                  },
+                  "deadline": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "완료 기한"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_3": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "후속 조치"
+                  },
+                  "assignee": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "담당자"
+                  },
+                  "deadline": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "완료 기한"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "source_row_4": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "후속 조치"
+                  },
+                  "assignee": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "담당자"
+                  },
+                  "deadline": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "완료 기한"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "order",
+          "rows"
+        ],
+        "default": {
+          "order": [
+            "source_row_2",
+            "source_row_3",
+            "source_row_4"
+          ],
+          "rows": {
+            "source_row_2": {
+              "action": "",
+              "assignee": "",
+              "deadline": ""
+            },
+            "source_row_3": {
+              "action": "",
+              "assignee": "",
+              "deadline": ""
+            },
+            "source_row_4": {
+              "action": "",
+              "assignee": "",
+              "deadline": ""
+            }
+          }
+        }
+      },
+      "next_meeting": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "attachments": {
+        "type": "string",
+        "maxLength": 20000
+      }
+    },
+    "additionalProperties": false
+  },
+  "fields": [
+    {
+      "field_id": "author",
+      "origin": "facts",
+      "meaning": "작성자 이름",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "department",
+      "origin": "authored",
+      "meaning": "소속부서",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "created_date",
+      "origin": "facts",
+      "meaning": "작성일",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "meeting_name",
+      "origin": "authored",
+      "meaning": "회의명",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "meeting_datetime",
+      "origin": "authored",
+      "meaning": "회의 날짜 및 시간",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "location",
+      "origin": "authored",
+      "meaning": "장소",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "purpose",
+      "origin": "authored",
+      "meaning": "회의 목적",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "chair",
+      "origin": "authored",
+      "meaning": "회의 주재자",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "attendees",
+      "origin": "authored",
+      "meaning": "참석자",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "agenda",
+      "origin": "authored",
+      "meaning": "1. 회의 안건",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "discussion",
+      "origin": "authored",
+      "meaning": "2. 주요 논의사항 및 참석자 의견",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "decisions",
+      "origin": "authored",
+      "meaning": "3. 결정사항",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "unresolved_items",
+      "origin": "authored",
+      "meaning": "4. 미결정사항 및 이견",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "meeting_followups",
+      "origin": "authored",
+      "meaning": "5. 후속 조치사항",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "next_meeting",
+      "origin": "authored",
+      "meaning": "차기 회의 일정",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "attachments",
+      "origin": "authored",
+      "meaning": "첨부자료",
+      "value_type": "text",
+      "unit": "none",
+      "required_for_completion": false
+    },
+    {
+      "field_id": "native_metadata",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "native_grid_2",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "native_grid_8",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    },
+    {
+      "field_id": "approval_record",
+      "origin": "facts",
+      "meaning": "원본 고정 표의 행 구조",
+      "value_type": "rows",
+      "unit": "none",
+      "required_for_completion": true
+    }
+  ],
+  "writing_guide": "# 회의록\n\n> 회의에서 논의된 내용, 결정 사항 및 후속 업무를 기록합니다.\n\n| 작성자 이름 | 소속부서 | 작성일 |\n| --- | --- | --- |\n|  |  |  |\n\n## 회의 기본 정보\n\n| 항목 | 내용 |\n| --- | --- |\n| 회의명 |  |\n| 회의 날짜 및 시간 |  |\n| 장소 |  |\n| 회의 목적 |  |\n| 회의 주재자 |  |\n| 참석자 |  |\n\n## 1. 회의 안건\n\n| 안건 |\n| --- |\n|  |\n|  |\n\n## 2. 주요 논의사항 및 참석자 의견\n\n| 안건 / 주제 | 주요 논의사항 및 참석자 의견 |\n| --- | --- |\n|  |  |\n|  |  |\n\n## 3. 결정사항\n\n| 결정 내용 |\n| --- |\n|  |\n|  |\n\n## 4. 미결정사항 및 이견\n\n| 미결정 사항 / 이견 | 추가 확인 내용 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n\n## 5. 후속 조치사항\n\n| 후속 조치 | 담당자 | 완료 기한 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 6. 차기 회의 일정 (필요시) 및 첨부자료\n\n| 항목 | 내용 |\n| --- | --- |\n| 차기 회의 일정 |  |\n| 첨부자료 |  |\n\n## 결재·검토란\n\n| 검토·결재자 | 검토·결재일 | 결과 | 의견 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n\n\n등록 정의의 작성 가능 필드만 입력한다. 표는 order와 rows를 사용한다. 현재 근거에서 확인되지 않는 날짜, 담당자, 금액, 진행률, 결정 및 결재 결과는 기록하지 않는다. 소속부서와 사용자 직접 작성 항목은 비운다.",
+  "calculation_plan": {
+    "mode": "none",
+    "input_roles": [],
+    "outputs": []
+  },
+  "document_spec": {
+    "page": {
+      "size": "A4",
+      "orientation": "portrait",
+      "margin_pt": 48.2,
+      "header": "",
+      "footer": "",
+      "page_numbers": true
+    },
+    "groups": [
+      {
+        "id": "report",
+        "title": "회의록"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "native_title",
+        "kind": "fixed",
+        "style": {
+          "font_size_pt": 25.0,
+          "foreground": "#23313E",
+          "bold": true,
+          "space_after_pt": 3.0
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "text": "회의록",
+        "level": "heading"
+      },
+      {
+        "id": "source_paragraph_1",
+        "kind": "fixed",
+        "style": {},
+        "visibility_group": "report",
+        "required_display": false,
+        "text": "회의에서 논의된 내용, 결정 사항 및 후속 업무를 기록합니다.",
+        "level": "paragraph"
+      },
+      {
+        "id": "native_metadata",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 25.5,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_metadata"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "작성자 이름",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "facts",
+                  "field_id": "author"
+                }
+              }
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 28.409660286601863
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "소속부서",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "department"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 37.4987473694759
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "작성일",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "facts",
+                  "field_id": "created_date"
+                }
+              }
+            },
+            "role": "fact",
+            "style": {
+              "column_width_pct": 34.09159234392224
+            }
+          }
+        ]
+      },
+      {
+        "id": "native_grid_2",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 25.5,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "회의 기본 정보",
+        "repeat_header": false,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_grid_2"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "회의 기본 정보",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "fixed",
+                "text": "회의명"
+              },
+              "row_2": {
+                "kind": "fixed",
+                "text": "회의 날짜 및 시간"
+              },
+              "row_3": {
+                "kind": "fixed",
+                "text": "장소"
+              },
+              "row_4": {
+                "kind": "fixed",
+                "text": "회의 목적"
+              },
+              "row_5": {
+                "kind": "fixed",
+                "text": "회의 주재자"
+              },
+              "row_6": {
+                "kind": "fixed",
+                "text": "참석자"
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 24.997494236744515,
+              "background": "#F0F3F5",
+              "bold": true
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "회의 기본 정보",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "meeting_name"
+                }
+              },
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "meeting_datetime"
+                }
+              },
+              "row_3": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "location"
+                }
+              },
+              "row_4": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "purpose"
+                }
+              },
+              "row_5": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "chair"
+                }
+              },
+              "row_6": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "attendees"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 75.0025057632555
+            }
+          }
+        ]
+      },
+      {
+        "id": "agenda",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 25.5,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "1. 회의 안건",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "agenda"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "안건",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 100.0
+            }
+          }
+        ]
+      },
+      {
+        "id": "discussion",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 34.0,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "2. 주요 논의사항 및 참석자 의견",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "discussion"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "안건 / 주제",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 25.566245740629384
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "주요 논의사항 및 참석자 의견",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 74.43375425937062
+            }
+          }
+        ]
+      },
+      {
+        "id": "decisions",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 28.35,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "3. 결정사항",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "decisions"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "결정 내용",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 100.0
+            }
+          }
+        ]
+      },
+      {
+        "id": "unresolved_items",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 45.35,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "4. 미결정사항 및 이견",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "unresolved_items"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "미결정 사항 / 이견",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_1"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 48.29625175385849
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "추가 확인 내용",
+            "binding": {
+              "kind": "row",
+              "field_id": "column_2"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 51.703748246141515
+            }
+          }
+        ]
+      },
+      {
+        "id": "meeting_followups",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 45.35,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": false,
+        "title": "5. 후속 조치사항",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "authored",
+          "field_id": "meeting_followups"
+        },
+        "columns": [
+          {
+            "id": "action",
+            "title": "후속 조치",
+            "binding": {
+              "kind": "row",
+              "field_id": "action"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 56.81499298456605
+            }
+          },
+          {
+            "id": "assignee",
+            "title": "담당자",
+            "binding": {
+              "kind": "row",
+              "field_id": "assignee"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 20.455001002204853
+            }
+          },
+          {
+            "id": "deadline",
+            "title": "완료 기한",
+            "binding": {
+              "kind": "row",
+              "field_id": "deadline"
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          }
+        ]
+      },
+      {
+        "id": "native_grid_8",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 39.7,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "6. 차기 회의 일정 (필요시) 및 첨부자료",
+        "repeat_header": false,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "native_grid_8"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "6. 차기 회의 일정 (필요시) 및 첨부자료",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "fixed",
+                "text": "차기 회의 일정"
+              },
+              "row_2": {
+                "kind": "fixed",
+                "text": "첨부자료"
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 24.997494236744515,
+              "background": "#F0F3F5",
+              "bold": true
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "6. 차기 회의 일정 (필요시) 및 첨부자료",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_1": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "next_meeting"
+                }
+              },
+              "row_2": {
+                "kind": "field",
+                "ref": {
+                  "origin": "authored",
+                  "field_id": "attachments"
+                }
+              }
+            },
+            "role": "authored",
+            "style": {
+              "column_width_pct": 75.0025057632555
+            }
+          }
+        ]
+      },
+      {
+        "id": "approval_record",
+        "kind": "table",
+        "style": {
+          "font_size_pt": 10,
+          "padding_pt": 4,
+          "min_row_height_pt": 34.0,
+          "space_after_pt": 7
+        },
+        "visibility_group": "report",
+        "required_display": true,
+        "title": "결재·검토란",
+        "repeat_header": true,
+        "empty_policy": "empty_message",
+        "row_source": {
+          "origin": "facts",
+          "field_id": "approval_record"
+        },
+        "columns": [
+          {
+            "id": "column_1",
+            "title": "검토·결재자",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 23.862497494487876
+            }
+          },
+          {
+            "id": "column_2",
+            "title": "검토·결재일",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 22.730006013229104
+            }
+          },
+          {
+            "id": "column_3",
+            "title": "결과",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 15.904990980156343
+            }
+          },
+          {
+            "id": "column_4",
+            "title": "의견",
+            "binding": {
+              "kind": "fixed",
+              "text": ""
+            },
+            "row_bindings": {
+              "row_2": {
+                "kind": "fixed",
+                "text": ""
+              }
+            },
+            "role": "fixed",
+            "style": {
+              "column_width_pct": 37.50250551212668
+            }
+          }
+        ]
+      }
+    ],
+    "default_style": {}
+  },
+  "sample_data": {
+    "facts": {},
+    "authored": {},
+    "label": "승인 양식 원본 (빈 양식)"
+  },
+  "asset_keys": [],
+  "render_spec": {
+    "renderer_key": "approved-native-flow",
+    "font_manifest_sha256": null,
+    "layout_version": 2
+  },
+  "source_definition_digest": "18c77e8014cde0d2ff184e73aacca78726db6d8243bca0a914cb083baaa8352a",
+  "scope_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "x-user-authored-sections": [
+    "department"
+  ],
+  "_flow_print_layout": {
+    "version": 1,
+    "title_block_id": "native_title",
+    "page": {
+      "width_pt": 595.3,
+      "height_pt": 841.9,
+      "margin_top_pt": 51.0,
+      "margin_right_pt": 48.2,
+      "margin_bottom_pt": 48.2,
+      "margin_left_pt": 48.2
+    },
+    "theme": {
+      "accent": "#4F81BD",
+      "foreground": "#23313E",
+      "muted": "#5C6874",
+      "default_font_size_pt": 10.0,
+      "body_line_height": 1.15,
+      "title_size_pt": 25.0
+    },
+    "show_section_rule": true,
+    "header_text": "해줘  |  업무 문서 양식",
+    "header_style": {
+      "border_style": "none",
+      "font_size_pt": 8.0,
+      "foreground": "#5C6874",
+      "bold": true
+    },
+    "footer_text": "회의록  |  ",
+    "footer_align": "right",
+    "footer_style": {
+      "font_size_pt": 8,
+      "foreground": "#5C6874",
+      "border_style": "none"
+    },
+    "rows": [
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_title"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "source_paragraph_1"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_metadata"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_grid_2"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "agenda"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "discussion"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "decisions"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "unresolved_items"
+            ]
+          }
+        ],
+        "page_break_before": true
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "meeting_followups"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "native_grid_8"
+            ]
+          }
+        ]
+      },
+      {
+        "regions": [
+          {
+            "width_pct": 100,
+            "block_ids": [
+              "approval_record"
+            ]
+          }
+        ]
+      }
+    ],
+    "tables": {
+      "native_metadata": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 28.409660286601863,
+          "column_2": 37.4987473694759,
+          "column_3": 34.09159234392224
+        },
+        "suppress_header": false,
+        "suppress_title": true,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            },
+            "column_3": {
+              "min_row_height_pt": 25.5
+            }
+          }
+        }
+      },
+      "native_grid_2": {
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 24.997494236744515,
+          "column_2": 75.0025057632555
+        },
+        "suppress_header": true,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_1": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "row_3": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "row_4": {
+            "column_1": {
+              "min_row_height_pt": 31.2
+            },
+            "column_2": {
+              "min_row_height_pt": 31.2
+            }
+          },
+          "row_5": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            },
+            "column_2": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "row_6": {
+            "column_1": {
+              "min_row_height_pt": 34.0
+            },
+            "column_2": {
+              "min_row_height_pt": 34.0
+            }
+          }
+        }
+      },
+      "agenda": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 100.0
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            }
+          },
+          "source_row_3": {
+            "column_1": {
+              "min_row_height_pt": 25.5
+            }
+          }
+        }
+      },
+      "discussion": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 25.566245740629384,
+          "column_2": 74.43375425937062
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "column_1": {
+              "min_row_height_pt": 34.0
+            },
+            "column_2": {
+              "min_row_height_pt": 34.0
+            }
+          },
+          "source_row_3": {
+            "column_1": {
+              "min_row_height_pt": 34.0
+            },
+            "column_2": {
+              "min_row_height_pt": 34.0
+            }
+          }
+        }
+      },
+      "decisions": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 100.0
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "column_1": {
+              "min_row_height_pt": 28.35
+            }
+          },
+          "source_row_3": {
+            "column_1": {
+              "min_row_height_pt": 28.35
+            }
+          }
+        }
+      },
+      "unresolved_items": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 48.29625175385849,
+          "column_2": 51.703748246141515
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "column_1": {
+              "min_row_height_pt": 45.35
+            },
+            "column_2": {
+              "min_row_height_pt": 45.35
+            }
+          },
+          "source_row_3": {
+            "column_1": {
+              "min_row_height_pt": 45.35
+            },
+            "column_2": {
+              "min_row_height_pt": 45.35
+            }
+          },
+          "source_row_4": {
+            "column_1": {
+              "min_row_height_pt": 45.35
+            },
+            "column_2": {
+              "min_row_height_pt": 45.35
+            }
+          }
+        }
+      },
+      "meeting_followups": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "action": 56.81499298456605,
+          "assignee": 20.455001002204853,
+          "deadline": 22.730006013229104
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "source_row_2": {
+            "action": {
+              "min_row_height_pt": 45.35
+            },
+            "assignee": {
+              "min_row_height_pt": 45.35
+            },
+            "deadline": {
+              "min_row_height_pt": 45.35
+            }
+          },
+          "source_row_3": {
+            "action": {
+              "min_row_height_pt": 45.35
+            },
+            "assignee": {
+              "min_row_height_pt": 45.35
+            },
+            "deadline": {
+              "min_row_height_pt": 45.35
+            }
+          },
+          "source_row_4": {
+            "action": {
+              "min_row_height_pt": 45.35
+            },
+            "assignee": {
+              "min_row_height_pt": 45.35
+            },
+            "deadline": {
+              "min_row_height_pt": 45.35
+            }
+          }
+        }
+      },
+      "native_grid_8": {
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 24.997494236744515,
+          "column_2": 75.0025057632555
+        },
+        "suppress_header": true,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_1": {
+            "column_1": {
+              "min_row_height_pt": 39.7
+            },
+            "column_2": {
+              "min_row_height_pt": 39.7
+            }
+          },
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 51.0
+            },
+            "column_2": {
+              "min_row_height_pt": 51.0
+            }
+          }
+        }
+      },
+      "approval_record": {
+        "header_style": {
+          "min_row_height_pt": 22.7,
+          "text_align": "center",
+          "vertical_align": "middle"
+        },
+        "header_background": "#F0F3F5",
+        "header_foreground": "#23313E",
+        "border_color": "#CBD2D9",
+        "border_width_pt": 0.625,
+        "row_rule": "grid",
+        "column_widths_pct": {
+          "column_1": 23.862497494487876,
+          "column_2": 22.730006013229104,
+          "column_3": 15.904990980156343,
+          "column_4": 37.50250551212668
+        },
+        "suppress_header": false,
+        "suppress_title": false,
+        "title_style": {
+          "font_size_pt": 12,
+          "bold": true,
+          "space_after_pt": 4
+        },
+        "cell_styles": {
+          "row_2": {
+            "column_1": {
+              "min_row_height_pt": 34.0
+            },
+            "column_2": {
+              "min_row_height_pt": 34.0
+            },
+            "column_3": {
+              "min_row_height_pt": 34.0
+            },
+            "column_4": {
+              "min_row_height_pt": 34.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

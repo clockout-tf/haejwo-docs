@@ -1,0 +1,406 @@
+{
+  "version": 2,
+  "basis": [
+    "최신 사용자 확정 정책",
+    "haejwo_v8_original_region_map_v6.html",
+    "RESTORE_GUIDE.md §3",
+    "reference/filled/retained",
+    "reference/forms",
+    "reference/templates",
+    "calculation_plan"
+  ],
+  "gates": {
+    "required_mapping_pct": 100,
+    "unresolved_required": 0,
+    "lock_violations": 0,
+    "unauthorized_exclusions": 0,
+    "tests": [
+      "45 AT",
+      "RV-01..09"
+    ],
+    "review": [
+      "same_scope_before_after_all_pages",
+      "new_input",
+      "insufficient",
+      "empty",
+      "real_llm",
+      "edit_save_reopen",
+      "tamper",
+      "variable_rows_columns_prose",
+      "editor_worker_visual"
+    ]
+  },
+  "all": {
+    "flow": "순서 배열 유지. Noto Sans KR/Noto Sans. 문단 자연 높이, 행·열·쪽수 가변, 명시적 표 편집 허용. 제목·본문 동행, 표 머리글 반복. 축소·잘림 금지.",
+    "authored": "작성 제목·본문·판단·표의 숫자 포함 전체 수정. 원본 재현 시험은 예시의 동일 문안만 시험용 Mock으로 사용한다. 실제 생성 모드는 실제 입력에 근거한 새 작성값을 검토하며 빈 본문·일반론·반복·근거 없는 수치·권고 및 예시 하드코딩을 거절한다. 실제 LLM 호출과 구조 시험 대역의 검증 범위를 구분한다.",
+    "locked": "원자료·독립 계산·산식·근거 및 최신 작성 정책에 속하지 않는 고정 형식을 잠근다. 수치의 단위·scale·정밀도는 원본 의미 필드와 최신 사용자 계약으로 명시하며 일괄 소수 한 자리 규칙을 적용하지 않는다.",
+    "exclude": {
+      "D06-01": "2쪽 데이터 구조와 분석 신뢰도 본문만 삭제. 품질·근거 경고 유지."
+    },
+    "sort": "명시된 의미 순서와 원자료 안정 ID의 order 배열. 키·역할·ID 정렬 금지. 사용자가 명시한 layout_patch만 우선."
+  },
+  "templates": {
+    "D04-02": {
+      "groups": {
+        "masthead": [
+          "b_weekly_title",
+          "b_report_date",
+          "b_period_start",
+          "b_period_end"
+        ],
+        "review_sidebar": [
+          "b_document_count",
+          "b_previous_document_count",
+          "b_target_companies",
+          "b_main_theme",
+          "b_document_judgment",
+          "b_previous_theme",
+          "b_scope_note"
+        ],
+        "main": [
+          "b_weekly_summary",
+          "b_documents",
+          "b_meeting_agenda",
+          "b_comparison_basis"
+        ]
+      },
+      "design": "상단 브랜드·문서 식별·고정 제목·발행 주간·청록 구분선. 연청록 WEEK IN REVIEW 왼쪽 카드, 신규 대형 수치와 전주, 오른쪽 본문. 신규 문서는 3열 그룹 연색 머리글·가는 가로선. 하단 출처.",
+      "locked": {
+        "target_companies": "지도 1쪽 y320.61 대상 기업 수. 각 기간 파일명 기업의 고유 수",
+        "scope_note": "지도 1쪽 자료 및 기준. 실제 문서 ID와 판단 근거 문장 번호(0 기준), 근거가 없는 경우 번호 추정 금지"
+      },
+      "order": {
+        "documents": "발행일과 문서 ID에 따른 계산기의 명시적 문서 순서. 분석 행은 동일 문서 ID, 0건이면 패딩 없음"
+      },
+      "writing": {
+        "weekly_title": "기간의 이슈와 변화",
+        "weekly_summary": "건수·기업·테마 변화와 판단 근거",
+        "main_theme": "테마별 분포",
+        "document_judgment": "문서별 입장 분포",
+        "previous_theme": "전주 테마 및 대비",
+        "document_analysis": "각 실제 문서의 변수와 해석·판단",
+        "meeting_agenda": "안건 전체를 단일 가변 블록으로 작성",
+        "comparison_basis": "비교 근거·전주 판단·전주 문서 순으로 안건 아래에서 편집"
+      }
+    },
+    "D06-02": {
+      "groups": {
+        "performance": [
+          "b_zone_name",
+          "b_zone_id",
+          "source_meta_separator",
+          "b_zone_type",
+          "source_meta_separator2",
+          "b_period_start",
+          "source_meta_range",
+          "b_period_end",
+          "source_meta_suffix"
+        ],
+        "kpi": [
+          "b_unique_devices",
+          "b_reach_pct",
+          "b_total_visits",
+          "source_enter_note",
+          "b_mean_dwell_min",
+          "b_dwell_ge_5min_pct",
+          "b_same_day_revisit_pct"
+        ],
+        "comparison": [
+          "b_benchmarks",
+          "daily_peer"
+        ],
+        "position": [
+          "b_relative_position_title",
+          "b_relative_position_text"
+        ],
+        "behavior": [
+          "source_detail_zone",
+          "source_detail_suffix",
+          "source_p02_line003_guidance",
+          "hourly_visits",
+          "b_peak_hour",
+          "b_peak_entries",
+          "b_max_concurrent",
+          "peak_concurrent_at",
+          "dwell_chart",
+          "median_intro",
+          "dwell_median_min",
+          "middle_intro",
+          "dwell_q25_min",
+          "range_dash",
+          "dwell_q75_min",
+          "valid_intro",
+          "valid_dwell_visits",
+          "valid_end",
+          "reach_intro",
+          "daily_reach_min_pct",
+          "reach_dash",
+          "daily_reach_max_pct",
+          "reach_end"
+        ],
+        "action": [
+          "source_action_heading",
+          "b_action_title",
+          "b_hypothesis",
+          "b_validation_metric"
+        ],
+        "rules": [
+          "source_rules_prefix",
+          "source_rules_entrance",
+          "source_rules_suffix",
+          "limits"
+        ],
+        "footer": [
+          "source_footer_prefix",
+          "source_footer_start",
+          "source_footer_range",
+          "source_footer_end",
+          "source_footer_suffix"
+        ]
+      },
+      "overrides": {
+        "p01_line067": "relative_position_title",
+        "p01_line068": "relative_position_text"
+      },
+      "design": "청록 상단선과 구분 헤더, KPI 3×2 카드 및 중앙값 차이, 남색 비교표, 실선·점선 추이 및 범위, 연청록 상대 포지션과 개선 카드, 피크 막대 강조, 체류 범례, 주의·출처.",
+      "order": {
+        "daily": "date ASC",
+        "hourly": "hour ASC",
+        "dwell_buckets": "lt2,2_5,5_10,gte10"
+      },
+      "charts": {
+        "daily_peer": "line daily.date → reach %, peer_median % dashed",
+        "hourly_visits": "bar hourly.hour → entries 건, 최대 강조",
+        "dwell_chart": "composition_bar dwell_buckets.label → count 건, share % = count / 유효 체류 합계 × 100"
+      },
+      "writing": {
+        "relative_position_title": "중앙값 대비 상대 위치 분류",
+        "relative_position_text": "유입·체류·재방문 수치와 의미",
+        "action_title": "해당 부스의 개선 과제",
+        "hypothesis": "행동 근거·현장 조치·예상 효과",
+        "validation_metric": "검증 지표와 전후 비교 방식"
+      }
+    },
+    "D10-03": {
+      "groups": {
+        "period": [
+          "b_period_start",
+          "b_period_end"
+        ],
+        "kpi": [
+          "b_avg_daily_risk",
+          "b_access_count",
+          "b_anomaly_count",
+          "b_important_success"
+        ],
+        "overview": [
+          "b_period_summary",
+          "risk_trend",
+          "b_period_comparison",
+          "b_manager_judgment"
+        ],
+        "detail": [
+          "source_detail_kicker",
+          "source_detail_title",
+          "b_risk_types",
+          "b_systems",
+          "b_peak_days"
+        ],
+        "action": [
+          "b_followup_recommendation",
+          "limits"
+        ]
+      },
+      "order": {
+        "systems": "important DESC, system ASC (v7 동률 규칙, 예시 SERVER/HR와 차이 기록)",
+        "peak_days": "capped score DESC, date ASC LIMIT 5",
+        "risk_types": "반복 로그인 실패, 비업무시간 접근, 권한 상승"
+      },
+      "formula": "유형별 상한 전 기본점(반복 사건×2, 시간외 실패/성공×3/5, 권한 상승 실패/성공×5/10)에 해당 유형 중요 이상 성공×5 귀속. 별도 중복행 없음. 일별 가산 한 번, 100점 상한 후 관측일 평균.",
+      "charts": {
+        "risk_trend": "일자 ASC 위험도 선, 0/25/50/75/100 구간색, 등급별 점"
+      },
+      "design": "기간 헤더·4 KPI·총평·추이·전기표·관리자 카드·상세 제목·03~05 남색 머리글 줄무늬 표·06 권고 한 카드·산식 주의·출처.",
+      "writing": {
+        "period_summary": "평균·최고일·고위험일·중요 성공·전기 변화",
+        "manager_judgment": "위험 우선 판단과 근거, 사고 단정 금지",
+        "followup_recommendation": "중요 접근·시스템·승격·반복 실패별 조치와 확인 근거를 단일 문단에 작성"
+      }
+    },
+    "D09-01": {
+      "groups": {
+        "header": [
+          "source_p01_t0003",
+          "source_p01_t0004",
+          "purpose",
+          "program_proposal"
+        ],
+        "kpi": [
+          "start_change",
+          "source_p01_t0006",
+          "start_basis",
+          "share_change",
+          "share_label",
+          "share_basis",
+          "suspected_rate",
+          "source_p01_t0007",
+          "suspected_basis"
+        ],
+        "demand": [
+          "chart_demand_interval",
+          "figure_1_caption",
+          "demand_interpretation"
+        ],
+        "outcome": [
+          "chart_demand_bubbles",
+          "figure_2_caption",
+          "analysis_basis_explanation"
+        ],
+        "planning": [
+          "source_p02_t0003",
+          "planning_heading",
+          "planning_purpose",
+          "programming_rows"
+        ],
+        "revision": [
+          "revision_heading",
+          "chart_progress",
+          "figure_3_caption",
+          "revision_candidates",
+          "candidate_rule"
+        ],
+        "next": [
+          "next_plan",
+          "execution_and_evaluation",
+          "limitations"
+        ],
+        "footer": [
+          "analysis_period"
+        ]
+      },
+      "design": "남색 제목·청록 강조, 연회색 KPI 띠, 구간과 버블에 축·라벨·강조·기준선. 4번 제목 아래 그림3·범례·캡션 다음 후보 표. 남색 표 머리글. 기간 푸터.",
+      "charts": {
+        "chart_demand_interval": "horizontal_interval low/high/point %p, 0 기준, 양음 색상",
+        "chart_demand_bubbles": "bubble x 수요비중 변화 %p, y 30일 중단 의심률 %, size 비교월 시작수, 전체 기준선·강조·이름",
+        "chart_progress": "composition_bar 진도 구간 count 건·구성비"
+      },
+      "order": {
+        "revision_candidates": "관측 30건 이상, 의심률 DESC, 표본 수 DESC, 안정 원자료 순서",
+        "programming_rows": "계산된 편성 대상 ID별 방향",
+        "plan_basis": "계산된 계획 ID별 가제와 구성"
+      },
+      "writing": {
+        "program_proposal": "확대·개편·유지·보류 우선순위",
+        "figure_1_caption": "구간과 0 포함 해석",
+        "demand_interpretation": "절대량과 비중 변화 구분",
+        "figure_2_caption": "관측 조합·시점·크기·기준 설명",
+        "analysis_basis_explanation": "코호트 조건과 판단 한계",
+        "programming_directions": "행별 편성 결정과 이유",
+        "figure_3_caption": "진도 분포와 개편 근거",
+        "next_plan_title": "근거별 강의 가제",
+        "next_plan_basis": "계산된 plan_basis 각 행에 대한 편집 가능한 전체 근거 설명. 원자료 및 계산 근거는 독립 잠금",
+        "next_plan_composition": "각 가제별 구체 내용과 방식",
+        "execution_and_evaluation": "검증 시점·단계·비교 지표",
+        "limitations": "인과 한계와 기획 가정"
+      }
+    },
+    "D01-02": {
+      "groups": {
+        "header": [
+          "b_report_title",
+          "b_series_name_prefix",
+          "b_series_name",
+          "b_series_name_suffix"
+        ],
+        "approval": [
+          "b_approval_request",
+          "b_review_scope",
+          "b_series",
+          "b_length_plan",
+          "b_production_title",
+          "b_production",
+          "b_next_candidates"
+        ],
+        "operations": [
+          "b_operations",
+          "b_production_steps",
+          "b_guide",
+          "b_pilot_metrics",
+          "b_pilot",
+          "b_sources_note"
+        ],
+        "candidates": [
+          "b_candidate_page_3_title",
+          "b_candidate_legend",
+          "b_candidates_math_science",
+          "b_candidate_math_rules",
+          "b_candidate_page_4_title",
+          "b_candidate_english_legend",
+          "b_candidates_english_korean",
+          "b_candidate_english_rules",
+          "b_candidate_page_5_title",
+          "b_candidate_social_legend",
+          "b_candidates_social_history",
+          "b_candidate_social_rules"
+        ],
+        "storyboards": [
+          "storyboards",
+          "b_storyboard_service_note"
+        ]
+      },
+      "design": "고정 문서명과 구분선·청록 소제목·남색 표 헤더와 교차 음영·교과별 후보 표·선택한 콘티별 제목·목표·소재·3열 타임라인·문항·검수. 작성 프롬프트를 완성 본문으로 노출 금지.",
+      "order": {
+        "candidates": "교과군별 실제 입력 조건부",
+        "storyboards": "선택된 질문의 안정 ID를 작성 순서로 반복. 원자료 자체만 잠금, 질문 선택·표기와 재구성은 작성",
+        "story_steps": "story_id별 시작 시각 오름차순, 장면 간 중복 없음"
+      },
+      "writing": {
+        "series_name": "대상과 형식이 드러나는 가제",
+        "approval_request": "대상·목표·승인 범위와 기존 강좌 중복 검토",
+        "review_scope": "입력 범위와 선별 판단",
+        "series": "유형·편수·주제·대표 질문",
+        "length_plan": "분량 배분 근거",
+        "production_title": "선정 묶음 및 목적",
+        "production": "실제 선택 ID·편명·길이·이유",
+        "next_candidates": "차순위와 이유",
+        "operations": "편성 순서와 중복 회피",
+        "production_steps": "단계·담당·검수 조건",
+        "guide": "구체적 교수법과 편집 지침",
+        "pilot_metrics": "관측값·측정 조건·판단 기준",
+        "pilot": "비교군·수집 가능성·평가 계획",
+        "sources_note": "확인 가능한 출처와 한계",
+        "candidates": "수학·과학 질문 재구성과 선정",
+        "candidates_english_korean": "영어·국어 질문 재구성과 선정",
+        "candidates_social_history": "사회·역사 질문 재구성과 선정",
+        "storyboards": "편별 표기·재구성 질문·학습 목표·소재·확인 문항·교과 검수",
+        "story_steps": "서로 구체적으로 다른 시간 구간·화면·해설, 질문 반복 금지"
+      }
+    },
+    "D08-01": {
+      "overrides": {
+        "p05_t0051": "throughput_interpretation",
+        "p05_t0029": "memory_concentration_title",
+        "p05_line052": "memory_concentration_text"
+      },
+      "sections": [
+        "요약·분석 결론·테스트/오류 표·오류율·정의",
+        "입력·품질·기간 판단·전처리",
+        "통계·지연·하드웨어",
+        "CPU·상관·디스크·네트워크",
+        "오류 유형·오류군 비교·특이값 제목과 문단·후속 활용"
+      ],
+      "design": "5쪽 주황 특이값 카드 제목과 전체 문단. AC-D08-01-106~108에 따라 산식 일치·메모리 테스트·일치 비율의 독립 표시와 근거 소제목을 제거하고 계산값은 서버에 보존.",
+      "formula": "memory_matches / memory_runs × 100. 원자료와 1e-8 허용오차 산식은 독립 잠금.",
+      "writing": {
+        "analysis_conclusion": "표본과 오류율 판단",
+        "period_assessment": "기간 해석 가능성",
+        "throughput_interpretation": "원본 단위로 오류 기록·미기록군 중앙값의 방향, 표본 부족과 인과 해석의 한계를 기술하는 작성 문장 전체",
+        "cpu_interpretation": "독립 계수와 반복 측정 교란에 대한 해석 문장 전체",
+        "disk_follow_up": "성능 차이와 후속 검증",
+        "memory_concentration_title": "집중 양상과 판단",
+        "memory_concentration_text": "빈도와 비율·원인 단정 없는 데이터 출처 확인",
+        "follow_up": "우선순위별 보완"
+      }
+    }
+  }
+}

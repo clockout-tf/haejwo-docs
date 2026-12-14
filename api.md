@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.22 |
-| 갱신일 | 2026-12-09 |
+| 현재 버전 | 1.23 |
+| 갱신일 | 2026-12-14 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.10](feature-specification.md), [유스케이스 v2.10](use-cases.md), [시스템 구조도 v2.18](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조도](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -61,7 +61,11 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI v1.13.6](openapi.yaml)이 HTTP 경로·스키마의 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다. 개인 AI 사용량과 서비스·개인 저장량의 분리 계약은 구현 전 합의안이다. 관련 백엔드 구현 및 런타임 인수 검증은 미완료다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
+
+`openapi.yaml` 1.14.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [보고서·회사 계약](contracts/reporting/README.md)을 따른다. 기존 경로, 요청·응답 필드, 오류·인증·CSRF·버전 조건은 유지하며 `Poc` 스키마 접두사와 실험용 메타데이터 이름만 정식 이름으로 바꾼다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다. 정식 FE 원본 메타데이터에는 확정된 Docs 커밋 SHA와 OpenAPI 파일의 SHA-256을 함께 기록한다.
+
+회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
 | 계약 | 기준 |
 |---|---|

@@ -1,0 +1,1887 @@
+{
+  "baseline": "74bc43b9d467b1b7f268a1ac5fd5eed7a9d03d35",
+  "status": "design_only",
+  "conventions": {
+    "owner_active_xor": "(owner_kind='user' AND owner_id IS NOT NULL AND owner_company_id IS NULL) OR (owner_kind='company' AND owner_id IS NULL AND owner_company_id IS NOT NULL)",
+    "public_template_extension": "owner_kind='public' AND owner_id IS NULL AND owner_company_id IS NULL",
+    "purged_minimum_row": "For tables using existing minimal purged row semantics only: access_state='purged' AND owner_kind IS NULL AND owner_id IS NULL AND owner_company_id IS NULL; other content columns cleared per existing schema.",
+    "immutable_scope": "owner kind+ID and fixed work_context do not change for committed objects; author/assignee may change by explicit command only. Child owner matches parent at creation, retained independently while live."
+  },
+  "create": {
+    "companies": {
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false,
+          "pk": true
+        },
+        "name": {
+          "type": "text",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false,
+          "default": "active"
+        },
+        "revision": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 1
+        },
+        "authz_revision": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 1
+        },
+        "quota_bytes": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 2147483648
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "retired_at": {
+          "type": "timestamptz",
+          "nullable": true
+        },
+        "purge_due_at": {
+          "type": "timestamptz",
+          "nullable": true
+        }
+      },
+      "unique": [],
+      "checks": [
+        "status IN ('active','admin_vacant','retired')",
+        "revision >= 1 AND authz_revision >= 1",
+        "quota_bytes >= 0",
+        "(status='retired') = (retired_at IS NOT NULL AND purge_due_at IS NOT NULL)"
+      ]
+    },
+    "company_memberships": {
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false,
+          "pk": true
+        },
+        "company_id": {
+          "type": "uuid",
+          "nullable": false,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "user_id": {
+          "type": "uuid",
+          "nullable": false,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "active": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "is_admin": {
+          "type": "boolean",
+          "nullable": false
+        },
+        "revision": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 1
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "updated_at": {
+          "type": "timestamptz",
+          "nullable": false
+        }
+      },
+      "unique": [
+        [
+          "company_id",
+          "user_id"
+        ]
+      ],
+      "checks": [
+        "NOT is_admin OR active",
+        "revision >= 1"
+      ]
+    },
+    "company_storage_usage": {
+      "columns": {
+        "company_id": {
+          "type": "uuid",
+          "nullable": false,
+          "pk": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "used_bytes": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 0
+        },
+        "reserved_bytes": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 0
+        }
+      },
+      "unique": [],
+      "checks": [
+        "used_bytes >= 0 AND reserved_bytes >= 0"
+      ]
+    },
+    "company_purge_tasks": {
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false,
+          "pk": true
+        },
+        "company_id": {
+          "type": "uuid",
+          "nullable": false
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "purge_due_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "impact_digest": {
+          "type": "text",
+          "nullable": false
+        },
+        "lease_epoch": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 0
+        },
+        "lease_owner": {
+          "type": "text",
+          "nullable": true
+        },
+        "lease_until": {
+          "type": "timestamptz",
+          "nullable": true
+        },
+        "next_attempt_at": {
+          "type": "timestamptz",
+          "nullable": true
+        },
+        "attempt_count": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 0
+        },
+        "stage": {
+          "type": "text",
+          "nullable": false
+        },
+        "error_code": {
+          "type": "text",
+          "nullable": true
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "completed_at": {
+          "type": "timestamptz",
+          "nullable": true
+        },
+        "expires_at": {
+          "type": "timestamptz",
+          "nullable": true
+        }
+      },
+      "unique": [
+        [
+          "company_id"
+        ]
+      ],
+      "checks": [
+        "status IN ('pending','running','retry_wait','succeeded','failed')"
+      ]
+    },
+    "template_registration_drafts": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "id": {
+          "type": "uuid",
+          "nullable": false,
+          "pk": true
+        },
+        "title": {
+          "type": "text",
+          "nullable": false
+        },
+        "source_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "source_ref_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "file_refs",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "clone_from_template_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "report_templates",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "previous_template_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "report_templates",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "example_ref_ids": {
+          "type": "jsonb",
+          "nullable": false,
+          "default": []
+        },
+        "candidate_definition": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "questions": {
+          "type": "jsonb",
+          "nullable": false,
+          "default": []
+        },
+        "answers": {
+          "type": "jsonb",
+          "nullable": false,
+          "default": {}
+        },
+        "issues": {
+          "type": "jsonb",
+          "nullable": false,
+          "default": []
+        },
+        "status": {
+          "type": "text",
+          "nullable": false
+        },
+        "revision": {
+          "type": "bigint",
+          "nullable": false,
+          "default": 1
+        },
+        "candidate_digest": {
+          "type": "text",
+          "nullable": true
+        },
+        "validated_digest": {
+          "type": "text",
+          "nullable": true
+        },
+        "validation_result": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "failed_stage": {
+          "type": "text",
+          "nullable": true
+        },
+        "active_template_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "report_templates",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "created_by": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "expires_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "access_state": {
+          "type": "text",
+          "nullable": false,
+          "default": "active"
+        }
+      },
+      "unique": [],
+      "checks": [
+        "owner_active_xor",
+        "source_kind IN ('upload','clone','revision_fork')",
+        "status IN ('draft','analyzing','needs_confirmation','validating','ready','active','failed','cancelled','expired')",
+        "revision>=1",
+        "status <> 'ready' OR (validated_digest IS NOT NULL AND candidate_digest IS NOT NULL)"
+      ]
+    },
+    "personal_finalizations": {
+      "columns": {
+        "id": {
+          "type": "uuid",
+          "nullable": false,
+          "pk": true
+        },
+        "run_id": {
+          "type": "uuid",
+          "nullable": false,
+          "fk": [
+            "workflow_runs",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "revision_id": {
+          "type": "uuid",
+          "nullable": false,
+          "fk": [
+            "report_revisions",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "owner_id": {
+          "type": "uuid",
+          "nullable": false,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "finalized_by": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "finalized_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "snapshot_sha256": {
+          "type": "text",
+          "nullable": false
+        },
+        "created_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "expires_at": {
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "access_state": {
+          "type": "text",
+          "nullable": false,
+          "default": "active"
+        }
+      },
+      "unique": [
+        [
+          "run_id"
+        ],
+        [
+          "revision_id"
+        ]
+      ],
+      "checks": []
+    }
+  },
+  "extend": {
+    "workflows": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "work_context": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "assignee_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "created_by": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor",
+        "purged_minimum_row alternative"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "workflow_runs": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "work_context": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "assignee_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "completion_policy": {
+          "type": "text",
+          "nullable": true,
+          "default": "independent_review"
+        },
+        "assignment_epoch": {
+          "type": "bigint",
+          "nullable": true,
+          "default": 1
+        },
+        "scope_values": {
+          "type": "jsonb",
+          "nullable": true
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor OR purged_minimum_row",
+        "completion_policy matches context; private only personal owner",
+        "active run states include finalized",
+        "flow_v2 live run scope_values must match registered scope_schema; legacy runs can be NULL"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "reports": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "work_context": {
+          "type": "jsonb",
+          "nullable": true
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor",
+        "purged_minimum_row alternative"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "report_revisions": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "work_context": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "contributor_ids": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "completion_policy": {
+          "type": "text",
+          "nullable": true,
+          "default": "independent_review"
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor OR purged_minimum_row",
+        "body format agrees with fixed template",
+        "immutable"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "documents": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "work_context": {
+          "type": "jsonb",
+          "nullable": true
+        },
+        "created_by": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor",
+        "purged_minimum_row alternative"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "document_versions": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "source_copy_version_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "document_versions",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "created_by": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "recordings": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor",
+        "purged_minimum_row alternative"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "file_refs": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "created_by": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "upload_reservations": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "actor_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner",
+      "replace_unique_indexes": [
+        {
+          "cols": [
+            "owner_id",
+            "upload_key"
+          ],
+          "where": "owner_kind='user'"
+        },
+        {
+          "cols": [
+            "owner_company_id",
+            "upload_key"
+          ],
+          "where": "owner_kind='company'"
+        }
+      ]
+    },
+    "schedules": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "work_context": {
+          "type": "jsonb",
+          "nullable": false
+        },
+        "assignee_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "completion_policy": {
+          "type": "text",
+          "nullable": false,
+          "default": "independent_review"
+        },
+        "scope_values": {
+          "type": "jsonb",
+          "nullable": true
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor",
+        "flow_v2 schedule scope_values must match scope_schema; legacy schedules can be NULL"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "jobs": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "actor_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "authz_revision": {
+          "type": "bigint",
+          "nullable": true
+        },
+        "assignment_epoch": {
+          "type": "bigint",
+          "nullable": true
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor OR purged_minimum_row"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "backup_packages": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "backup_checks": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "backup_preservation_choices": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "deletion_tasks": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": true
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        }
+      },
+      "alter": {
+        "owner_id": {
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor",
+        "purged_minimum_row alternative"
+      ],
+      "backfill": "owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner"
+    },
+    "organizations": {
+      "columns": {
+        "company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        }
+      },
+      "checks": [
+        "team_company_match at TX"
+      ]
+    },
+    "report_templates": {
+      "columns": {
+        "owner_kind": {
+          "type": "text",
+          "nullable": false
+        },
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "definition_format": {
+          "type": "text",
+          "nullable": false,
+          "default": "docx_v1"
+        },
+        "catalog_visibility": {
+          "type": "text",
+          "nullable": false,
+          "default": "official"
+        },
+        "definition_digest": {
+          "type": "text",
+          "nullable": true
+        },
+        "source_template_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "report_templates",
+            "id",
+            "SET NULL"
+          ]
+        },
+        "source_definition_digest": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "checks": [
+        "owner_active_xor OR public_template_extension",
+        "definition_format IN ('docx_v1','flow_v2')",
+        "catalog_visibility IN ('official','template_only','excluded')",
+        "definition_format <> 'flow_v2' OR definition_digest IS NOT NULL"
+      ],
+      "replace_unique_indexes": [
+        {
+          "cols": [
+            "template_key",
+            "version"
+          ],
+          "where": "owner_kind='public'"
+        },
+        {
+          "cols": [
+            "owner_id",
+            "template_key",
+            "version"
+          ],
+          "where": "owner_kind='user'"
+        },
+        {
+          "cols": [
+            "owner_company_id",
+            "template_key",
+            "version"
+          ],
+          "where": "owner_kind='company'"
+        }
+      ],
+      "backfill": "owner_id NULL=>public; otherwise user; docx_v1; no new reference catalog relabel."
+    },
+    "report_template_assets": {
+      "columns": {
+        "asset_key": {
+          "type": "text",
+          "nullable": false,
+          "default": "original"
+        }
+      },
+      "replace_unique": [
+        [
+          "template_id",
+          "asset_role",
+          "asset_key"
+        ]
+      ]
+    },
+    "job_attempts": {
+      "columns": {
+        "usage_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "usage_actor_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "SET NULL"
+          ]
+        }
+      },
+      "checks": [
+        "usage attribution: usage_company_id nonnull => usage_user_id null; existing personal/unattributed semantics preserved"
+      ]
+    },
+    "resource_grants": {
+      "columns": {
+        "owner_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        }
+      },
+      "checks": [
+        "owner_company_id when company resource; active membership and same owner verified in TX"
+      ],
+      "notes": "Keep UQ(resource_kind,resource_id,user_id,role). Existing grant.scope carries visibility and row scope; new company role reader/editor/manager."
+    },
+    "report_outputs": {
+      "columns": {
+        "purpose": {
+          "type": "text",
+          "nullable": true,
+          "default": "review"
+        },
+        "render_spec_digest": {
+          "type": "text",
+          "nullable": true
+        },
+        "document_digest": {
+          "type": "text",
+          "nullable": true
+        },
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "replace_unique": [
+        [
+          "revision_id",
+          "audience_key",
+          "config_digest",
+          "output_format",
+          "purpose"
+        ]
+      ],
+      "checks": [
+        "purpose IN ('review','personal_export') for live rows"
+      ],
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "input_items": {
+      "columns": {
+        "role_id": {
+          "type": "text",
+          "nullable": true
+        },
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "notes": "source_kind company_library, document_version_id identifies actual company version.",
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "edit_sessions": {
+      "columns": {
+        "assignment_epoch": {
+          "type": "bigint",
+          "nullable": true
+        },
+        "authz_revision": {
+          "type": "bigint",
+          "nullable": true
+        }
+      },
+      "notes": "draft_body uses exact legacy or EditableBodyV2; user_id still actor."
+    },
+    "audio_chunks": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "transcripts": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "report_checks": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "review_assignments": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "review_requests": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "review_request_outputs": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "approvals": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "approval_files": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "delivery_messages": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "delivery_recipients": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "receipts": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "storage_tasks": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "storage_items": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "evidence_tasks": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "evidence_submissions": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "evidence_decisions": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "requests": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "notification_deliveries": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "confirmation_corrections": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "confirmation_records": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    },
+    "schedule_occurrences": {
+      "columns": {
+        "ownership_user_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "users",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_company_id": {
+          "type": "uuid",
+          "nullable": true,
+          "fk": [
+            "companies",
+            "id",
+            "RESTRICT"
+          ]
+        },
+        "ownership_kind": {
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "scope_invariant": "New live row with owner-bearing parent: copy owner at insert, immutable; retain while live, clear on purged minimum rows. For user-only reminders not tied to content keep existing user scope; do not infer company. Resolve existing rows from valid parent only, never fabricate."
+    }
+  },
+  "groups": {
+    "actor_only_unchanged": [
+      "users",
+      "sessions",
+      "integrations",
+      "devices",
+      "sources",
+      "channel_destinations",
+      "user_settings",
+      "absence_periods",
+      "pc_commands",
+      "command_keys",
+      "settings_change_records",
+      "workflow_notification_preferences",
+      "service_operator_grants",
+      "support_tickets",
+      "support_messages",
+      "support_email_deliveries"
+    ],
+    "team_owned_unchanged": [
+      "dictionaries",
+      "dictionary_versions",
+      "team_purge_tasks",
+      "org_memberships"
+    ],
+    "blob_physical": [
+      "file_blobs"
+    ],
+    "personal_quota_unchanged": [
+      "storage_usage"
+    ],
+    "tx_invariants": [
+      "company admin invariant active requires >=1 active admin; withdrawal exception admin_vacant",
+      "active_slots.owner_id remains user actor PK; run_id unique; reassign releases old slot and acquires new slot explicitly",
+      "company work context company_id equals owner_company_id and optional org belongs to same company",
+      "legacy standalone team owner remains user, no backfill of past membership into company",
+      "child scope checked at insert and on reads/operations even if parent purged",
+      "resource grant active membership; no cross-owner grant",
+      "company quota reserved+used atomic and all logical file refs accounted once",
+      "effect key existing uniqueness and worker lease/epoch checked; owner/actor separate",
+      "for new outputs review frozen config includes render_spec and document digest; legacy bytes unchanged",
+      "new reference asset roles according to definition_format; original and clone cases differ",
+      "company purge row account independent and no FK to deleted company",
+      "personal finalization unique run/revision; never approvals"
+    ]
+  }
+}
