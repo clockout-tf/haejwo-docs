@@ -126,6 +126,8 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | BE 계측 | OpenTelemetry Python SDK·자동 계측 | §3.5절 버전 | `pyproject.toml`의 `observability` 선택 그룹 |
 | OTLP 수신 주소 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Compose 환경 변수 | BE Compose |
 
+※ 261213 결정: 배포 환경의 보안 대시보드는 Grafana 보안 전용 Organization으로 구성한다. 부록 B.4의 `Kibana`(I04)·`Logstash`(I05)는 배포 환경에서 사용하지 않고 로컬 실습 용도로만 버전 기준을 유지한다. `Elasticsearch`(I03)는 문서 검색 전용이다.
+
 ### 3.4 Next.js 서버 계측
 
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |

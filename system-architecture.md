@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.18 |
-| 갱신일 | 2026-12-03 |
+| 현재 버전 | 2.20 |
+| 갱신일 | 2026-12-13 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
 | 기준 | [기능 요구사항 v3.10](feature-specification.md), [유스케이스 v2.10](use-cases.md), [API v1.18](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
@@ -39,10 +39,16 @@
   - [4.4 모듈 간 기능 사용 규칙](#44-모듈-간-기능-사용-규칙)
   - [4.5 공통 코드 구성](#45-공통-코드-구성)
   - [서비스 운영 관리](#서비스-운영-관리)
-- [5. 요구사항 추적표](#5-요구사항-추적표)
-- [6. 부록](#6-부록)
-  - [6.1 다이어그램 표기 기준](#61-다이어그램-표기-기준)
-  - [6.2 기술 용어 설명](#62-기술-용어-설명)
+- [5. 인프라 배포 구조 (ARCH-04)](#5-인프라-배포-구조-arch-04)
+  - [5.1 배포 구조도](#51-배포-구조도)
+  - [5.2 구성 요소와 배치](#52-구성-요소와-배치)
+  - [5.3 네트워크와 접근 경계](#53-네트워크와-접근-경계)
+  - [5.4 배포·복구 흐름](#54-배포복구-흐름)
+  - [5.5 구현 상태와 남은 결정](#55-구현-상태와-남은-결정)
+- [6. 요구사항 추적표](#6-요구사항-추적표)
+- [7. 부록](#7-부록)
+  - [7.1 다이어그램 표기 기준](#71-다이어그램-표기-기준)
+  - [7.2 기술 용어 설명](#72-기술-용어-설명)
 
 | 항목 | 기준 |
 |---|---|
@@ -55,7 +61,7 @@
 | 설계 범위 | 담당 |
 |---|---|
 | ARCH-01~03 및 내부 모듈 구조 | 풀스택 |
-| ARCH-04: 인프라 배포 구조도 | 인프라팀 위임 |
+| ARCH-04: 인프라 배포 구조도 | 인프라팀 위임 · [5절](#5-인프라-배포-구조-arch-04) |
 | ARCH-05: 보안·관측 구조도 | 보안팀·인프라팀 위임 |
 
 팀 관리자의 가입자 이메일 조회와 일반 멤버 등록은 회원 API에서 해당 팀의 활성 관리자 권한을 검사한다. 서비스 관리자는 독립 운영 API로 기존 소속 변경 기능을 사용한다. 양쪽은 같은 팀 소속 데이터와 revision·동시성 규칙을 적용한다.
@@ -63,6 +69,8 @@
 ## 1. 전체 시스템 구조 (ARCH-01)
 
 해줘는 보고서 입력·생성·검토·승인·전달과 후속 요청을 처리한다. 업무 데이터의 전체 이동을 먼저 확인하려면 [2.1 전체 데이터 흐름도](#21-전체-데이터-흐름도)를 참고한다.
+
+> **2026-12-13 배포 경로 확인:** 아래 Node.js Gateway·Next.js standalone 설명은 Compose 실행 프로필에 해당합니다. 회원 FE 저장소는 `HAEJWO_STATIC_EXPORT=true`일 때 S3·CloudFront용 정적 export를 지원하며 CI에 `build:static` 검사가 있습니다. 이 배포 경로에서는 회원 페이지를 S3에서 제공하고 `/api/v1/*`는 CloudFront VPC origin에서 내부 ALB/FastAPI로 보냅니다. 운영자 FE `operator`는 현재 `force-dynamic`이지만 정적 전환 여부는 회원 FE 검증 뒤 판단합니다. 별도 운영 호스트·API는 유지합니다. 정적 배포의 OAuth·SSE·직접 URL·CSP/보안 헤더와 실제 S3 배포는 아직 검증되지 않았습니다. 본문의 Gateway 그림은 이 정적 배포의 완료 증빙이 아닙니다.
 
 ### 1.1 전체 시스템 구조도
 
@@ -1009,7 +1017,105 @@ flowchart LR
 
 DF-07: 사내 운영 브라우저 → 운영 Gateway → 운영 FastAPI → 독립 세션·운영 권한 확인 → service_ops → auth/사용량 공개 기능 → DB 감사 확정 → 운영 DTO. 소속 목록은 사용자 UUID와 상태만 반환하고, 가입자 조회는 정확한 이메일만 받으며 본문을 기록하지 않는다. 운영 API는 개인 소유 업무·원문을 열지 않는다. 고객이 직접 등록한 문의와 답변은 지원 범위로 별도 보호하며, 운영용 Gmail 발송은 기존 외부 효과의 결과 불명확 정책을 따른다. 팀 제거는 소속·접근을 즉시 끊고 `purge_due_at`에 따라 별도 Worker가 팀 데이터만 정리한다. [ERD](erd.md#서비스-운영-데이터)와 [API](api.md#39-서비스-운영-관리)가 상세 계약이다.
 
-## 5. 요구사항 추적표
+## 5. 인프라 배포 구조 (ARCH-04)
+
+> **상태 (2026-12-13):** 이 절은 [haejwo-infra](https://github.com/clockout-tf/haejwo-infra)의 Terraform·GitOps **코드에 정의되었거나 결정된 배포 구조**를 팀 기준으로 요약한다. 새 AWS 프로젝트 계정에 실제로 적용·검증됐다는 뜻이 아니다. 계정 ID·관리자 IP·ARN 같은 운영 값은 이 문서에 적지 않는다. 각 항목의 구현 상태는 [5.5](#55-구현-상태와-남은-결정)에서 구분한다.
+
+### 5.1 배포 구조도
+
+```mermaid
+flowchart LR
+    U[사용자 브라우저] -->|HTTPS · haejwo.de5.net| CF[CloudFront]
+    CF -->|회원 정적 페이지| FES3[(회원 FE S3<br/>정적 export · CSP 실험안)]
+    CF -->|/api/v1/* · SSE · HTTPS<br/>VPC origin| ALB
+
+    subgraph VPC[서울 리전 VPC · 2개 AZ]
+        ALB[내부 ALB · 2a/2c<br/>AWS Load Balancer Controller 관리]
+        subgraph GEN[공용 EKS 워커 · m6i.xlarge 1대]
+            API[FastAPI API Pod]
+            WK[Celery Worker·Beat]
+            RD[(앱 Redis)]
+            ES[(Elasticsearch)]
+            ARGO[Argo CD]
+            OBS[Prometheus·Grafana·Alertmanager]
+        end
+        STT[STT 전용 CPU 워커<br/>노드 그룹 미구현]
+        DB[(RDS PostgreSQL<br/>Multi-AZ · 7일 백업)]
+        ALB -->|HTTP| API
+        API --> DB
+        WK --> DB
+        STT --> DB
+        API --> RD
+        WK --> RD
+        STT --> RD
+        API --> ES
+    end
+
+    API --> OBJ[(업무 S3<br/>SSE-KMS)]
+    WK --> OBJ
+    STT --> OBJ
+    WK --> LLM[외부 LLM API·외부 전달]
+    GHCR[GHCR 이미지] -.->|pull| GEN
+    GIT[haejwo-infra Git] -.->|Argo CD 동기화| ARGO
+    ADMIN[인프라 관리자] -->|localhost에서 kubectl port-forward<br/>허용 IP /32 + IAM| EKSAPI[EKS 공개 API]
+    EKSAPI -->|Kubernetes Service 연결| ARGO
+```
+
+이 그림은 1.1의 논리 구조를 AWS 자원에 놓은 모습이다. 1.1의 Node.js Gateway는 Compose 실행 프로필에서 쓰는 진입점이다. AWS 배포에서 회원 페이지는 CloudFront·S3가, API·SSE 전달은 CloudFront·ALB가 맡는다.
+
+### 5.2 구성 요소와 배치
+
+| 구성 요소 | 배치 | 기준 |
+|---|---|---|
+| 회원 FE | 정적 export 산출물을 S3에 두고 CloudFront로 제공 | FE `build:static` CI. 페이지별 hash CSP의 HTML 메타데이터 + 고정 CloudFront Function은 [인프라 #5](https://github.com/clockout-tf/haejwo-infra/issues/5#issuecomment-7657211505)의 1순위 실험안이며 미적용·미검증. 운영자 FE(`operator`)는 별도 호스트·운영 API를 유지하고 정적 전환 여부는 후속 결정 |
+| API·Worker·Beat | EKS `haejwo` 네임스페이스. 이미지는 GHCR | BE `main` CI의 GHCR 발행. API Deployment만 GitOps 초안 존재 |
+| STT(`long` 큐) | 공용 노드와 분리한 STT 전용 CPU 노드 그룹 | 공용 노드 CPU 요청이 STT 없이도 약 89%로 추정되어 분리 유지 |
+| 업무 DB | RDS PostgreSQL 18.7, Multi-AZ DB 인스턴스(대기 1), 7일 자동 백업, 저장 암호화, 비공개 | 대기 DB는 장애 전환용이며 읽기를 처리하지 않음 |
+| 앱 Redis·Elasticsearch | 공용 EKS 워커의 Pod로 시작 | 영속 볼륨·힙·TLS 계약은 미정. ElastiCache 등 관리형 전환은 부하·장애 시험 후 판단 |
+| 업무 파일 | 업무 전용 S3 + 파일 암호화 KMS 키. 백업 manifest 서명 키는 별도 비대칭 KMS 키 | 암호화 키와 서명 키는 용도가 다름 |
+| 배포 도구 | Argo CD(`haejwo-service`·`haejwo-infra` AppProject), AWS Load Balancer Controller(Ingress → ALB) | 서비스 API Ingress는 `haejwo-api` Application에서, ALB Controller·기반 IAM/네트워크는 인프라에서 관리하기로 결정. 실제 적용 전 |
+| 관측성 | kube-prometheus-stack을 `observability` 네임스페이스에 설치, gp3 EBS(`2a` 고정·Retain) | 지표 우선. 보안 대시보드는 Grafana 보안 전용 Organization을 사용하고 Prometheus 지표·Alertmanager Discord 알림을 설계한다(261213 결정). 보안팀의 운영 지표 조회 권한까지 분리할지는 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)에서 확인 중이다(인프라 측 이해는 분리 필요). 답을 받기 전에는 보안팀에 공용 Prometheus 데이터 소스 접근을 주지 않으며, 조회 경계 구현·검증은 미결이다. 배포 환경에는 ELK/Kibana를 두지 않으며 Elasticsearch는 문서 검색 전용이다 |
+| Terraform State | State 전용 S3(버전 관리·암호화·S3 잠금 파일) | 업무 S3·FE S3와 분리 |
+
+### 5.3 네트워크와 접근 경계
+
+- **VPC:** `10.42.0.0/16`, AZ `ap-northeast-2a`·`2c`. 공개 서브넷 2개와 인터넷 기본 경로가 없는 DB용 비공개 서브넷 `2a`·`2c` 2개를 구분한다. 워커용 비공개 서브넷 `2a`·`2c`와 전용 라우트 테이블은 별도로 코드에 준비했으며, 내부 ALB는 두 워커용 서브넷에 둘 계획이다.
+- **워커:** 기존 공개 `2a` 공용 워커에서 비공개 `2a`로 옮기고, 해당 워커 라우트 테이블에만 NAT Gateway 1개를 연결한다. 워커용 `2c`에는 초기 NAT 경로와 워커가 없다. 노드 그룹 교체·NAT·내부 ALB 배치는 미적용이며 NAT 1개는 `2a` 단일 장애점이다.
+- **관리 접근:** EKS API는 비공개 endpoint를 켜고, 공개 endpoint는 허용된 관리자 `/32`만 받는다. 관리자 권한은 지정한 IAM 주체에 Access Entry로 명시적으로 부여한다. Bastion은 두지 않는다. SSM Session Manager는 비공개 워커 OS 진단 전용으로 결정했으며 노드 IAM 정책·Agent·접속 검증은 워커 이전 때 수행한다. Argo CD 관리자 접속은 localhost port-forward로 준비했으며 미검증이다.
+- **노드:** SSH 키를 두지 않고 IMDSv2를 필수로 설정한다. VPC REJECT 흐름 로그를 CloudWatch에 7일 보존한다.
+- **DB 접근:** RDS 보안 그룹은 EKS 클러스터 보안 그룹에서 오는 5432만 허용하고, 앱은 RDS CA로 `verify-full` TLS 연결을 쓴다.
+- **오리진 보호:** 내부 ALB + CloudFront VPC origin으로 결정했다. CloudFront→ALB는 HTTPS, ALB→API Pod는 HTTP이다. 실제 인증서·DNS·VPC origin·직접 접근 차단·SSE 검증은 남아 있다.
+
+### 5.4 배포·복구 흐름
+
+1. BE `main` CI가 회귀 검사를 통과한 이미지를 GHCR에 발행한다. 배포 매니페스트는 보안 검증을 마친 불변 태그 또는 digest를 쓴다.
+2. Argo CD가 `haejwo-infra` Git의 매니페스트를 수동 Sync한다. DB migration은 별도 승인 Job으로 실행하며 API Application에 포함하지 않는다.
+3. 회원 FE는 정적 산출물을 S3에 올리고 CloudFront 캐시를 무효화한다. HTML별 CSP 메타데이터와 고정 함수는 실험안이다. 검증되면 해시 자산을 먼저, HTML과 CSP를 함께 나중에 올리고 이전 자산은 캐시·롤백 기간 동안 보존한다.
+4. 근무시간 외에는 공용 노드 수를 0으로 줄이는 운영을 검토한다. 이때 앱·Argo CD·관측성이 함께 멈춘다. EKS control plane·NAT·EBS·RDS 저장 공간은 계속 과금된다.
+5. DB 인스턴스·AZ 장애는 RDS Multi-AZ 자동 전환으로, 잘못된 삭제·손상은 7일 자동 백업의 시점 복원(새 인스턴스)으로 다룬다. 공용 워커 1대의 장애는 DB 이중화로 해결되지 않는다.
+
+### 5.5 구현 상태와 남은 결정
+
+| 항목 | 코드 정의 | 새 계정 적용·검증 | 관련 이슈 |
+|---|---|---|---|
+| VPC·서브넷·흐름 로그 | 있음 | 2026-12-13 생성 | — |
+| EKS·공용 노드 그룹·관리형 애드온 | 있음(EBS CSI 포함) | 2026-12-13 생성. 노드 1대 Ready, 애드온 4종 ACTIVE | — |
+| RDS Multi-AZ | 있음 | 2026-12-13 생성. 클러스터→5432 연결 확인, 외부 차단. DB 역할·migration 전 | — |
+| LB Controller IAM·Helm 값 | 있음(VPC ID 교체 필요) | IAM 역할 생성, Helm 미설치 | — |
+| Argo CD·관측성·API GitOps | 초안 | 미적용 | — |
+| 워커용 비공개 서브넷·NAT·노드 전환 | Terraform에 기본 비활성 초안 | 미적용·노드 교체 검증 전 | [infra #1](https://github.com/clockout-tf/haejwo-infra/issues/1) |
+| 서비스 내부 ALB·Ingress·CloudFront VPC origin | Ingress 초안은 Kustomize에서 제외, CloudFront 미구현 | 미적용·ACM/DNS/HTTPS 검증 전 | [infra #4](https://github.com/clockout-tf/haejwo-infra/issues/4) |
+| SSM 워커 진단 | 범위 결정, 노드 정책·Agent 접속 미검증 | 미적용 | [infra #1](https://github.com/clockout-tf/haejwo-infra/issues/1) |
+| Worker/Redis/ES 매니페스트·내부 TLS | 있음(1차는 STT 제외, STT 노드는 2차) | 미배포. ES 사용자 지정 CA는 BE 코드 변경 대기 | [BE #215](https://github.com/clockout-tf/haejwo-be/issues/215) |
+| 회원 FE S3·CloudFront·HTML별 CSP | S3·CloudFront 있음(CSP 제외 기본 보안 헤더), CSP는 실험안 | 2026-12-13 생성. 기본 `cloudfront.net` 주소에서 테스트 객체 200 확인. FE 미업로드, ACM·도메인 미연결 | [infra #5](https://github.com/clockout-tf/haejwo-infra/issues/5) |
+| CloudFront→ALB 경로의 SSE·연결 제한 | — | 실제 경로 시험 전 | [infra #4](https://github.com/clockout-tf/haejwo-infra/issues/4) |
+| 업무 S3·KMS | 자원은 콘솔 수동 생성, BE Pod IRSA 역할은 Terraform | IRSA로 S3 쓰기·읽기·버전 삭제, 파일 KMS 데이터 키 확인 | — |
+| 노드·RDS 하루 시작·종료 | 스크립트 있음(노드 대수는 Terraform이 아닌 스크립트가 관리) | 실제 stop/start 검증 전 | — |
+| BE `dev` CI의 이미지 저장소 정리 | — | `dev`에 이전 ECR 설정 잔존 | [BE #214](https://github.com/clockout-tf/haejwo-be/issues/214) |
+
+**ARCH-05(보안·관측 구조도)**는 이 절의 관측성·접근 경계를 바탕으로 보안팀과 별도로 작성한다. 261213 기준 보안 이벤트는 BE stdout JSON(`security/http.denied`)에 남고 지표에는 `error_code`가 없다. Grafana 보안 대시보드를 만들려면 BE의 실제 가드레일 판정 지표, 규칙·위험 등급 매핑, 보안팀 접속 경로와 **운영 지표를 조회할 수 없게 하는 데이터 경계**를 먼저 정해야 한다. Grafana Organization은 화면·데이터 소스 설정을 분리하지만 동일 Prometheus의 지표 접근까지 제한하지는 않는다.
+
+## 6. 요구사항 추적표
 
 기존 업무 AT-01~36 및 운영 AT-37~42에 대한 유스케이스 v2.6 설계 연결이다. 실제 인수 시험 통과를 의미하지 않는다.
 
@@ -1024,11 +1130,11 @@ DF-07: 사내 운영 브라우저 → 운영 Gateway → 운영 FastAPI → 독�
 | 팀 관리자·단어집 | UC-05-10~13 | BR-01, 13/14, 20 | ARCH-01~03, DF-02/05 | AT-26, 28/29, 32, 34/35 |
 | 서비스 운영 관리 | UC-07-01~07 | BR-21~24 | ARCH-01, DF-07 | AT-37~42 |
 | 백업·보존·삭제 | UC-06-01~09, UC-04-05/06 | BR-01/02, 15~17 | ARCH-01~03, DF-06 | AT-03, 09, 11, 14~17, 20, 27, 31, 33, 35 |
-| 통합 실행·인계 | 기술 인수 | 공통 | ARCH-01~03, 위임 ARCH-04/05 | AT-22 |
+| 통합 실행·인계 | 기술 인수 | 공통 | ARCH-01~03, ARCH-04(5절), 위임 ARCH-05 | AT-22 |
 
-## 6. 부록
+## 7. 부록
 
-### 6.1 다이어그램 표기 기준
+### 7.1 다이어그램 표기 기준
 
 | 도형·선 | 의미 |
 |---|---|
@@ -1048,7 +1154,7 @@ DF-07: 사내 운영 브라우저 → 운영 Gateway → 운영 FastAPI → 독�
 
 양방향 화살표는 두 구성 요소 사이에서 데이터를 주고받음을 뜻한다. 내부 모듈 그림의 화살표는 실행 순서가 아니다.
 
-### 6.2 기술 용어 설명
+### 7.2 기술 용어 설명
 
 | 용어 | 뜻 |
 |---|---|
@@ -1112,6 +1218,8 @@ DF-07: 사내 운영 브라우저 → 운영 Gateway → 운영 FastAPI → 독�
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.20 | 2026-12-13 | 내부 ALB·VPC origin·TLS 경로, 관리자 port-forward·SSM 범위, 회원 FE CSP 실험안과 미적용 상태 반영 |
+| 2.19 | 2026-12-12 | ARCH-04 인프라 배포 구조(5절) 추가, 회원 FE 정적 배포 경로 주석, 기존 5·6절을 6·7절로 이동 |
 | 2.18 | 2026-12-03 | 회원·운영 진입점 분리와 프런트 개인화·고객 지원 경계 반영 |
 | 2.17 | 2026-12-03 | SSE 분산 입장 제한을 위한 Redis lease·token bucket 책임과 EventSource 오류 처리 명시 |
 | 2.16 | 2026-12-02 | 공용 양식 S3 등록, 작성자 권한 검사와 고정 버전 생성·출력 흐름 명시 |
