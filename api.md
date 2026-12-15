@@ -332,10 +332,12 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 503 | - `INTEGRATION_UNAVAILABLE` |
 | 504 | - `INTEGRATION_UNAVAILABLE` |
 
-- 화면: 인증 요청을 새로 시작하고 필요한 동의 범위만 확인한다.
+- 화면: `oauth=cancelled` 리다이렉트는 로그인 취소 안내를 표시하고 재시도를 제공한다. `OAUTH_STATE_INVALID`은 새 인증 요청을 시작한다.
 
 - query: `code?:str state:str error?:str`
 - 최초 브라우저 쿠키 해시 및 state 검증 후 Redis GETDEL 일회 소비, 서버 토큰 교환·OIDC 검사 후 HttpOnly 세션 쿠키 발급 및 허용 페이지 이동.
+- Google이 `error=access_denied`를 반환하면 최초 브라우저 바인딩을 검증하고 state를 한 번 소비한 뒤, 저장된 허용 화면에 `oauth=cancelled`를 붙여 303 이동한다. 취소에서는 세션 쿠키를 발급하지 않으며 최초 로그인과 추가 권한 동의에 같은 규칙을 적용한다.
+- state·브라우저 바인딩 불일치, 만료·재사용은 취소로 처리하지 않고 400 `OAUTH_STATE_INVALID`를 반환한다. 다른 OAuth 오류도 사용자 취소로 오인하지 않는다.
 
 <a id="op-logout"></a>
 #### 로그아웃
