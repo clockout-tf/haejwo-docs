@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.23 |
-| 갱신일 | 2026-12-14 |
+| 현재 버전 | 1.24 |
+| 갱신일 | 2026-12-16 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조도](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.14](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.21](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -26,6 +26,7 @@
   - [3.7 백업·삭제](#37-백업삭제)
   - [3.8 공통 상태](#38-공통-상태)
   - [3.9 서비스 운영 관리](#39-서비스-운영-관리)
+  - [3.10 문서 기밀 등급](#310-문서-기밀-등급)
 - [4. 데이터 계약](#4-데이터-계약)
   - [4.1 공통 응답·인증·설정](#41-공통-응답인증설정)
   - [4.2 업무·일정·요청](#42-업무일정요청)
@@ -63,7 +64,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.14.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [보고서·회사 계약](contracts/reporting/README.md)을 따른다. 기존 경로, 요청·응답 필드, 오류·인증·CSRF·버전 조건은 유지하며 `Poc` 스키마 접두사와 실험용 메타데이터 이름만 정식 이름으로 바꾼다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다. 정식 FE 원본 메타데이터에는 확정된 Docs 커밋 SHA와 OpenAPI 파일의 SHA-256을 함께 기록한다.
+`openapi.yaml` 1.15.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 기밀 등급 미리보기·요청·결정 및 출처 기본 등급 계약을 추가했다. 기존 경로, 요청·응답 필드, 오류·인증·CSRF·버전 조건은 유지하며 `Poc` 스키마 접두사와 실험용 메타데이터 이름만 정식 이름으로 바꾼다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다. 정식 FE 원본 메타데이터에는 확정된 Docs 커밋 SHA와 OpenAPI 파일의 SHA-256을 함께 기록한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -161,6 +162,9 @@
 | `SESSION_EXPIRED`<br>로그인 세션 만료 | 401 | - 발생: `client`<br>- 해결: `user` | 다시 로그인한다. 계정 캐시와 SSE 연결을 정리한다. |
 | `ACCESS_DENIED`<br>접근 권한 부족 | 403 | - 발생: `backend`<br>- 해결: `user` | 허용된 권한으로만 접근한다. 자동 재시도하지 않는다. |
 | `SELF_APPROVAL`<br>자기 보고서 승인 금지 | 403 | - 발생: `backend`<br>- 해결: `user` | 독립 검토자가 승인한다. |
+| `CLASSIFICATION_DENIED`<br>현재 등급 또는 대상 경계 정책이 허용하지 않는 동작 | 403 | - 발생: `backend`<br>- 해결: `user` / `operator` | 허용된 수신자·처리 경로를 선택한다. 정책 미확인은 자동 재시도하지 않는다. |
+| `CLASSIFICATION_CONFLICT`<br>기대 정책 버전 불일치·중복 또는 종료된 등급 요청 | 409 | - 발생: `backend`<br>- 해결: `user` | 최신 영향 미리보기와 요청 상태를 다시 확인한다. |
+| `SENSITIVE_DATA_BLOCKED`<br>VUL-01 보호 값 탐지 또는 검사 실패 | 422 | - 발생: `backend`<br>- 해결: `user` / `operator` | 원문 값을 외부로 다시 보내지 않는다. 자동 재시도하지 않는다. |
 | `SELF_EVIDENCE_JUDGMENT`<br>자기 증빙 판정 금지 | 403 | - 발생: `backend`<br>- 해결: `user` | 독립 증빙 검토자가 판정한다. |
 | `RESOURCE_NOT_FOUND`<br>조회할 수 없는 자원 | 404 | - 발생: `backend`<br>- 해결: `user` | 접근 가능한 목록을 다시 조회한다. 타인의 자원 존재를 노출하지 않는다. |
 | `RESOURCE_EXPIRED`<br>보존 기간 만료 | 404 | - 발생: `backend`<br>- 해결: `user` | 허용된 백업·복원 경로를 안내한다. 만료 자료는 제공하지 않는다. 비인가 사용자에게 만료 여부도 노출하지 않는다. |
@@ -3783,9 +3787,42 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 }
 ```
 
+## 3.10 문서 기밀 등급
+
+기밀 등급 API는 기존 세션·CSRF·Origin·멱등성 규칙을 적용한다. 일반 요청자는 자신의 요청만 보고, 승인자는 지정된 회사·독립 조직·개인 자원 범위의 요청만 본다. 권한 없는 자원은 기존 404 비노출 계약을 유지한다.
+
+| 경로 | 계약 |
+|---|---|
+| POST /inputs/{input_id}/upload | direct 입력은 UploadLink.initial_classification(L1/L2/L3)을 지정해 즉시 적용한다. 녹음 시작도 RecordingInput.initial_classification을 필수 지정한다. 자동 수집·PC 확보는 생략하고 source와 소유 경계별 기본값을 사용한다. |
+| POST /documents/{document_id}/classification/preview | target_classification, owner_only_read, 선택적 sole_viewer_user_id, expected_policy_version을 받는다. 허용 범위의 영향 보고서 수·접근 상실 사용자 수, 현재/예상 정책 버전을 반환한다. |
+| PUT /sources/{source_id}/classification-defaults/{scope_type}/{scope_id} | classification_default(L1/L2/L3 또는 null), expected_policy_version을 받는다. scope_type은 personal/company/organization이다. 해당 경계의 owner·등급 관리자가 설정하며 새 수집물에만 적용한다. null·미설정은 미확정 L2로 취급한다. Idempotency-Key 필수. |
+| POST /documents/{document_id}/classification/requests | 위 필드와 reason을 받아 등급 변경을 등록한다. Idempotency-Key 필수. 상향은 즉시 적용하고 pending 승인, 하향은 기존 등급을 유지하고 pending 사전 승인을 기다린다. |
+| POST /reports/{report_id}/classification/preview | 보고서 자체의 추가 상향 영향과 입력 상속 정책을 미리 본다. 상속 최고 등급보다 낮은 값은 422로 거부한다. |
+| POST /reports/{report_id}/classification/requests | 보고서 추가 상향만 요청한다. 원본 입력의 제한·단일 열람 정책은 제거할 수 없다. |
+| GET /classification-requests | status, cursor, limit 필터를 사용한다. 요청자는 본인 요청, 승인자는 지정된 관리 범위의 대기 요청만 조회한다. |
+| POST /classification-requests/{request_id}/decision | decision=approve/reject, reason, expected_policy_version을 받는다. 요청자 자기 승인은 SELF_APPROVAL 403, stale 요청은 CLASSIFICATION_CONFLICT 409다. |
+
+미리보기 응답은 current_classification, effective_classification, owner_only_read, sole_viewer_user_id, policy_version, 영향 건수와 decision_due_at을 반환한다. 요청 응답은 requested/current/effective 등급, status, policy_version, decision_due_at, effective_at을 반환한다. 본문·파일명·보호 값은 반환하지 않는다. 등급 변경은 요청·정책 버전·감사 이벤트를 원자적으로 저장한다.
+
+<a id="schema-ClassificationSummary"></a>
+#### 기밀 등급 정책 요약 — `ClassificationSummary`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `current_classification` | 문자열(L1/L2/L3) | 필수 / 불허 | 자원에 지정된 현재 등급 |
+| `effective_classification` | 문자열(L1/L2/L3) | 필수 / 불허 | 입력 상속 제한을 포함한 유효 등급 |
+| `confirmation_state` | 문자열 | 필수 / 불허 | `confirmed` 또는 `unconfirmed` |
+| `owner_only_read` | 불리언 | 필수 / 불허 | 소유자 또는 단일 지정자만 읽을 수 있는지 여부 |
+| `sole_viewer_user_id` | UUID / null | 필수 / 허용 | 단일 열람자 식별자 |
+| `policy_version` | 64비트 정수 | 필수 / 불허 | 동시 변경을 판정하는 정책 버전 |
+
+L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과와 현재 유효한 데이터 미보존 증빙을 모두 요구한다. L2 전달은 동일 회사/독립 조직의 활성 사용자로서 기존 권한을 가진 수신자에게만 허용한다. 외부·미확인 수신자 또는 외부 저장 목적지가 포함되면 전체 전달을 보류한다. L3 외부 AI·이메일·외부 저장·다운로드·출력은 CLASSIFICATION_DENIED 403으로 차단한다. 다만 자원 자체가 없거나 기존 권한이 없으면 404를 유지한다.
+
+상향 반려 뒤에는 입력 최고 등급을 다시 계산하며, 정책 복원만으로 보류 송신을 자동 재개하지 않는다. 24시간 내 미결 요청은 높은 등급을 유지하고 승인자에게 재알림한다. 감사 이력은 180일 보존 후 파기한다. VUL-01 차단은 등급과 독립적으로 SENSITIVE_DATA_BLOCKED 422를 반환하며 자동 재시도하지 않는다.
+
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.12.2](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.15.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4797,6 +4834,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
+| `initial_classification` | 문자열(L1/L2/L3) | 필수 / 불허 | 사용자가 녹음 시작 전에 지정하는 최초 기밀 등급. 전사 결과는 녹음 등급과 모든 제한을 상속한다. |
 | `device_id` | UUID | 필수 / 불허 | 기기 식별자 |
 | `mode` | 문자열(열거값) | 필수 / 불허 | 방식 |
 | `codec` | 문자열 | 필수 / 불허 | 음성 인코딩 방식 |
@@ -4814,6 +4852,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
+| `classification` | [`ClassificationSummary`](#schema-ClassificationSummary) | 필수 / 불허 | 녹음의 현재·유효 등급과 정책 상태 |
 | `id` | UUID | 필수 / 불허 | 녹음의 고유 ID. |
 | `status` | 문자열(열거값) | 필수 / 불허 | 녹음의 상태 |
 | `received_sequences` | 32비트 정수 목록 | 필수 / 불허 | 서버가 수신을 확인한 녹음 조각 순번 목록 |
@@ -4866,6 +4905,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
+| `classification` | [`ClassificationSummary`](#schema-ClassificationSummary) | 필수 / 불허 | 원본 녹음에서 상속한 현재·유효 등급과 정책 상태 |
 | `id` | UUID | 필수 / 불허 | 읽기 전용 전사 결과의 고유 ID. |
 | `status` | 문자열(열거값) | 필수 / 불허 | 읽기 전용 전사 결과의 처리 상태 |
 | `raw_text` | 문자열 / null | 필수 / 허용 | 읽기 전용 전사 원문 |
@@ -6127,6 +6167,7 @@ required: [checks]
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `upload_id` | UUID | 필수 / 불허 | 업로드 식별자 |
+| `initial_classification` | 문자열(L1/L2/L3) | 직접 입력일 때 필수, 그 외 생략 | 직접 입력 자료의 최초 등급. 자동 수집·PC 확보는 출처와 소유 경계별 기본값을 사용한다. |
 
 <a id="schema-ReviewerAssignment"></a>
 #### 독립 검토자 배정 정보 — `ReviewerAssignment`
@@ -6672,6 +6713,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.24 | 2026-12-16 | 문서·보고서·출처 기밀 등급 API와 오류 계약 추가 |
 | 1.18 | 2026-12-03 | 팀 관리자의 구성원 및 부재 기간 조회 계약 추가 |
 | 1.17 | 2026-12-03 | SSE 동시 연결·요청 상한, lease, 429/503 오류와 Retry-After 계약 추가 |
 | 1.16 | 2026-12-02 | 양식 조회의 공개 필드와 내부 S3·DOCX 정보 경계 명시 |

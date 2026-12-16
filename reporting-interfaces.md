@@ -4,15 +4,15 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.0 |
-| 갱신일 | 2026-12-14 |
+| 현재 버전 | 1.2 |
+| 갱신일 | 2026-12-16 |
 | 책임 | 모듈 경계와 구조화 보고서의 데이터 흐름 |
-| 기준 | [OpenAPI](../../openapi.yaml), [제품 계약](README.md) |
+| 기준 | [OpenAPI](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [시스템 구조](system-architecture.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
 
-이 문서의 의사 시그니처는 모듈의 책임과 데이터 흐름을 설명한다. 실제 프로젝트의 기존 Protocol과 AI 비용/콜백/실패 의미는 보존한다. 불필요한 클래스나 DI 프레임워크를 추가하지 않는다. `schemas.json`은 Draft 2020-12 계약이다. 등록한 양식의 facts_schema/authored_schema/scope_schema를 함께 적용한다. schema 검증만으로 권한·계산·의미가 검증되었다고 판단하지 않는다.
+이 문서의 의사 시그니처는 모듈의 책임과 데이터 흐름을 설명한다. 실제 프로젝트의 기존 Protocol과 AI 비용/콜백/실패 의미는 보존한다. 불필요한 클래스나 DI 프레임워크를 추가하지 않는다. 기계 판독 API 스키마는 [OpenAPI](openapi.yaml)의 `components.schemas`를 기준으로 한다. 등록한 양식의 facts_schema/authored_schema/scope_schema를 함께 적용한다. schema 검증만으로 권한·계산·의미가 검증되었다고 판단하지 않는다.
 
 ## 호출 방향
 
@@ -21,6 +21,9 @@
 - workflow: 입력 선택/전체 준비, 업무 run, 고정 owner/context/policy, actor 슬롯, Job 등록과 실행권을 소유한다. use_cases가 모듈 간 TX를 조율한다.
 - report: 계산, 작성/검수 포트, body validation, immutable Revision, edit merge, 투영/바인딩/렌더 snapshot을 소유한다. 특정 양식 이름을 router/FE 업무 흐름에 하드코딩하지 않는다.
 - review/delivery/lifecycle: 현재 승인 및 외부 효과, 보존·삭제·복구의 실제 계약을 확장한다. 회사 삭제 조율은 lifecycle, 각 소유 모듈이 데이터 삭제를 수행한다. 승인/전달은 report의 공개 고정 결과를 사용한다.
+- classification: 자원별 등급·단일 열람 제한·요청·감사와 현재 정책 판정을 소유한다. 문서·보고서·출력·검색·백업·전달 모듈은 공개 정책 판정을 호출하고 소유권·기존 grant 검사를 계속 수행한다. 분류 관리자 권한은 본문 접근을 부여하지 않는다.
+
+정책 변경 use case는 정책 버전, 요청·감사 이벤트와 필요한 파생물 재평가 등록을 함께 확정한다. DB 외부 호출·다운로드·전달과 Worker 결과 공개 시점에 최신 정책을 다시 확인한다. 세부 상태와 보존은 [ERD §14](erd.md#14-문서-기밀-등급-정책-데이터), [상태 전이 §12~13](state-machine.md#12-구조화-보고서회사-소유권-확장-전이), [보고서·회사 소유권](reporting-ownership.md)을 따른다.
 
 ## 타입과 포트
 
@@ -90,7 +93,7 @@ class PdfRenderer(Protocol):
 2. 기존 입력 완료 Job에서 모든 자료를 검증한다. prepared snapshot 고정 후 계산 및 LLM 작성은 DB TX 밖. 결과 확정 TX에서 현재 scope/lease/권한을 확인하고 immutable body와 검수 Job을 같이 저장한다.
 3. FE는 기존 `startEdit/saveDraft/heartbeat/commitEdit` 사용. 클라이언트가 받은 사실값은 표시만 한다. 서버가 base의 facts/provenance digest를 보존하며 authored/표/스타일만 병합한다. 낡은 revision/draft_version은 기존 409.
 4. 개인 완료는 개인 owner+private 정책+최신/dirty/필수 필드/슬롯 검사를 하고 finalization/상태/슬롯을 TX로 확정한다. PDF 없이 완료 가능. `personal_export`는 실제 PDF Job이며 승인 효과 없음. 외부 전달·증빙 배정은 독립 승인 필요.
-5. 독립 검토는 audience별 안전한 투영을 고정 출력으로 만든다. 승인 TX에 latest/digest/독립 검토자/회사 authz/실제 파일/첨부를 검증한다. 승인 파일을 변경하지 않고 기존 delivery/storage/evidence/reminder 경로를 사용한다. 실패한 단계만 복구한다. 퇴사 또는 권한 회수는 `ownership.md`를 따른다.
+5. 독립 검토는 audience별 안전한 투영을 고정 출력으로 만든다. 승인 TX에 latest/digest/독립 검토자/회사 authz/실제 파일/첨부를 검증한다. 승인 파일을 변경하지 않고 기존 delivery/storage/evidence/reminder 경로를 사용한다. 실패한 단계만 복구한다. 퇴사 또는 권한 회수는 reporting-ownership.md를 따른다.
 
 ## 기존 코드 변경 위치
 

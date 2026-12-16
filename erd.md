@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.15 |
-| 갱신일 | 2026-12-14 |
+| 현재 버전 | 1.17 |
+| 갱신일 | 2026-12-16 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [기능 요구사항](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조도](system-architecture.md), [API](api.md), [기술 스택](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준      | [기능 요구사항 v3.14](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.21](system-architecture.md), [API v1.24](api.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -29,12 +29,19 @@
 - [11. 추적 및 확인 사항](#11-추적-및-확인-사항)
 - [12. 용어 및 식별자 읽는 법](#12-용어-및-식별자-읽는-법)
 - [13. 회사 소유권·구조화 보고서 추가 계약](#13-회사-소유권구조화-보고서-추가-계약)
+- [13.1 관계도와 신규 테이블](#131-관계도와-신규-테이블)
+- [13.2 기존 테이블 물리 변경](#132-기존-테이블-물리-변경)
+- [13.3 공통 물리 규약과 변경 없는 테이블](#133-공통-물리-규약과-변경-없는-테이블)
+- [13.4 교차 테이블 트랜잭션 불변식](#134-교차-테이블-트랜잭션-불변식)
+- [13.5 마이그레이션 및 롤백 기준](#135-마이그레이션-및-롤백-기준)
+- [13.6 소유자 스냅샷과 보호 규칙](#136-소유자-스냅샷과-보호-규칙)
+- [14. 문서 기밀 등급 정책 데이터](#14-문서-기밀-등급-정책-데이터)
 
 ## 1. 데이터 설계 기준
 
-PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.11](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
+PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.21](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
 
-각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.8](state-machine.md)을 따른다.
+각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.16](state-machine.md)을 따른다.
 
 - `uuid`: 고유 ID, `timestamptz`: UTC 시각, `jsonb`: 구조화 JSON, `text`: 문자열, `integer`/`bigint`: 정수, `boolean`: 참·거짓.
 - 개별 테이블 그림과 하단 제약이 컬럼 계약이다. 공통 컬럼은 필요한 테이블에만 직접 명시한다.
@@ -712,7 +719,7 @@ erDiagram
 | `owner_id` → [`users`](#table-users).`id`                          | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.          |
 | `template_id` → [`report_templates`](#table-report_templates).`id` | SET NULL  | 참조 해제 시 허용   | 양식 삭제 시 실행 중 생성/승인 조건 재검사. 사용 가능한 고정 정의가 없으면 해결 대기; 성공 이력은 유지. |
 
-- kind initial/revision/restore. status는 상태 전이 v1.8 §3. period_start < period_end.
+- kind initial/revision/restore. status는 상태 전이 v1.16 §3. period_start < period_end.
 - 처음 슬롯 확보 시 실행 설정 확정, 시작 후 변경 금지.
 - 다음 버전에는 기존 업무 설정과 별도 변경 승인 대상 적용.
 - queue_at은 예약 예정 시각 또는 재개 등록 시각. queue_order는 등록순. 선택 종료·탐색 확정 및 비제외 전체 valid + 1개 이상, 방식별 자료 없음 해결 후 run 잠금에서 생성 Job UQ(effect_key) 등록. 시작한 snapshot 불변.
@@ -2899,14 +2906,15 @@ erDiagram
 
 | 영역             | 원본                                       | 후속 계약                                        |
 | ---------------- | ------------------------------------------ | ------------------------------------------------ |
-| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.8 §2~3          |
-| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.8 §4           |
-| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.8 §5~7         |
-| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.8 §8                |
-| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.8 §9                |
+| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.16 §2~3         |
+| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.16 §4          |
+| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.16 §5~7        |
+| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.16 §8               |
+| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.16 §9               |
+| 문서 기밀 등급   | BR-25~31, AT-48~57                         | [ADR-027](adr/ADR-027.md), 상태 전이 v1.16 §13  |
 | 공통 검증        | AT-22                                      | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
 
-P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 추적한다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 개인 소유만 사용한다. 신규 팀 소유 모듈이나 자동 이관은 없다.
+P-01~12는 [상태 전이 v1.16](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
 
 ## 12. 용어 및 식별자 읽는 법
 
@@ -2929,7 +2937,138 @@ P-01~12는 확정 정책이며 [상태 전이 v1.8](state-machine.md) 10절에 �
 
 ## 13. 회사 소유권·구조화 보고서 추가 계약
 
-현행 확장 구조는 [ERD 변경](contracts/reporting/erd.md)과 [물리 변경 정의](contracts/reporting/erd_delta.json)에 정리한다. 해당 문서의 소유권 확장이 이전 개인 owner 전용 서술보다 우선한다. 실제 DDL은 Backend의 기존 migrations와 database/schema.py를 따른다.
+이 문서가 현행 ERD의 기준이다. 보고서·회사 물리 변경과 신규 테이블 정의도 이 절에 통합했다. 아래 delta는 설계 전용이며 별도 ERD나 실제 migration을 뜻하지 않는다. 소유권·제약의 기준은 이 문서이고, 실제 DDL은 Backend의 기존 migrations와 database/schema.py를 따른다.
+
+### 13.1 관계도와 신규 테이블
+
+기준 스키마는 Backend commit 74bc43b9d467b1b7f268a1ac5fd5eed7a9d03d35다. 아래는 설계 전용 delta이며 실제 migration 적용을 뜻하지 않는다.
+
+```mermaid
+erDiagram
+  USERS ||--o{ COMPANY_MEMBERSHIPS : belongs
+  COMPANIES ||--o{ COMPANY_MEMBERSHIPS : has
+  COMPANIES o|--o{ ORGANIZATIONS : contains
+  ORGANIZATIONS ||--o{ ORG_MEMBERSHIPS : has
+  COMPANIES ||--|| COMPANY_STORAGE_USAGE : accounts
+  USERS o|--o{ WORKFLOWS : personal_owner
+  COMPANIES o|--o{ WORKFLOWS : company_owner
+  USERS o|--o{ WORKFLOW_RUNS : assignee
+  WORKFLOWS ||--o{ WORKFLOW_RUNS : executes
+  WORKFLOWS ||--|| REPORTS : creates
+  REPORTS ||--o{ REPORT_REVISIONS : immutable
+  REPORT_TEMPLATES ||--o{ REPORT_REVISIONS : fixed_definition
+  REPORT_TEMPLATES ||--o{ REPORT_TEMPLATE_ASSETS : assets
+  REPORT_REVISIONS ||--o{ REPORT_OUTPUTS : renders
+  REPORT_REVISIONS ||--o| PERSONAL_FINALIZATIONS : private
+  REPORT_REVISIONS ||--o| APPROVALS : independent
+  FILE_BLOBS ||--o{ FILE_REFS : physical_bytes
+```
+
+**신규 테이블.**
+
+| 신규 테이블 | 컬럼 정의 | UNIQUE / CHECK |
+|---|---|---|
+| <code>companies</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>name</code> · text · NOT NULL<br><code>status</code> · text · NOT NULL · DEFAULT "active"<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>authz_revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>quota_bytes</code> · bigint · NOT NULL · DEFAULT 2147483648<br><code>created_at</code> · timestamptz · NOT NULL<br><code>retired_at</code> · timestamptz · NULL<br><code>purge_due_at</code> · timestamptz · NULL | CHECK <code>status IN ('active','admin_vacant','retired')</code><br>CHECK <code>revision >= 1 AND authz_revision >= 1</code><br>CHECK <code>quota_bytes >= 0</code><br>CHECK <code>(status='retired') = (retired_at IS NOT NULL AND purge_due_at IS NOT NULL)</code> |
+| <code>company_memberships</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>company_id</code> · uuid · NOT NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>user_id</code> · uuid · NOT NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>active</code> · boolean · NOT NULL<br><code>is_admin</code> · boolean · NOT NULL<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>created_at</code> · timestamptz · NOT NULL<br><code>updated_at</code> · timestamptz · NOT NULL | UNIQUE (<code>company_id</code>, <code>user_id</code>)<br>CHECK <code>NOT is_admin OR active</code><br>CHECK <code>revision >= 1</code> |
+| <code>company_storage_usage</code> | <code>company_id</code> · uuid · NOT NULL · PK · FK <code>companies.id ON DELETE RESTRICT</code><br><code>used_bytes</code> · bigint · NOT NULL · DEFAULT 0<br><code>reserved_bytes</code> · bigint · NOT NULL · DEFAULT 0 | CHECK <code>used_bytes >= 0 AND reserved_bytes >= 0</code> |
+| <code>company_purge_tasks</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>company_id</code> · uuid · NOT NULL<br><code>status</code> · text · NOT NULL<br><code>purge_due_at</code> · timestamptz · NOT NULL<br><code>impact_digest</code> · text · NOT NULL<br><code>lease_epoch</code> · bigint · NOT NULL · DEFAULT 0<br><code>lease_owner</code> · text · NULL<br><code>lease_until</code> · timestamptz · NULL<br><code>next_attempt_at</code> · timestamptz · NULL<br><code>attempt_count</code> · bigint · NOT NULL · DEFAULT 0<br><code>stage</code> · text · NOT NULL<br><code>error_code</code> · text · NULL<br><code>created_at</code> · timestamptz · NOT NULL<br><code>completed_at</code> · timestamptz · NULL<br><code>expires_at</code> · timestamptz · NULL | UNIQUE (<code>company_id</code>)<br>CHECK <code>status IN ('pending','running','retry_wait','succeeded','failed')</code> |
+| <code>template_registration_drafts</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>id</code> · uuid · NOT NULL · PK<br><code>title</code> · text · NOT NULL<br><code>source_kind</code> · text · NOT NULL<br><code>source_ref_id</code> · uuid · NULL · FK <code>file_refs.id ON DELETE SET NULL</code><br><code>clone_from_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>previous_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>example_ref_ids</code> · jsonb · NOT NULL · DEFAULT []<br><code>candidate_definition</code> · jsonb · NULL<br><code>questions</code> · jsonb · NOT NULL · DEFAULT []<br><code>answers</code> · jsonb · NOT NULL · DEFAULT {}<br><code>issues</code> · jsonb · NOT NULL · DEFAULT []<br><code>status</code> · text · NOT NULL<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>candidate_digest</code> · text · NULL<br><code>validated_digest</code> · text · NULL<br><code>validation_result</code> · jsonb · NULL<br><code>failed_stage</code> · text · NULL<br><code>active_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>created_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>created_at</code> · timestamptz · NOT NULL<br><code>expires_at</code> · timestamptz · NOT NULL<br><code>access_state</code> · text · NOT NULL · DEFAULT "active" | CHECK <code>owner_active_xor</code><br>CHECK <code>source_kind IN ('upload','clone','revision_fork')</code><br>CHECK <code>status IN ('draft','analyzing','needs_confirmation','validating','ready','active','failed','cancelled','expired')</code><br>CHECK <code>revision>=1</code><br>CHECK <code>status <> 'ready' OR (validated_digest IS NOT NULL AND candidate_digest IS NOT NULL)</code> |
+| <code>personal_finalizations</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>run_id</code> · uuid · NOT NULL · FK <code>workflow_runs.id ON DELETE RESTRICT</code><br><code>revision_id</code> · uuid · NOT NULL · FK <code>report_revisions.id ON DELETE RESTRICT</code><br><code>owner_id</code> · uuid · NOT NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>finalized_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>finalized_at</code> · timestamptz · NOT NULL<br><code>snapshot_sha256</code> · text · NOT NULL<br><code>created_at</code> · timestamptz · NOT NULL<br><code>expires_at</code> · timestamptz · NOT NULL<br><code>access_state</code> · text · NOT NULL · DEFAULT "active" | UNIQUE (<code>run_id</code>)<br>UNIQUE (<code>revision_id</code>) |
+
+### 13.2 기존 테이블 물리 변경
+
+아래 변경은 owner_id의 사용자 FK 의미를 유지하면서 회사 owner, actor/context, 보고서 구조화 계약과 독립 보존에 필요한 컬럼을 추가한다. 실제 기존 컬럼의 nullability와 제약은 현재 backend schema 및 migration과 대조한다.
+
+| 기존 테이블 | 추가·변경 컬럼 | 제약 및 backfill |
+|---|---|---|
+| <code>workflows</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>work_context</code> · jsonb · NULL<br><code>assignee_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>created_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>CHECK <code>purged_minimum_row alternative</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>workflow_runs</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>work_context</code> · jsonb · NULL<br><code>assignee_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>completion_policy</code> · text · NULL · DEFAULT "independent_review"<br><code>assignment_epoch</code> · bigint · NULL · DEFAULT 1<br><code>scope_values</code> · jsonb · NULL<br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor OR purged_minimum_row</code><br>CHECK <code>completion_policy matches context; private only personal owner</code><br>CHECK <code>active run states include finalized</code><br>CHECK <code>flow_v2 live run scope_values must match registered scope_schema; legacy runs can be NULL</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>reports</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>work_context</code> · jsonb · NULL<br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>CHECK <code>purged_minimum_row alternative</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>report_revisions</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>work_context</code> · jsonb · NULL<br><code>contributor_ids</code> · jsonb · NULL<br><code>completion_policy</code> · text · NULL · DEFAULT "independent_review"<br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor OR purged_minimum_row</code><br>CHECK <code>body format agrees with fixed template</code><br>CHECK <code>immutable</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>documents</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>work_context</code> · jsonb · NULL<br><code>created_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>CHECK <code>purged_minimum_row alternative</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>document_versions</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>source_copy_version_id</code> · uuid · NULL · FK <code>document_versions.id ON DELETE SET NULL</code><br><code>created_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>recordings</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>CHECK <code>purged_minimum_row alternative</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>file_refs</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>created_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>upload_reservations</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>actor_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>schedules</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>work_context</code> · jsonb · NOT NULL<br><code>assignee_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>completion_policy</code> · text · NOT NULL · DEFAULT "independent_review"<br><code>scope_values</code> · jsonb · NULL<br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>CHECK <code>flow_v2 schedule scope_values must match scope_schema; legacy schedules can be NULL</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>jobs</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>actor_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>authz_revision</code> · bigint · NULL<br><code>assignment_epoch</code> · bigint · NULL<br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor OR purged_minimum_row</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>backup_packages</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>backup_checks</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>backup_preservation_choices</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>deletion_tasks</code> | <code>owner_kind</code> · text · NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>owner_id</code> 변경: nullable=True | CHECK <code>owner_active_xor</code><br>CHECK <code>purged_minimum_row alternative</code><br>backfill: owner_kind='user', owner_company_id=NULL for live rows; existing purged minimal rows retain NULL owner |
+| <code>organizations</code> | <code>company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code> | CHECK <code>team_company_match at TX</code> |
+| <code>report_templates</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>definition_format</code> · text · NOT NULL · DEFAULT "docx_v1"<br><code>catalog_visibility</code> · text · NOT NULL · DEFAULT "official"<br><code>definition_digest</code> · text · NULL<br><code>source_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>source_definition_digest</code> · text · NULL | CHECK <code>owner_active_xor OR public_template_extension</code><br>CHECK <code>definition_format IN ('docx_v1','flow_v2')</code><br>CHECK <code>catalog_visibility IN ('official','template_only','excluded')</code><br>CHECK <code>definition_format <> 'flow_v2' OR definition_digest IS NOT NULL</code><br>backfill: owner_id NULL=>public; otherwise user; docx_v1; no new reference catalog relabel. |
+| <code>report_template_assets</code> | <code>asset_key</code> · text · NOT NULL · DEFAULT "original" |  |
+| <code>job_attempts</code> | <code>usage_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>usage_actor_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code> | CHECK <code>usage attribution: usage_company_id nonnull => usage_user_id null; existing personal/unattributed semantics preserved</code> |
+| <code>resource_grants</code> | <code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code> | CHECK <code>owner_company_id when company resource; active membership and same owner verified in TX</code> |
+| <code>report_outputs</code> | <code>purpose</code> · text · NULL · DEFAULT "review"<br><code>render_spec_digest</code> · text · NULL<br><code>document_digest</code> · text · NULL<br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL | CHECK <code>purpose IN ('review','personal_export') for live rows</code> |
+| <code>input_items</code> | <code>role_id</code> · text · NULL<br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>edit_sessions</code> | <code>assignment_epoch</code> · bigint · NULL<br><code>authz_revision</code> · bigint · NULL |  |
+| <code>audio_chunks</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>transcripts</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>report_checks</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>review_assignments</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>review_requests</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>review_request_outputs</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>approvals</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>approval_files</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>delivery_messages</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>delivery_recipients</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>receipts</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>storage_tasks</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>storage_items</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>evidence_tasks</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>evidence_submissions</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>evidence_decisions</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>requests</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>notification_deliveries</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>confirmation_corrections</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>confirmation_records</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>schedule_occurrences</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+
+### 13.3 공통 물리 규약과 변경 없는 테이블
+
+설계 상태: design_only · 기준 schema commit: 74bc43b9d467b1b7f268a1ac5fd5eed7a9d03d35.
+
+| 규약 | 정의 |
+|---|---|
+| <code>owner_active_xor</code> | (owner_kind='user' AND owner_id IS NOT NULL AND owner_company_id IS NULL) OR (owner_kind='company' AND owner_id IS NULL AND owner_company_id IS NOT NULL) |
+| <code>public_template_extension</code> | owner_kind='public' AND owner_id IS NULL AND owner_company_id IS NULL |
+| <code>purged_minimum_row</code> | For tables using existing minimal purged row semantics only: access_state='purged' AND owner_kind IS NULL AND owner_id IS NULL AND owner_company_id IS NULL; other content columns cleared per existing schema. |
+| <code>immutable_scope</code> | owner kind+ID and fixed work_context do not change for committed objects; author/assignee may change by explicit command only. Child owner matches parent at creation, retained independently while live. |
+
+| 구분 | 변경 없는 대상 |
+|---|---|
+| <code>actor_only_unchanged</code> | <code>users</code>, <code>sessions</code>, <code>integrations</code>, <code>devices</code>, <code>sources</code>, <code>channel_destinations</code>, <code>user_settings</code>, <code>absence_periods</code>, <code>pc_commands</code>, <code>command_keys</code>, <code>settings_change_records</code>, <code>workflow_notification_preferences</code>, <code>service_operator_grants</code>, <code>support_tickets</code>, <code>support_messages</code>, <code>support_email_deliveries</code> |
+| <code>team_owned_unchanged</code> | <code>dictionaries</code>, <code>dictionary_versions</code>, <code>team_purge_tasks</code>, <code>org_memberships</code> |
+| <code>blob_physical</code> | <code>file_blobs</code> |
+| <code>personal_quota_unchanged</code> | <code>storage_usage</code> |
+
+### 13.4 교차 테이블 트랜잭션 불변식
+
+1. company admin invariant active requires >=1 active admin; withdrawal exception admin_vacant
+2. active_slots.owner_id remains user actor PK; run_id unique; reassign releases old slot and acquires new slot explicitly
+3. company work context company_id equals owner_company_id and optional org belongs to same company
+4. legacy standalone team owner remains user, no backfill of past membership into company
+5. child scope checked at insert and on reads/operations even if parent purged
+6. resource grant active membership; no cross-owner grant
+7. company quota reserved+used atomic and all logical file refs accounted once
+8. effect key existing uniqueness and worker lease/epoch checked; owner/actor separate
+9. for new outputs review frozen config includes render_spec and document digest; legacy bytes unchanged
+10. new reference asset roles according to definition_format; original and clone cases differ
+11. company purge row account independent and no FK to deleted company
+12. personal finalization unique run/revision; never approvals
+
+### 13.5 마이그레이션 및 롤백 기준
+
+1. 기존 migration head, owner 조회·정리·백업 경로를 복제 DB에서 확인하고 스냅샷과 승인 파일 hash를 기록한다. 운영 DB에서 시험하지 않는다.
+2. 회사·멤버십·용량·등록·개인 완료 테이블과 nullable owner 컬럼을 additive로 추가한다. 기존 사용자 소유와 공용 양식은 검증 가능한 범위만 backfill하며, 기존 독립 팀·Revision·승인 bytes를 회사 데이터로 바꾸지 않는다. 귀속 불명 행은 별도 기록한다.
+3. 기존 행을 검증한 뒤 owner XOR 및 부분 유일 제약을 적용한다. purged 최소 행 예외를 보존하고 owner 조회·파일 참조·Job·백업·SSE·API를 함께 전환한다. 알 수 없는 owner를 개인 데이터로 추정하지 않는다.
+4. 회사 쓰기와 flow_v2는 현재 인증·소속·grant·담당·버전 검증을 통과해야 한다. PoC flag는 권한 판단을 대체하지 않는다. quota, 독립 파일 참조, 승인·발송 및 기존 승인본 보존을 검증하고 양식 검증 전 선택을 막는다.
+5. 실패 시 신규 쓰기를 중지한다. 새 데이터가 생긴 뒤 구형 코드로 무조건 되돌리지 않는다. 미사용 복제 DB는 스냅샷 복구가 가능하며, 이후의 복구·호환 읽기·폐기는 별도 검토한다. 운영 배포 전 별도 롤백 리허설과 보안 검토를 하고, 데이터 삭제·스냅샷 복원은 실제 작업자의 명시 확인 후 실행한다.
+
+실제 DDL과 적용된 revision의 기준은 Backend migrations 및 app/platform/database/schema.py다. 이 문서의 delta는 구현 완료나 migration 적용 증거가 아니다.
+
 
 `owner_id`는 사용자 FK로 유지하고 회사 UUID를 넣지 않는다. 회사 소유 자원은 별도의 `owner_company_id`와 `owner_kind`로 구분하며 정상 데이터의 소유자 XOR, 공용 양식 예외, 최소 보존 행의 기존 NULL 예외를 적용한다. 실제 실행자·검토자·수신자는 자원의 owner와 구분한다.
 
@@ -2937,10 +3076,50 @@ companies·company_memberships·company_storage_usage·company_purge_tasks, temp
 
 `active_slots.owner_id`는 실행 사용자 기준이다. 개인·여러 회사 업무를 합쳐 사용자당 하나의 활성 실행을 유지한다. 담당 인계는 이전 슬롯·실행권을 회수하고 새 담당자의 명시 실행으로 연결한다. 기존 migration revision ID, 물리 테이블명, stored body_format, 과거 Revision·승인 bytes를 이름 정리 때문에 재작성하지 않는다.
 
+### 13.6 소유자 스냅샷과 보호 규칙
+
+**소유자별 유일성 및 참조 의미.**
+
+- upload_reservations는 owner_kind=user일 때 owner_id+upload_key, owner_kind=company일 때 owner_company_id+upload_key로 각각 부분 유일성을 적용한다.
+- report_templates는 owner_kind=public일 때 template_key+version, owner_kind=user일 때 owner_id+template_key+version, owner_kind=company일 때 owner_company_id+template_key+version으로 각각 부분 유일성을 적용한다.
+- report_template_assets는 template_id+asset_role+asset_key로 유일성을 적용한다. report_outputs는 revision_id+audience_key+config_digest+output_format+purpose로 유일성을 적용한다.
+- resource_grants의 기존 resource_kind+resource_id+user_id+role 유일성을 유지한다. 기존 scope는 visibility와 row scope를 나타내며 회사 role은 reader/editor/manager를 사용한다. 활성 멤버십과 자원 소유자 일치는 서비스와 트랜잭션에서 검사한다.
+- input_items의 source_kind=company_library는 실제 회사 문서 버전을 가리킨다. edit_sessions의 draft_body는 legacy 또는 EditableBodyV2 계약을 그대로 저장하며 user_id는 소유자가 아니라 실행자다.
+
+**하위 레코드 소유자 snapshot.**
+
+owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chunks, transcripts, report_checks, review_assignments, review_requests, review_request_outputs, approvals, approval_files, delivery_messages, delivery_recipients, receipts, storage_tasks, storage_items, evidence_tasks, evidence_submissions, evidence_decisions, requests, notification_deliveries, confirmation_corrections, confirmation_records, schedule_occurrences는 새 live row 생성 시 부모 owner를 복사한다. 소유 snapshot은 변경하지 않고 레코드가 살아 있는 동안 유지한다. 부모가 purged 최소 행으로 정리되면 기존 규약에 따라 owner를 비운다. 사용자 대상 알림·확인처럼 콘텐츠에 묶이지 않은 기존 user 범위는 회사 소유로 추정하지 않는다. 과거 row는 확인 가능한 유효 부모에서만 채우며 임의 owner를 만들지 않는다.
+
+**권한·입력·처리 불변식.**
+
+- 입력 role_id는 고정된 양식 정의와 일치해야 한다. 원본 hash·version·선택·업로드 owner가 허용된 관계인지 확인한다.
+- 회사 리소스의 owner_company_id와 actor_scope.company_id가 일치해야 한다. 조직 FK가 있다면 저장 시 해당 조직이 같은 회사에 속하는지 검사한다. 기존 독립 조직의 과거 기록은 회사 소유로 바꾸지 않고, 이전 work_context의 조직 UUID는 역사 정보로 유지한다.
+- active_slots.owner_id는 업무 실행자 사용자 ID다. 개인·여러 회사 업무를 합쳐 사용자당 활성 실행 하나를 유지한다. 담당 변경은 기존 슬롯과 실행권을 회수하고 후임의 명시 인수 때 새 슬롯을 확보한다.
+- 다른 테이블 권한을 DB CHECK만으로 판정하지 않는다. FK·유일성·CHECK와 잠금이 있는 트랜잭션에서 교차 관계를 확인한다. 최소 보존 관계 행의 형태는 현재 schema 규칙을 따른다.
+- 양식 활성화 digest는 후보 정의, 자산 hash, 규칙 버전, 검증 사례와 출력 환경을 포함한다. report_template_assets의 Markdown·DOCX 역할을 유지하고 upload/clone 출처별 필수 자산을 검사한다. 고정 schema JSON이 등록 정의의 원본이다.
+- 파일 다운로드·외부 호출·Worker 결과 확정 전에 현재 권한·lease·epoch를 다시 검사한다. 회사 범위 인덱스는 owner_company_id와 실제 필터·시각, 활성 membership, purge 기한 등 조회 경로에 맞춘다. 디렉터리명으로 소유권을 추정하지 않는다.
+
+## 14. 문서 기밀 등급 정책 데이터
+
+분류 정책은 기존 owner·조직 멤버십·resource_grants 위에 추가되는 제한이다. 권한을 만들거나 소유권을 바꾸지 않는다. 아래는 신규 구현 전에 확정한 논리 데이터 계약이며 실제 DDL·마이그레이션 적용을 의미하지 않는다.
+
+| 테이블 | 주요 필드 | 제약 및 관계 |
+|---|---|---|
+| `classification_policies` | `id`, `resource_type`, `resource_id`, `classification`(L1/L2/L3), `confirmation_state`(confirmed/unconfirmed), `owner_only_read`, `sole_viewer_user_id`, `policy_version`, `updated_by`, `updated_at` | UQ(resource_type, resource_id); policy_version ≥ 1; 단독 열람은 L3에서만 가능하며 지정 사용자는 자원 경계 안의 활성 사용자이자 기존 자원 권한 보유자. 대상은 document, recording, transcript, report |
+| `classification_source_defaults` | `id`, `source_id`, `scope_type`(personal/company/organization), `scope_id`, nullable `classification_default`(L1/L2/L3), `policy_version`, `updated_by`, `updated_at` | UQ(source_id, scope_type, scope_id); scope_id의 활성 owner·멤버십은 서비스/TX에서 검증; null 또는 설정 없음은 미확정 L2; 변경은 새 수집물에만 적용 |
+| `classification_requests` | `id`, `resource_type`, `resource_id`, `requested_by`, `requested_classification`, 단독 열람 목표, `previous_policy` JSONB, `expected_policy_version`, `status`, `reason`, `decision_due_at`, `decided_by`, `decision_reason`, `created_at`, `decided_at` | 요청자는 자기 요청을 승인할 수 없음; 상태 pending/approved/rejected/expired; 상향은 높은 정책을 즉시 적용하고 사후 승인, 하향은 승인 전 기존 정책 유지; 24시간 경과 시 높은 정책 유지 및 재알림; resource 참조는 다형성이므로 자원 존재·소유자 일치는 서비스와 같은 TX에서 확인 |
+| `classification_audit_events` | `id`, `resource_type`, `resource_id`, `actor_user_id`, `request_id`, `event_type`, `policy_version`, `before_policy` JSONB, `after_policy` JSONB, 사유, `created_at`, `expires_at` | 추가 전용; 정책 변경과 같은 TX에서 기록; 180일 뒤 파기; 제목·본문·파일명·보호 값 미저장. 탈퇴 시 사용자 접근은 즉시 회수하고 유효한 감사 기록은 만료까지 보존 |
+
+자동 수집 기본 등급은 source와 개인·회사·독립 조직 경계를 결합해 `classification_source_defaults`에서 관리한다. 기본값 미설정·기존 데이터의 등급 미확정은 `unconfirmed` L2로 판정하고 확인 전 외부 AI·전달을 차단한다. 기본값 변경은 새 수집물에만 적용한다. 문서·보고서 파생물은 실제 입력 중 최고 등급과 모든 열람 제한을 상속한다. 단독 열람자가 다른 입력끼리는 결합할 수 없다. 새 원본 버전은 현재 정책을 상속한다.
+
+모든 정책 변경은 `expected_policy_version`과 멱등성을 확인하고 정책·감사·요청 상태 및 필요한 재평가 Job을 일관된 TX로 확정한다. 오래된 버전·중복 결정은 충돌 처리한다. 재평가 중이거나 정책을 판정할 수 없는 파생물은 접근을 차단한다. 기존 개인·회사·독립 조직 소유권 계약은 [§13](#13-회사-소유권구조화-보고서-추가-계약)을 따른다.
+
 ## 버전 이력
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.17 | 2026-12-16 | 보고서·회사 물리 delta를 기존 ERD에 통합; 분류 정책 데이터 추가 |
+| 1.16 | 2026-12-16 | 문서 기밀 등급의 정책·요청·감사 데이터와 상속·보존 제약 추가 |
 | 1.15 | 2026-12-14 | 보고서·회사 계약 확장과 정식 계약 경로 연결 |
 | 1.14   | 2026-12-03 | 고유 닉네임과 고객 문의·답변의 소유·보존 기준 추가                      |
 | 1.13   | 2026-12-02 | 양식 원본 관계, 소유 범위별 버전 유일 제약과 공용 원본 보존 기준 추가   |
