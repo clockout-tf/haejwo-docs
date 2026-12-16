@@ -7,7 +7,7 @@
 | 현재 버전 | 1.16 |
 | 갱신일 | 2026-12-16 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항 v3.14](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.21](system-architecture.md), [ERD v1.17](erd.md), [기술 스택](tech-stack.md), [ADR-027](adr/ADR-027.md) |
+| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [ERD v1.17](erd.md), [기술 스택](tech-stack.md), [ADR-027](adr/ADR-027.md) |
 | 상태 | 현행 설계 기준 |
 
 ---

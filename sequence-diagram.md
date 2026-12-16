@@ -7,7 +7,7 @@
 | 현재 버전 | 1.14 |
 | 갱신일 | 2026-12-16 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.14](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.21](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
