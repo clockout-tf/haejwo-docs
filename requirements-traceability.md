@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.5 |
-| 갱신일 | 2026-12-03 |
+| 현재 버전 | 1.6 |
+| 갱신일 | 2026-12-16 |
 | 책임 | 요구사항·인수 조건·작업 및 합반 목표/인계 증빙의 설계 부합 여부 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조](system-architecture.md), [개발 백로그](backlog.md) |
 | 상태 | 현행 설계 기준 |
@@ -30,6 +30,15 @@
 | 개인 양식 | UC-01-01 | AT-45 | [BL-006](backlog.md#bl-006) | [#29](https://github.com/clockout-tf/haejwo-fe/issues/29) | [#134](https://github.com/clockout-tf/haejwo-be/issues/134) |
 | 화면 개인화 | UC-00-03 | AT-46 | [BL-003](backlog.md#bl-003) | [#29](https://github.com/clockout-tf/haejwo-fe/issues/29) | 브라우저 저장 |
 | 팀원 부재 조회 | UC-05-11 | AT-47 | [BL-028](backlog.md#bl-028) | [#29](https://github.com/clockout-tf/haejwo-fe/issues/29) | [#133](https://github.com/clockout-tf/haejwo-be/issues/133) |
+
+## 기밀 등급 요구사항 연결
+
+| 요구사항 | UC | AT | BL | 설계 기준 |
+|---|---|---|---|---|
+| 문서 기밀 등급 L1~L3·최초 지정·기존 자료 이행 | UC-08-01/02 | AT-48, AT-56 | [BL-047](backlog.md#bl-047) | [기능 명세 3.2.1](feature-specification.md#321-문서-기밀-등급), [BR-25~31](use-cases.md#br-2531-문서-기밀-등급-규칙) |
+| L2 외부 AI·전달·VUL-01 | UC-08-02/07 | AT-49, AT-54 | [BL-047](backlog.md#bl-047) | [기능 명세 3.2.1](feature-specification.md#321-문서-기밀-등급), [보안 관제](산출물/haejwo-security.md) |
+| 등급 상향·하향·단일 열람 승인 | UC-08-03~06 | AT-51/52/55 | [BL-047](backlog.md#bl-047) | [상태 전이](state-machine.md#13-문서-기밀-등급과-정책-승인), [API](api.md#310-문서-기밀-등급) |
+| 등급 상속·파생물·최신 정책 재평가 | UC-08-07 | AT-50/53/57 | [BL-047](backlog.md#bl-047) | [시스템 구조](system-architecture.md), [ERD](erd.md#14-문서-기밀-등급-정책-데이터) |
 
 ## 인수 조건과 작업 연결
 
@@ -79,6 +88,16 @@
 | AT-40 | [BL-032](backlog.md#bl-032), [BL-043](backlog.md#bl-043), [BL-044](backlog.md#bl-044) |
 | AT-41 | [BL-043](backlog.md#bl-043) |
 | AT-42 | [BL-042](backlog.md#bl-042) |
+| AT-48 | [BL-047](backlog.md#bl-047) |
+| AT-49 | [BL-047](backlog.md#bl-047), [BL-040](backlog.md#bl-040) |
+| AT-50 | [BL-047](backlog.md#bl-047) |
+| AT-51 | [BL-047](backlog.md#bl-047), [BL-034](backlog.md#bl-034) |
+| AT-52 | [BL-047](backlog.md#bl-047) |
+| AT-53 | [BL-047](backlog.md#bl-047), [BL-035](backlog.md#bl-035) |
+| AT-54 | [BL-047](backlog.md#bl-047), [BL-022](backlog.md#bl-022) |
+| AT-55 | [BL-047](backlog.md#bl-047), [BL-040](backlog.md#bl-040) |
+| AT-56 | [BL-047](backlog.md#bl-047), [BL-034](backlog.md#bl-034) |
+| AT-57 | [BL-047](backlog.md#bl-047), [BL-040](backlog.md#bl-040), [BL-041](backlog.md#bl-041) |
 
 ## 합반 목표 및 인계 증빙
 
@@ -131,6 +150,7 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.6 | 2026-12-16 | AT-48~57 기밀 등급 요구·UC·BL 추적 연결 |
 | 1.5 | 2026-12-03 | 프런트 개편·고유 닉네임·개인 양식·고객 문의·팀 부재 조회 연결 |
 | 1.4 | 2026-12-02 | 양식 버전별 생성·예약·개인 삭제 경계의 인수 기준에 BL-006 연결 |
 | 1.3 | 2026-11-30 | 마지막 관리자 탈퇴·팀 삭제·소속 조회 인수 연결 보완 |

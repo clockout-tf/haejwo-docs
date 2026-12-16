@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.14 |
-| 갱신일 | 2026-12-03 |
+| 현재 버전 | 1.15 |
+| 갱신일 | 2026-12-16 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [API v1.16](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [API v1.25](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -57,12 +57,23 @@ classDiagram
 |---|---|
 | `app/main.py`, `app/bootstrap.py` | FastAPI 진입점 및 설정/연결 조합. `route_factory`는 경로/쿼리·세션/Origin/CSRF 사전 검사와 제한 본문 파싱, `dispatch`는 재인가·멱등·TX 확정 조율. 다른 모듈의 비공개 Repository를 꺼내 쓰지 않는다. |
 | `app/use_cases/*_flow.py` | 현재 API의 모듈 공개 기능 조합: workflow/input/pc/settings/review/delivery. 새 업무 모듈 또는 별도 서비스가 아니다. 기존 소유권/공개 호출 규칙 유지. |
-| `app/modules/<module>/` | 공개 use case/contract, 필요한 domain 규칙, 자체 저장소 접근 및 외부 연동 어댑터. 기존 11개 업무 모듈과 신규 service_ops(총 12개). |
+| `app/modules/<module>/` | 공개 use case/contract, 필요한 domain 규칙, 자체 저장소 접근 및 외부 연동 어댑터. 기존 11개 업무 모듈에 service_ops와 classification을 더해 총 13개 설계 모듈. |
 | `app/platform/database/`, `queue/`, `storage/`, `observability/` | DB 세션·트랜잭션, Redis 전달, 파일 바이트, 계측 제공. 업무별 인가·승인·증빙 규칙을 포함하지 않는다. |
 | `app/workers/` | Beat 요청, Job 전달·복구 및 실행 진입점. Job ID를 받아 공개 기능을 연결한다. Worker 추가 서비스 없음. |
 | `app/core/` | 설정, 예외, 의존성 구성. 도메인 모듈의 내부 규칙을 복사하지 않는다. |
 
 ## 2. 인증·설정·업무 실행
+
+### 분류 정책 공개 기능
+
+| 유형 | 공개 기능·책임 | 협력 |
+|---|---|---|
+| ClassificationService | 현재 자원 정책 조회, 직접/자동 수집 등급 지정, 상향·하향 요청과 독립 결정, 단일 열람자 설정, 행위별 정책 판정, 영향 재평가 등록 | AuthService, ResourcePolicy, UseCase |
+| ClassificationPolicy | 등급·지정 출처·현재 버전·단일 열람 옵션·지정 열람자·변경 상태를 표현한다. 이 값만으로 자원 접근을 허용하지 않는다. | ResourcePolicy |
+| ClassificationSourceDefault | 출처·개인/회사/독립 조직 경계별 새 수집물 기본 등급과 정책 버전을 표현한다. 미설정은 미확정 L2다. | ClassificationService |
+| ClassificationEvent | 요청·전후 정책·행위자·승인자·결과·시각을 담는 추가 전용 보안 감사 이벤트. 내용·제목·보호 값은 보관하지 않고 180일 후 파기한다. | ClassificationService |
+
+ClassificationService는 기존 인증·업무 배정·resource grant 결과와 등급 정책을 함께 확인한다. 자원별 내용과 본문 저장은 document/report/lifecycle 책임으로 유지하며, 권한이 없으면 기존 비노출 응답을 유지한다. 요청 변경과 정책 버전 갱신·감사·영향 작업 보류는 UseCase가 원자적으로 조율한다. 모든 API와 Worker는 외부 효과 및 결과 공개 직전에 정책을 재확인한다.
 
 ```mermaid
 classDiagram
@@ -765,6 +776,7 @@ classDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.15 | 2026-12-16 | 공통 분류 정책 서비스·요청·감사 책임과 기존 권한 결합 반영 |
 | 1.14 | 2026-12-03 | 닉네임·개인 양식·고객 지원·팀 부재 조회 책임 반영 |
 | 1.13 | 2026-12-02 | 고정 DOCX 원본의 공개 범위별 필드·반복 행 매핑 책임 명시 |
 | 1.12 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |

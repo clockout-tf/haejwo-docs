@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.13 |
-| 갱신일 | 2026-12-03 |
+| 현재 버전 | 1.14 |
+| 갱신일 | 2026-12-16 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.8](feature-specification.md), [유스케이스 v2.9](use-cases.md), [시스템 구조도 v2.16](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -29,6 +29,7 @@
 - [13. SQ-12 백업 확인·재등록·내부 복원](#13-sq-12-백업-확인재등록내부-복원)
 - [14. SQ-13 접근 차단·삭제·탈퇴](#14-sq-13-접근-차단삭제탈퇴)
   - [SQ-14 서비스 관리자 조회 및 팀 권한 변경](#sq-14-서비스-관리자-조회-및-팀-권한-변경)
+- [SQ-15 등급 변경과 작업 재판정](#sq-15-등급-변경과-작업-재판정)
 - [15. 추적 관계와 확인 사항](#15-추적-관계와-확인-사항)
 
 ## 1. 시퀀스 다이어그램 구성 요소
@@ -904,6 +905,68 @@ sequenceDiagram
 - 팀 관리자는 현재 활성 팀의 구성원과 알림 제외 여부를 조회하고, 선택한 구성원의 부재 목록에서 대상을 고른 뒤 기존 정정 요청을 보낸다. 각 요청에서 팀 관리 권한과 대상 소속을 검사한다.
 - 검토자는 정확한 고유 닉네임으로 찾고 서버는 UUID를 배정한다. 닉네임 검색은 업무 원문 접근 권한을 부여하지 않는다.
 
+### SQ-15 등급 변경과 작업 재판정
+
+```mermaid
+sequenceDiagram
+    actor Owner as 요청자
+    actor Approver as 등급 관리자
+    participant API as API Router
+    participant UC as Use Case
+    participant Classify as Classification
+    participant DB as PostgreSQL
+    participant Queue as Job Queue
+    participant Worker as Worker
+    participant External as 외부 처리자
+
+    Owner->>API: 현재 정책 버전·목표 등급·사유 제출
+    API->>UC: 인증·CSRF·멱등성 검증 후 요청
+    UC->>Classify: 기존 권한·경계·현재 정책 확인
+    Classify->>DB: 영향 범위와 정책 버전 읽기
+    DB-->>Classify: 현재 정책·종속 자원
+    alt 상향
+        UC->>DB: 높은 등급 즉시 적용·요청 pending·감사 이벤트 저장
+        UC->>DB: 진행 중 외부 작업 보류·재평가 Job 등록
+        DB-->>UC: 정책 변경 트랜잭션 확정
+    else 하향
+        UC->>DB: 기존 등급 유지·하향 요청 pending·감사 이벤트 저장
+        DB-->>UC: 요청 저장, 기존 제한 유지
+    end
+    UC-->>API: 정책 버전·유효 등급·승인 상태 반환
+    API-->>Owner: 처리 상태 표시
+
+    Approver->>API: 요청 승인 또는 반려
+    API->>UC: 독립 승인 권한·요청자 불일치·기대 버전 검사
+    UC->>Classify: 최신 정책과 요청 상태 재확인
+    alt 승인
+        UC->>DB: 승인 상태·정책·감사 이벤트 원자적 확정
+    else 반려
+        UC->>DB: 상향 정책 복원·나머지 입력 제한 재계산·감사 기록
+    else 24시간 초과
+        UC->>DB: 상향 등급 유지·expired 기록·관리자 재알림 예약
+    end
+
+    Worker->>Classify: 외부 호출·렌더·송신 전 행위 정책 확인
+    Classify->>DB: 현재 owner·grant·등급·policy_version 조회
+    DB-->>Classify: 현재 정책
+    alt L2 증빙·수신자 조건 충족 또는 L1 허용
+        Classify-->>Worker: 기존 권한과 정책 모두 허용
+        Worker->>External: VUL-01 통과 입력으로 처리
+        External-->>Worker: 처리 결과
+        Worker->>Classify: 결과 공개 직전 정책 재확인
+        alt 정책 버전 불변 및 권한 유지
+            Classify-->>Worker: 결과 공개 허용
+            Worker->>DB: 결과와 정책 버전 기록
+        else 정책 변경·접근 회수
+            Classify-->>Worker: 결과 공개 차단·처리 이력만 기록
+        end
+    else L3 외부 처리 또는 정책 미확인
+        Classify-->>Worker: CLASSIFICATION_DENIED, 외부 효과 금지
+    end
+```
+
+기존 resource 권한이 없는 요청은 기존 비노출 응답을 유지한다. 상향 반려는 상속된 최고 등급을 다시 계산하며, 정책 복원만으로 대기 송신을 재개하지 않는다. 감사 이벤트 저장 실패, stale policy_version, 중복 멱등 키는 전체 상태 변경을 거부한다.
+
 ## 15. 추적 관계와 확인 사항
 
 | 시퀀스 | 시스템 구조 및 UC | 주요 계약 |
@@ -915,6 +978,7 @@ sequenceDiagram
 | SQ-10~11 | DF-05, UC-05 | 증빙 규칙·독립 판정·SSE/채널 |
 | SQ-12~13 | DF-06, UC-06 | 백업·복원·보존·개인 및 팀 삭제 |
 | SQ-14 | UC-07 | 운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
+| SQ-15 | UC-08, AT-48~57 | 등급 변경·독립 승인·정책 재판정·외부 효과 차단 |
 
 원본 추적·가이드·설정·단어집은 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
 
@@ -923,6 +987,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.14 | 2026-12-16 | SQ-15 등급 변경 승인·Worker 실행 시점 재판정 흐름 추가 |
 | 1.13 | 2026-12-03 | 운영 로그인, 고객 문의·Gmail 답변, 개인 양식과 팀 부재 조회 흐름 반영 |
 | 1.12 | 2026-12-02 | 고정 양식 조회와 무결성 검증을 생성·출력 순서에 반영 |
 | 1.11 | 2026-12-01 | 서비스·개인 저장량과 팀 필터 기준 갱신 |

@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.14 |
-| 갱신일 | 2026-12-14 |
+| 현재 버전 | 1.16 |
+| 갱신일 | 2026-12-16 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조도](system-architecture.md), [ERD](erd.md), [기술 스택](tech-stack.md) |
+| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [ERD v1.17](erd.md), [기술 스택](tech-stack.md), [ADR-027](adr/ADR-027.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -37,6 +37,8 @@
   - [서비스 운영 권한 및 팀 관리 상태](#서비스-운영-권한-및-팀-관리-상태)
 - [11. 추적 관계](#11-추적-관계)
 - [12. 구조화 보고서·회사 소유권 확장 전이](#12-구조화-보고서회사-소유권-확장-전이)
+- [12.1 추가 상태 전이 규칙](#121-추가-상태-전이-규칙)
+- [13. 문서 기밀 등급과 정책 승인](#13-문서-기밀-등급과-정책-승인)
 
 ## 1. 상태 관리 단위
 
@@ -82,7 +84,7 @@
 - 개별 실행 시도와 외부 백업 확인은 각각 `outcome`과 여섯 확인 컬럼을 사용한다. 실행 중인 시도의 `outcome`은 비어 있을 수 있으며, 백업의 PDF 존재·바이트 일치·복원 가능 여부는 각각 판단한다.
 - 편집 신호가 만료되어도 `dirty`가 나타내는 미확정 변경은 자동으로 없어지지 않는다. Job의 실행권은 활성 업무 슬롯과 별개로 관리한다.
 
-표의 컬럼은 [ERD v1.9](erd.md)의 정의를 참조한다. 상태 변경 번호(`users.state_version`)는 화면 갱신용 번호다(10절).
+표의 컬럼은 [ERD v1.17](erd.md)의 정의를 참조한다. 상태 변경 번호(`users.state_version`)는 화면 갱신용 번호다(10절).
 
 - 상태를 변경할 때 서버는 권한, 현재 상태, 대상 버전, 만료 여부와 중복 요청 키를 검사한다. 다른 상태도 함께 변경해야 한다면 같은 DB 트랜잭션에서 확정하거나 Job으로 후속 처리한다. 그림은 핵심 전이를 표시하며, 그림에 생략된 예외 전이는 각 절의 표를 따른다. 한글 상태명은 읽기 위한 명칭이다.
 - 영문 상태 코드는 해당 상태 관리 단위 안에서 해석하며 DB·API·클래스 설계에서 공유한다. 예를 들어 Job의 `pending`은 실행 대기, 검토 요청의 `pending`은 독립 검토 대기다.
@@ -957,7 +959,63 @@ stateDiagram-v2
 
 ## 12. 구조화 보고서·회사 소유권 확장 전이
 
-[상태 계약](contracts/reporting/states.json)은 양식 등록, 개인 완료, 회사 권한 회수·인계 및 회사 종료의 추가 전이를 정의한다. 기존 Job·Delivery의 unknown 상태, 외부 결과 대조와 안전한 재시도 조건은 유지한다.
+양식 등록, 개인 완료, 회사 권한 회수·인계, 회사 종료와 기밀 등급 요청은 이 절의 전이 규칙을 따른다. 기존 Job·Delivery의 unknown 상태, 외부 결과 대조와 안전한 재시도 조건은 유지한다.
+
+### 12.1 추가 상태 전이 규칙
+
+이 표는 구조화 보고서·회사 소유권·기밀 등급 요청의 세부 전이 계약(v1.15.0)을 기존 상태 기준에 통합한다.
+
+| 대상 | 현재 상태 | 이벤트 | 다음 상태 | 가드·처리 조건 |
+|---|---|---|---|---|
+| <code>classification_request</code> | <code>absent</code> | <code>create</code> | <code>pending</code> | authorized requester; expected_policy_version; idempotency; immediate stricter policy for upgrades; atomic request+policy+audit+reassessment registration |
+| <code>classification_request</code> | <code>pending</code> | <code>approve</code> | <code>approved</code> | independent authorized approver; current policy version; atomic decision+audit |
+| <code>classification_request</code> | <code>pending</code> | <code>reject</code> | <code>rejected</code> | independent authorized approver; stricter upgrade remains until safe rollback to previous policy; recompute inherited maximum; no automatic send resume |
+| <code>classification_request</code> | <code>pending</code> | <code>decision_deadline_elapsed</code> | <code>expired</code> | 24 hours; preserve stricter effective policy; notify approver; never auto-relax |
+| <code>classification_request</code> | <code>pending</code> | <code>approve_downgrade</code> | <code>approved</code> | current policy version; independent approver; only then apply lower policy and reassess all inherited restrictions |
+| <code>classification_policy</code> | <code>current</code> | <code>source_default_changed</code> | <code>current</code> | source owner or designated grade manager; expected policy version; applies only to future collected items; unset means unconfirmed L2 |
+| <code>template_registration</code> | <code>absent</code> | <code>create</code> | <code>draft</code> | owner and verified upload/clone; atomic analysis job registration |
+| <code>template_registration</code> | <code>draft</code> | <code>lease_acquired</code> | <code>analyzing</code> | valid owner, source and revision |
+| <code>template_registration</code> | <code>analyzing</code> | <code>analysis_succeeded</code> | <code>needs_confirmation</code> | same input digest, authz, lease |
+| <code>template_registration</code> | <code>analyzing</code> | <code>confirmed_failure</code> | <code>failed</code> | record failed stage; no false success |
+| <code>template_registration</code> | <code>needs_confirmation</code>, <code>ready</code> | <code>update</code> | <code>needs_confirmation</code> | expected_revision; invalidate validated_digest |
+| <code>template_registration</code> | <code>needs_confirmation</code> | <code>validate</code> | <code>validating</code> | required questions resolved; candidate digest matches |
+| <code>template_registration</code> | <code>validating</code> | <code>validation_succeeded</code> | <code>ready</code> | schema+rules+safe render+boundary tests; freeze validated digest |
+| <code>template_registration</code> | <code>validating</code> | <code>validation_rejected</code> | <code>needs_confirmation</code> | issues stored |
+| <code>template_registration</code> | <code>validating</code> | <code>confirmed_failure</code> | <code>failed</code> | record failed stage |
+| <code>template_registration</code> | <code>failed</code> | <code>retry_analysis</code> | <code>draft</code> | analysis failed safely; explicit retry; unknown result not retried |
+| <code>template_registration</code> | <code>failed</code> | <code>retry_validation</code> | <code>needs_confirmation</code> | validation failed safely; explicit retry |
+| <code>template_registration</code> | <code>ready</code> | <code>activate</code> | <code>active</code> | expected_revision+validated_digest; original ownership/quota/asset/version checks; atomic activation |
+| <code>template_registration</code> | <code>draft</code>, <code>analyzing</code>, <code>needs_confirmation</code>, <code>validating</code>, <code>ready</code>, <code>failed</code> | <code>cancel</code> | <code>cancelled</code> | owner, expected revision, revoke candidate access, invalidate jobs |
+| <code>template_registration</code> | <code>draft</code>, <code>analyzing</code>, <code>needs_confirmation</code>, <code>validating</code>, <code>ready</code>, <code>failed</code> | <code>expire</code> | <code>expired</code> | existing retention and access cutoff |
+| <code>run</code> | <code>waiting_slot</code> | <code>slot_acquired</code> | <code>collecting</code> | executor and fixed ownership, input permission |
+| <code>run</code> | <code>collecting</code> | <code>all_inputs_ready</code> | <code>generating</code> | all selected inputs, role mapping and frozen snapshot |
+| <code>run</code> | <code>generating</code> | <code>generation_saved</code> | <code>checking</code> | valid schema and facts, new revision+check job same TX |
+| <code>run</code> | <code>checking</code> | <code>check_completed</code> | <code>editing</code> | existing check gate |
+| <code>run</code> | <code>editing</code> | <code>finalize_personal</code> | <code>finalized</code> | personal private_finalize, latest revision, no dirty draft, owner, active slot, required checks; finalization+release atomic |
+| <code>run</code> | <code>editing</code> | <code>request_review</code> | <code>review_pending</code> | independent_review; valid reviewer and frozen review output+attachments |
+| <code>run</code> | <code>review_pending</code> | <code>reject_or_commit_new_revision</code> | <code>editing</code> | existing review rejection/supersession and revision guards |
+| <code>run</code> | <code>review_pending</code> | <code>approve</code> | <code>approved</code> | independent reviewer not contributor; latest/frozen bytes and permissions; approval+jobs+slot release TX |
+| <code>run</code> | <code>waiting_slot</code>, <code>collecting</code>, <code>generating</code>, <code>checking</code>, <code>editing</code>, <code>review_pending</code>, <code>blocked</code> | <code>assignee_or_company_permission_lost</code> | <code>blocked</code> | company scope; revoke grant and old lease, release slot, preserve immutable revision, pause schedule |
+| <code>run</code> | <code>blocked</code> | <code>explicit_reassign</code> | <code>blocked</code> | company admin, target active member; change assignee and epoch; no slot yet |
+| <code>run</code> | <code>blocked</code> | <code>explicit_resume</code> | <code>waiting_slot</code> | current assignee, company active, fixed scope; restore only safe previous stage after slot acquisition |
+| <code>run</code> | <code>waiting_slot</code>, <code>collecting</code>, <code>generating</code>, <code>checking</code>, <code>editing</code>, <code>review_pending</code>, <code>blocked</code> | <code>end</code> | <code>ended</code> | existing end rule; no finalized/approved rewrite |
+| <code>company</code> | <code>absent</code> | <code>create</code> | <code>active</code> | operator and initial active admin; atomic membership/quota |
+| <code>company</code> | <code>active</code> | <code>ordinary_membership_change</code> | <code>active</code> | expected revision; active admin remains; epoch increments |
+| <code>company</code> | <code>active</code> | <code>last_admin_account_withdrawal</code> | <code>admin_vacant</code> | allow account deletion; company content retained; writes paused |
+| <code>company</code> | <code>admin_vacant</code> | <code>recover_admin</code> | <code>active</code> | operator, verified admin authority, active user, audit; explicit work resume only |
+| <code>company</code> | <code>active</code>, <code>admin_vacant</code> | <code>confirmed_retire</code> | <code>retired</code> | authorized operator, current impact digest and revision; access cutoff and purge task atomic |
+| <code>company_purge</code> | <code>pending</code> | <code>lease_acquired</code> | <code>running</code> | due or delete_now; no actor account dependency |
+| <code>company_purge</code> | <code>running</code> | <code>safe_retryable_failure</code> | <code>retry_wait</code> | step checkpoint and lease guard |
+| <code>company_purge</code> | <code>retry_wait</code> | <code>lease_acquired</code> | <code>running</code> | retry policy |
+| <code>company_purge</code> | <code>running</code> | <code>all_owned_items_purged</code> | <code>succeeded</code> | no company content or owned refs left; shared other-owner bytes retained |
+| <code>company_purge</code> | <code>running</code> | <code>nonretryable_failure</code> | <code>failed</code> | access remains blocked; no false completion |
+
+**종료 상태 및 기존 결과 불변식**
+- finalized and approved are distinct terminal run states; new edit starts new run; personal export does not create approval
+- company retired does not reactivate; recreated company has new UUID
+- existing Job/Delivery states including unknown remain unchanged; only safe confirmed failures retry
+- old revisions and approval files remain immutable
+
 
 등록은 draft → analyzing → needs_confirmation → validating → ready → active 순서이며 예상 revision·원본 접근·후보 digest·검증 digest를 검사한다. 취소·만료 후 늦은 결과는 후보를 되살리지 않는다. 검증 실패·확정 실패·결과 불명확을 같은 성공 상태로 처리하지 않는다.
 
@@ -967,10 +1025,38 @@ stateDiagram-v2
 
 마지막 관리자 탈퇴는 admin_vacant, 검증된 관리자 복구는 active, 명시 회사 종료는 retired다. retired를 재활성화하지 않는다. 회사 purge는 직원 계정과 독립된 작업과 checkpoint로 처리하며 실패를 완료로 표시하지 않는다.
 
+## 13. 문서 기밀 등급과 정책 승인
+
+등급 정책 변경은 보고서 작성·검토·승인 상태를 바꾸지 않는다. 승인 상태와 등급 변경 요청을 분리하고, 등급 변경으로 기존 검토·전달이 안전하지 않게 된 경우 해당 작업을 별도 차단한다.
+
+| 현재 등급 요청 | 이벤트 | 적용 정책 | 다음 상태 | 처리 |
+|---|---|---|---|---|
+| 없음 | 직접 업로드·녹음 최초 지정 | 지정 등급 즉시 | 없음 | 승인 불필요, 이벤트 추가 |
+| 없음 | 출처 기본값 상속 | 기본 등급 즉시 | 없음 또는 미확정 | 값 누락은 L2·미확정, 외부 AI·전달 차단 |
+| 모든 상태 | 상향 요청 | 높은 등급 즉시 | pending | 정책 버전 증가, 파생물 재평가, 진행 중 외부 작업 보류, 독립 승인 요청 |
+| pending | 승인 | 높은 등급 유지 | approved | 승인자·결정 시각 기록 |
+| pending | 반려 | 이전 등급 복원 후 원본 최고 등급 재평가 | rejected | 복원만으로 보류 송신을 재개하지 않음 |
+| pending | 24시간 경과 | 높은 등급 유지 | expired | 관리자 재알림, 자동 완화 금지 |
+| 모든 상태 | 하향 요청 | 이전 등급 유지 | pending | 사전 승인 대기, 승인 전 효력 없음 |
+| 하향 pending | 승인 | 승인된 낮은 등급 적용 | approved | 남은 원본·파생물 제한 재계산 |
+| 하향 pending | 반려·기한 경과 | 이전 등급 유지 | rejected / expired | 접근 또는 처리 범위 확대 금지 |
+| 단일 열람 해제 | 단일 열람 설정 | 지정 단일 열람자만 즉시 허용 | current | 강화 정책 버전 증가 |
+| 단일 열람 설정 | 단일 열람 해제 | 기존 단일 열람 유지 | pending | 하향 사전 승인 후에만 해제 |
+
+녹음 시작 요청은 최초 등급을 필수로 받는다. 생성된 전사는 원본 녹음의 등급과 열람·처리 제한을 상속한다.
+
+회사는 회사 관리자 또는 지정 등급 관리자가 승인한다. 독립 조직은 지정 등급 관리자가 승인한다. 개인 자료는 owner가 기존 열람 권한자 중 독립 승인자를 지정한다. 요청자는 자신의 상향·하향 요청을 승인할 수 없다. 승인자가 없으면 하향 요청을 적용하지 않는다. 오래된 정책 버전, 중복 멱등 키, 이미 종료된 요청은 409 충돌이며 새로운 영향 미리보기를 요구한다.
+
+원본 정책 버전이 바뀌면 연결된 검색 문서, 보고서 버전, 출력, 검수 결과, 알림, 백업 및 대기 Job을 reassessment_pending으로 전환한다. 재평가 중에는 결과를 숨기며 안전하게 판정할 수 없으면 blocked를 유지한다. 재평가가 완료되면 현재 정책 버전을 기록한다. Worker는 외부 호출 전과 결과 공개 전 정책을 다시 확인한다. 이미 외부에 접수된 송신은 회수되었다고 표시하지 않는다.
+
+등급 변경, 정책 적용, 파생물 보류·복원·거부는 요청 상태·정책 버전·감사 이벤트를 하나의 트랜잭션에서 확정한다. 재평가 Job 등록은 정책 갱신과 원자적으로 연결하며 멱등하게 처리한다. 이벤트 기록 실패나 정책 버전 충돌은 전체 변경을 롤백한다. 감사 이벤트는 180일 보존한 뒤 파기한다.
+
 ## 버전 이력
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.16 | 2026-12-16 | 보고서·회사·기밀 등급 전이 규칙을 본문에 통합 |
+| 1.15 | 2026-12-16 | 문서 기밀 등급 요청·승인·만료와 재판정 전이 추가 |
 | 1.14 | 2026-12-14 | 보고서·회사 계약 확장과 정식 계약 경로 연결 |
 | 1.13 | 2026-12-04 | 종료된 업무의 AI 결과 불명확 보존과 별도 업무 실행·경합 규칙 명시 |
 | 1.12 | 2026-12-03 | 개인 양식 버전과 고객 문의·답변 발송 상태 추가 |
