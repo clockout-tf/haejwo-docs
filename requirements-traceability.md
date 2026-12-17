@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.8 |
+| 현재 버전 | 1.10 |
 | 갱신일 | 2026-12-17 |
 | 책임 | 요구사항·인수 조건·작업 및 합반 목표/인계 증빙의 설계 부합 여부 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조](system-architecture.md), [API](api.md), [ERD](erd.md), [OpenAPI](openapi.yaml), [ADR-029](adr/ADR-029.md), [개발 백로그](backlog.md) |
@@ -35,11 +35,13 @@
 
 | 요구사항 | UC | AT | BL | 설계 기준 |
 |---|---|---|---|---|
-| 문서 기밀 등급 L1~L3·최초 지정·기존 자료 이행 | UC-08-01/02 | AT-48, AT-56, AT-58 | [BL-047](backlog.md#bl-047) | [기능 명세 3.2.1](feature-specification.md#321-문서-기밀-등급), [BR-25~32](use-cases.md#br-2532-문서-기밀-등급-규칙) |
+| 문서 기밀 등급 L1~L3·최초 지정·기존 자료 이행 | UC-08-01/02 | AT-48, AT-56, AT-58 | [BL-047](backlog.md#bl-047) | [기능 명세 3.2.1](feature-specification.md#321-문서-기밀-등급), [BR-25~36](use-cases.md#br-2536-문서-기밀-등급-규칙) |
 | L2 외부 AI·전달·VUL-01 | UC-08-02/07 | AT-49, AT-54 | [BL-047](backlog.md#bl-047) | [기능 명세 3.2.1](feature-specification.md#321-문서-기밀-등급), [보안 관제](산출물/haejwo-security.md) |
 | 등급 상향·하향·owner 확인·단일 열람 승인 | UC-08-03~06 | AT-51/52/55/58 | [BL-047](backlog.md#bl-047) | [상태 전이](state-machine.md#13-문서-기밀-등급과-정책-승인), [API](api.md#310-문서-기밀-등급) |
 | 보고서 완료와 등급 변경 분리·개인/팀/회사 맥락 판정 | UC-08-04/05, UC-01-01 | AT-35, AT-58 | [BL-047](backlog.md#bl-047) | [ADR-028](adr/ADR-028.md), [소유권 기준](reporting-ownership.md#개인-전용-자료의-기밀-등급-판정) |
 | 등급 상속·파생물·최신 정책 재평가 | UC-08-07 | AT-50/53/57 | [BL-047](backlog.md#bl-047) | [시스템 구조](system-architecture.md), [ERD](erd.md#14-문서-기밀-등급-정책-데이터) |
+| 등급 요청의 호출자별 결정 가능 표시·결정 시 재인가 | UC-08-06 | AT-61 | [BL-047](backlog.md#bl-047) | [BR-35](use-cases.md#br-2536-문서-기밀-등급-규칙), [API](api.md#310-문서-기밀-등급), [OpenAPI](openapi.yaml) |
+| 복구용 백업 내부 S3 임시 객체·최종 재인가·삭제 재처리 | UC-06-01, UC-08-07 | AT-62 | [BL-030](backlog.md#bl-030), [BL-032](backlog.md#bl-032) | [BR-17/36](use-cases.md#br-17-백업과-복원), [상태 전이 §9](state-machine.md#9-백업만료삭제연동), [BE PR #271](https://github.com/clockout-tf/haejwo-be/pull/271) |
 
 ## 회사 AI 예산·최초 초안 추가 인수 연결
 
@@ -109,6 +111,8 @@
 | AT-58 | [BL-047](backlog.md#bl-047), [Docs #25](https://github.com/clockout-tf/haejwo-docs/issues/25), [BE #248](https://github.com/clockout-tf/haejwo-be/issues/248), [FE PR #111](https://github.com/clockout-tf/haejwo-fe/pull/111) |
 | AT-59 | [BL-018](backlog.md#bl-018), [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26), [BE #259](https://github.com/clockout-tf/haejwo-be/issues/259) |
 | AT-60 | [BL-006](backlog.md#bl-006), [BL-017](backlog.md#bl-017), [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26) |
+| AT-61 | [BL-047](backlog.md#bl-047) |
+| AT-62 | [BL-030](backlog.md#bl-030), [BL-032](backlog.md#bl-032), [BE PR #271](https://github.com/clockout-tf/haejwo-be/pull/271) |
 
 ## 합반 목표 및 인계 증빙
 
@@ -161,6 +165,8 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.10 | 2026-12-17 | 백업 임시 S3·최종 재인가·정리 재처리 AT-62 추적 추가 |
+| 1.9 | 2026-12-17 | ClassificationRequest.can_decide AT-61 추적 추가 |
 | 1.8 | 2026-12-17 | 회사 공용 AI 비용·flow_v2 최초 초안 AT-59/60 추적 추가 |
 | 1.7 | 2026-12-17 | 개인 전용 등급 owner 확인·서버 맥락 판정 AT-58 추적 추가 |
 | 1.6 | 2026-12-16 | AT-48~57 기밀 등급 요구·UC·BL 추적 연결 |
