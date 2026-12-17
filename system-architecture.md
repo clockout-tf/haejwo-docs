@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.28 |
+| 현재 버전 | 2.29 |
 | 갱신일 | 2026-12-18 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
-| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [API v1.31](api.md), [OpenAPI 1.19.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [API v1.32](api.md), [OpenAPI 1.20.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -816,7 +816,7 @@ flowchart TB
 
 **현행 조율 코드:** `app/use_cases/`의 `delivery_flow`, `input_flow`, `pc_flow`, `review_flow`, `settings_flow`, `workflow_flow`를 FastAPI 진입점에서 사용한다. 기존 업무 모듈의 조율 방식은 유지하며 공개 기능 조율과 트랜잭션 경계를 담당한다. 모듈 간 직접 접근은 후속 구조 개선에서 검토한다. FastAPI의 비동기 엔드포인트는 동기 DB 작업을 별도 스레드에서 실행하고, Celery Worker는 동기 DB를 사용한다. 실제 또는 재현 가능한 부하에서 DB 대기로 인한 스레드 포화가 API 지연의 원인으로 확인되면 API의 비동기 DB 전환을 검토한다.
 
-외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.31](api.md) 및 [클래스 v1.9](class-diagram.md)를 따른다.
+외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.32](api.md) 및 [클래스 v1.9](class-diagram.md)를 따른다.
 
 ### 4.3 모듈별 책임과 관리 데이터
 
@@ -947,7 +947,7 @@ Job의 등록·전달·실행·복구 원칙은 [3절](#3-비동기-작업-처�
 |---|---|
 | [상태 전이 v1.19](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
 | [ERD v1.20](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
-| [API v1.31](api.md) / [OpenAPI v1.19.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
+| [API v1.32](api.md) / [OpenAPI v1.20.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
 | [클래스 v1.9](class-diagram.md) / [시퀀스 v1.17](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
 | 백로그·인프라·보안 문서 | MVP 1차 구현 이후 품질·통합·보안·운영 검증. ARCH-04/05 담당 팀 위임. |
 
@@ -1343,6 +1343,7 @@ flowchart LR
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.29 | 2026-12-18 | PrintLayout 범례 여백과 기밀 오류 계약 기준 연결 |
 | 2.28 | 2026-12-18 | 화면별 실습 가이드 Driver.js UI 선택과 앱 소유 상태 경계 기록 |
 | 2.27 | 2026-12-17 | API 1.31·OpenAPI 1.19.0 및 내부 백업 임시 객체 재인가·정리 연결 |
 | 2.26 | 2026-12-17 | API 1.30·OpenAPI 1.18.0과 AT-61 서버 판정 계약 연결 |
