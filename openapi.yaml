@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: 해줘 API 계약
-  version: 1.16.0
+  version: 1.16.1
   description: 검토용 목표 계약. 현재 제품 반영/실행 미검증.
   x-document-info:
-    current_version: 1.16.0
+    current_version: 1.16.1
     updated_at: '2026-12-17'
     responsibility: HTTP 기계 판독 계약
-    basis: 상세 기능 v3.16 · 유스케이스 v2.13 · 시스템 구조도 v2.24 · API v1.27 · ADR-018/019/021/022/027/028
+    basis: 상세 기능 v3.16 · 유스케이스 v2.13 · 시스템 구조도 v2.24 · API v1.28 · ADR-018/019/021/022/027/028
     status: 현행 설계 기준
 servers:
 - url: /api/v1
@@ -22104,6 +22104,11 @@ components:
           minimum: 0
           maximum: 3
           description: 아래쪽 구분선 굵기(pt). 0이면 선을 표시하지 않는다. 생략 시 기존 출력 유지.
+        border_bottom_space_before_pt:
+          type: number
+          minimum: 0
+          maximum: 36
+          description: 문단 아래쪽 구분선 위에 두는 내부 간격(pt). space_after_pt는 구분선 아래 외부 간격으로 유지한다. 생략 시 0이며 구분선 굵기가 0이면 적용하지 않는다.
       required: []
       additionalProperties: false
       allOf:
@@ -26941,6 +26946,11 @@ components:
                 - overflow
                 - category_only
                 - aligned_columns
+              legend_inset_pt:
+                type: number
+                minimum: 0
+                maximum: 32
+                description: composition_bar 범례의 차트 내부 좌우 여백(pt). 생략 시 0이다. 범례 유효 폭은 차트 폭에서 좌우 여백을 뺀 값이며 최소 32pt를 유지한다. 막대값이나 글꼴 크기를 조정하는 설정이 아니며 페이지 여백과 구별한다.
               legend_value_order:
                 enum:
                 - percent_first
@@ -29163,6 +29173,9 @@ x-request-body-policy:
     확정 시 재검사
   ops_json_max_bytes: 16384
 x-version-history:
+- version: 1.16.1
+  date: '2026-12-17'
+  change: 기존 출력에 사용하는 범례 안쪽 여백과 문단 구분선 내부 간격의 누락 속성을 복구
 - version: 1.16.0
   date: '2026-12-17'
   change: 개인 전용 owner 확인 결과와 서버 맥락 판정·감사 계약 추가

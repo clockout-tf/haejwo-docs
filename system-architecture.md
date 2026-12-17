@@ -7,7 +7,7 @@
 | 현재 버전 | 2.24 |
 | 갱신일 | 2026-12-17 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
-| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [API v1.27](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [API v1.28](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -943,7 +943,7 @@ Job의 등록·전달·실행·복구 원칙은 [3절](#3-비동기-작업-처�
 |---|---|
 | [상태 전이 v1.17](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
 | [ERD v1.18](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
-| [API v1.27](api.md) / [OpenAPI v1.16.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
+| [API v1.28](api.md) / [OpenAPI v1.16.1](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
 | [클래스 v1.9](class-diagram.md) / [시퀀스 v1.9](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
 | 백로그·인프라·보안 문서 | MVP 1차 구현 이후 품질·통합·보안·운영 검증. ARCH-04/05 담당 팀 위임. |
 
