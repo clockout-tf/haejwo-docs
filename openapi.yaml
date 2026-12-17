@@ -26972,6 +26972,11 @@ components:
                 - overflow
                 - category_only
                 - aligned_columns
+              legend_inset_pt:
+                type: number
+                minimum: 0
+                maximum: 32
+                description: composition_bar 범례의 차트 내부 좌우 여백(pt). 생략 시 0이다. 범례 유효 폭은 차트 폭에서 좌우 여백을 뺀 값이며 최소 32pt를 유지한다. 막대값이나 글꼴 크기를 조정하는 설정이 아니며 페이지 여백과 구별한다.
               legend_value_order:
                 enum:
                 - percent_first
