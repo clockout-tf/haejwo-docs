@@ -26760,7 +26760,7 @@ components:
                 type: number
                 minimum: 0
                 maximum: 32
-                description: Composition-bar-only legend inset from both horizontal edges in points. Omission uses 0. The remaining legend width must be at least 32 points.
+                description: Composition-bar-only legend inset from both horizontal edges in points. Omission uses 0. The remaining legend width must be at least 32 points. This does not change bar values, font sizes, or page margins.
               scatter_lines:
                 type: array
                 minItems: 1
