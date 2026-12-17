@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.27 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 2.28 |
+| 갱신일 | 2026-12-18 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
-| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [API v1.31](api.md), [OpenAPI 1.19.0](openapi.yaml), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [API v1.31](api.md), [OpenAPI 1.19.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -168,7 +168,7 @@ flowchart TB
 
 | 구성 요소 | 책임 | 기준 |
 |---|---|---|
-| 브라우저 | - React: 화면 표시와 사용자 입력<br>- File System Access API: PC 파일 읽기·쓰기<br>- IndexedDB: 폴더 핸들과 녹음 조각 보관<br>- MediaRecorder: 녹음<br>- HTTP 요청·서버 데이터·화면 상태는 [4.1절](#41-프런트엔드-내부-구조), 진행 상태와 알림은 [3.4절](#34-진행-상황-표시와-알림-관리) 참조 | 기술 스택 1, 6절 / F27·D08 |
+| 브라우저 | - React: 화면 표시와 사용자 입력<br>- Driver.js: 화면별 실습 안내의 대상 강조·popover·단계 이동 UI(기술 선택; FE `dev` 반영, `main` 인수는 별도)<br>- File System Access API: PC 파일 읽기·쓰기<br>- IndexedDB: 폴더 핸들과 녹음 조각 보관<br>- MediaRecorder: 녹음<br>- HTTP 요청·서버 데이터·화면 상태는 [4.1절](#41-프런트엔드-내부-구조), 진행 상태와 알림은 [3.4절](#34-진행-상황-표시와-알림-관리) 참조 | 기술 스택 1, 6절 / F27·F28·D08·ADR-030 |
 | Gateway | 현재 Node.js Gateway가 같은 출처의 페이지 요청은 Next.js로, API·SSE·계약 조회는 FastAPI로 전달한다. 외부 Ingress는 별도 TLS 종료·공개 라우팅 담당. | 현재 `frontend/scripts/gateway.mjs`; 외부 Ingress는 인프라팀 선정·검증 |
 | Next.js | - App Router로 페이지·레이아웃·정적 파일 제공<br>- CSR-first SPA: 업무 화면은 브라우저에서 주로 렌더링하며 화면 전환은 전체 페이지 재로딩 없이 처리<br>- 필요한 경우 HTML 사전 렌더링과 Server Component 사용<br>- 요청 또는 Provider별 상태, 사용자별 캐시 분리 | FE 컨벤션 3절 / D08 |
 | FastAPI | - 인증·권한 검사와 업무 규칙 적용<br>- REST 요청·조회, 파일 업로드, SSE 상태 전달<br>- 업무 변경과 후속 Job을 DB에 함께 저장 | BE 컨벤션 3~4절 |
@@ -391,7 +391,7 @@ flowchart TB
 - 원본 바이트와 추출 데이터를 구분한다. 입력 축소는 ADR-004의 중복 제거·문단 분리·BM25 기준선을 사용하며 중요한 사실·부정 표현·근거가 누락되면 전체 유효 본문으로 복귀한다.
 - OpenAI에 필요한 최소 자료를 보내고 구조화 JSON 형식 검증과 의미·근거 검수를 구분한다. 초안 생성·최초 검수·수정 후 재검수는 별도 처리하며 실패한 단계부터 복구한다. 검수 실패만으로 성공한 생성을 반복하지 않는다. 파일 용량과 LLM 처리 한도는 별개다. Worker의 report 모듈이 실제 모델 한도·단가와 내부 한도를 호출 전에 검사한다. 전체 본문 복귀 후 한도를 넘으면 해결 대기 상태를 저장하고 자료를 임의로 제외하지 않는다([상태 전이 4절](state-machine.md#4-자료-확보녹음ai-처리)). 검수는 수정 후보와 근거만 반환하며 부분·전체 AI 재생성은 제외한다.
 - 개인 owner는 개인 예산, 회사 및 회사 소속 팀 owner는 해당 회사 UTC 일간·월간 공용 예산에 비용을 한 번 귀속한다. 회사별 설정은 운영 config로 두고 `job_attempts`의 기존 예약·실비·unknown 원장으로 호출마다 원자 예약·1회 정산한다. 회사 사용량은 전체 합계만 노출하며 직원·팀별 비용은 분해하지 않는다. 정책 차단·provider 설정 누락·회사 한도 설정 누락·회사 잔액 부족은 별도 Job 오류다([ADR-029](adr/ADR-029.md)).
-- 보고서 생성·검수 모델의 기본값은 [기술 스택 v1.14](tech-stack.md)에 기록한다. 배포 환경은 설정값으로 모델을 바꿀 수 있다.
+- 보고서 생성·검수 모델의 기본값은 [기술 스택 v1.16](tech-stack.md)에 기록한다. 배포 환경은 설정값으로 모델을 바꿀 수 있다.
 
 
 입력 허용·오류 해결의 상세 정책은 [상세 기능 v3.6](feature-specification.md)과 UC BR-04~06·18을 따른다. 처리 모듈: `document`, `transcription`, `report`, `workflow` ([4.3절](#43-모듈별-책임과-관리-데이터)).
@@ -758,7 +758,8 @@ flowchart TD
 
 | 프런트엔드 도구 | 책임 |
 |---|---|
-| Axios | - FastAPI에 HTTP 요청을 보내고 공통 오류 처리와 파일 업로드를 담당한다.<br>- 선언 버전은 [기술 스택 v1.14](tech-stack.md)에 기록한다. |
+| Axios | - FastAPI에 HTTP 요청을 보내고 공통 오류 처리와 파일 업로드를 담당한다.<br>- 선언 버전은 [기술 스택 v1.16](tech-stack.md)에 기록한다. |
+| Driver.js | 화면별 실습 가이드에서 FE가 작성한 단계의 대상 강조·popover·이동 UI를 표시한다. 안내 문구·실행 조건·진행 상태는 FE 앱이 소유한다([ADR-030](adr/ADR-030.md)). |
 | TanStack Query | 서버 데이터를 조회하고 캐시에 보관·갱신한다. HTTP 요청은 Axios를 사용한다. |
 | EventSource | SSE로 상태 변경을 받는다. Axios로 대체하지 않는다. |
 | Zustand | 여러 컴포넌트가 함께 사용하는 화면 상태를 관리한다. |
@@ -1342,6 +1343,7 @@ flowchart LR
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.28 | 2026-12-18 | 화면별 실습 가이드 Driver.js UI 선택과 앱 소유 상태 경계 기록 |
 | 2.27 | 2026-12-17 | API 1.31·OpenAPI 1.19.0 및 내부 백업 임시 객체 재인가·정리 연결 |
 | 2.26 | 2026-12-17 | API 1.30·OpenAPI 1.18.0과 AT-61 서버 판정 계약 연결 |
 | 2.25 | 2026-12-17 | 회사 AI 공용 예산 집행과 flow_v2 최초 초안 계약 참조 갱신 |

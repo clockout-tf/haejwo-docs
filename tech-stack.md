@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.15 |
-| 갱신일 | 2026-12-02 |
+| 현재 버전 | 1.16 |
+| 갱신일 | 2026-12-18 |
 | 책임 | 선정 기술·버전·모델 ID·적용 범위 |
 | 기준 | [FE dev package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py) |
 | 상태 | 현행 설계 기준 |
@@ -31,6 +31,7 @@
 | 프레임워크(App Router·CSR 중심) | `next` | **16.4.6** | F08, v1.2 변경 이력 |
 | UI | `react` | **19.3.1** | F01 |
 | UI | `react-dom` | **19.3.1** | F02 |
+| 단계별 실습 가이드 UI (FE 코드로 정의한 단계) | `driver.js` | **1.14.0** | F28, ADR-030 |
 | 언어·타입 | `typescript` | **7.0.2** | F17 |
 | 서버 데이터 조회 상태·캐시·갱신(Axios로 HTTP 요청) | `@tanstack/react-query` | **5.108.4** | F03 |
 | 브라우저 → FastAPI HTTP 요청·공통 오류 처리·파일 업로드(v1.4 추가 선정) | `axios` | **1.21.1** | F27 |
@@ -211,11 +212,11 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | 분류 | 기존 참조 | 이번 추가 | 부록 참조 합계 |
 |---|---:|---:|---:|
 | 런타임·관리 도구 | 4 | 0 | 4 |
-| npm 패키지 | 26 | 1(F27) | 27 |
-| Python 패키지 | 33 | 5(B34~B38) | 38 |
+| npm 패키지 | 27 | 1(F28) | 28 |
+| Python 패키지 | 38 | 0 | 38 |
 | 인프라·보안 제품 | 15 | 0 | 15 |
 | OS 계열 | 1 | 0 | 1 |
-| 버전·계열 선정 항목 합계 | **79** | **6** | **85** |
+| 버전·계열 선정 항목 합계 | **85** | **1** | **86** |
 | 모델 ID(별도 집계) | 0 | 4(M01~M04) | 4 |
 
 버전별 참조 목록은 런타임·npm·Python·인프라·보안·OS 패키지를 보존한다. PDF 추출은 [ADR-017](adr/ADR-017.md)의 선정 기준을 따른다. `docling`과 PDF 추출용 모델 의존성은 제거한다. `pypdf`는 PDF 출력 무결성 검증 테스트에만 사용한다. 음성 전사용 `faster-whisper`와 모델 설정은 유지한다. 모델 ID는 기본·대안·후속 목표로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
@@ -262,6 +263,7 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | F25 | `postcss` | **8.5.33** | 프런트엔드 | [버전 metadata](https://registry.npmjs.org/postcss/8.5.33) |
 | F26 | `@biomejs/biome` | **2.6.9** | 테스트 | [버전 metadata](https://registry.npmjs.org/@biomejs/biome/2.6.9), [호환성·변경 이력](https://biomejs.dev/internals/changelog/version/2-6-9/) |
 | F27 | `axios` | **1.21.1** | 프런트엔드(v1.4 추가 선정) | [npm 공개 페이지](https://www.npmjs.com/package/axios), [공식 릴리스](https://github.com/axios/axios/releases/tag/v1.21.1), [보안 공지](https://github.com/advisories/GHSA-mrwp-f3q8-3g9p), [릴리스 기록](https://newreleases.io/project/github/axios/axios/release/v1.21.1) |
+| F28 | `driver.js` | **1.14.0** | 프런트엔드·가이드 UI | [npm 1.14.0](https://www.npmjs.com/package/driver.js/v/1.14.0), [공식 설치](https://driverjs.com/docs/installation), [React·Next.js](https://driverjs.com/docs/react-and-vue), [키보드·focus·popover 설정](https://driverjs.com/docs/configuration), [공식 변경 이력](https://driverjs.com/docs/changelog), [MIT 라이선스](https://github.com/nilbuild/driver.js/blob/master/license) |
 
 #### B.3 백엔드·Python 개발·감사 패키지
 
@@ -378,6 +380,7 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.16 | 2026-12-18 | FE 가이드 실습 UI용 `driver.js` 1.14.0을 ADR-030에 따라 선정 |
 | 1.15 | 2026-12-02 | DOCX 출력 양식 필드 매핑과 PDF 검증의 기술 적용 범위 명시 |
 | 1.14 | 2026-11-30 | PDF 추출을 pdfplumber로 변경하고 pypdf를 출력 검증 테스트로 한정 |
 | 1.13 | 2026-11-30 | 현재 채택 기술·버전과 Compose 구성을 반영하고 공식 버전 참조를 보강 |
