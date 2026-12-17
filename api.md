@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.25 |
-| 갱신일 | 2026-12-16 |
+| 현재 버전 | 1.26 |
+| 갱신일 | 2026-12-17 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.23](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -64,7 +64,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.15.1은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 기밀 등급 미리보기·요청·결정 및 출처 기본 등급 계약을 추가했고, 서비스 운영 grant가 문서 본문·파일·전사·보호값 접근 권한을 부여하지 않음을 명시했다. 기존 경로, 요청·응답 필드, 오류·인증·CSRF·버전 조건은 유지하며 `Poc` 스키마 접두사와 실험용 메타데이터 이름만 정식 이름으로 바꾼다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다. 정식 FE 원본 메타데이터에는 확정된 Docs 커밋 SHA와 OpenAPI 파일의 SHA-256을 함께 기록한다.
+`openapi.yaml` 1.15.2는 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 기밀 등급 미리보기·요청·결정 및 출처 기본 등급 계약을 추가했고, 서비스 운영 grant가 문서 본문·파일·전사·보호값 접근 권한을 부여하지 않음을 명시했다. 기존 경로, 요청·응답 필드, 오류·인증·CSRF·버전 조건은 유지하며 `Poc` 스키마 접두사와 실험용 메타데이터 이름만 정식 이름으로 바꾼다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다. 정식 FE 원본 메타데이터에는 확정된 Docs 커밋 SHA와 OpenAPI 파일의 SHA-256을 함께 기록한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -3826,7 +3826,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.15.1](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.15.2](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4563,6 +4563,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `run_id` | UUID | 필수 / 불허 | 작성 실행 식별자 |
 | `source_kind` | 문자열(열거값) | 필수 / 불허 | 실제 입력 자료의 출처 종류 |
 | `status` | 문자열(열거값) | 필수 / 불허 | 실제 선택 자료의 확보 상태 |
+| `classification` | [`ClassificationSummary`](#schema-ClassificationSummary) | 필수 / 불허 | 실제 선택 자료의 기밀 등급 정책 요약 |
 | `document_version_id` | UUID / null | 필수 / 허용 | 원본 문서 버전 식별자 |
 | `transcript_id` | UUID / null | 필수 / 허용 | 전사 식별자 |
 | `error_code` | 문자열 / null | 필수 / 허용 | 실패 원인 식별 코드 |
@@ -6717,6 +6718,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.26 | 2026-12-17 | InputItem 응답에 필수 기밀 등급 요약을 명시 |
 | 1.25 | 2026-12-16 | 서비스 운영 grant의 기밀 문서 본문·보호값 차단 경계 명시 |
 | 1.24 | 2026-12-16 | 문서·보고서·출처 기밀 등급 API와 오류 계약 추가 |
 | 1.18 | 2026-12-03 | 팀 관리자의 구성원 및 부재 기간 조회 계약 추가 |
