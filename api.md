@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.29 |
+| 현재 버전 | 1.30 |
 | 갱신일 | 2026-12-17 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.17](feature-specification.md), [유스케이스 v2.14](use-cases.md), [시스템 구조도 v2.25](system-architecture.md), [OpenAPI 1.17.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.19](feature-specification.md), [유스케이스 v2.15](use-cases.md), [시스템 구조도 v2.26](system-architecture.md), [OpenAPI 1.18.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -64,7 +64,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.17.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류도 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
+`openapi.yaml` 1.18.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자와 요청 상태·독립 승인 범위를 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -3858,10 +3858,10 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | POST /documents/{document_id}/classification/requests | 위 필드와 reason을 받아 등급 변경을 등록한다. Idempotency-Key 필수. `change_mode=owner_confirmation`이면 owner가 `owner_confirmation=true`를 보내야 자기 분류 등급만 즉시 변경하고 `owner_confirmed`로 기록한다. `independent_review`는 기존 독립 승인, `unavailable`은 요청 거부를 따른다. |
 | POST /reports/{report_id}/classification/preview | 보고서 자체의 등급 영향과 입력 상속 정책을 미리 본다. 상속 최고 등급보다 낮은 값은 422로 거부하며 서버 판정 `change_mode`를 반환한다. |
 | POST /reports/{report_id}/classification/requests | 보고서 자체의 등급 변경을 요청한다. 개인 전용이면 owner 확인을 위해 `owner_confirmation=true`가 필요하다. 상속된 입력의 최고 등급·제한 및 단일 열람 정책은 제거할 수 없다. |
-| GET /classification-requests | status, cursor, limit 필터를 사용한다. 요청자는 본인 요청·결과를, 독립 승인자는 지정된 관리 범위의 pending 요청만 조회한다. |
-| POST /classification-requests/{request_id}/decision | pending 독립 승인 요청만 decision=approve/reject, reason, expected_policy_version으로 결정한다. 요청자 자기 승인은 SELF_APPROVAL 403, 개인 확인 완료 요청이나 stale 요청의 재결정은 CLASSIFICATION_CONFLICT 409다. |
+| GET /classification-requests | status, cursor, limit 필터를 사용한다. 요청자는 본인 요청·결과를, 독립 승인자는 지정된 관리 범위의 pending 요청만 조회한다. 각 항목의 `can_decide`는 현재 호출자 기준 서버 판정이다. |
+| POST /classification-requests/{request_id}/decision | pending 독립 승인 요청만 decision=approve/reject, reason, expected_policy_version으로 결정한다. 응답 `can_decide`는 현재 호출자 기준 서버 판정이며 결정 endpoint에서 현재 권한을 재검사한다. 요청자 자기 승인은 SELF_APPROVAL 403, 개인 확인 완료 요청이나 stale 요청의 재결정은 CLASSIFICATION_CONFLICT 409다. |
 
-미리보기 응답은 `change_mode`(`owner_confirmation`, `independent_review`, `unavailable`), current/effective classification, owner_only_read, sole_viewer_user_id, policy_version, 영향 건수와 decision_due_at을 반환한다. `ClassificationRequestInput.owner_confirmation`은 optional boolean이며 `true`는 `owner_confirmation` mode의 owner에게만 허용한다. 요청 응답은 requested/current/effective 등급, status(`pending`, `approved`, `rejected`, `expired`, `owner_confirmed`), policy_version, decision_due_at, effective_at을 반환한다. `owner_confirmed`는 독립 승인·결재 결과가 아니며 owner actor를 별도 감사 이벤트로 기록하고 decision_due_at은 null이다. 본문·파일명·보호 값은 반환하지 않는다. 등급 변경은 요청·정책 버전·감사 이벤트를 원자적으로 저장한다. `ClassificationRequestInput`에 `approver_user_id`는 추가하지 않는다.
+미리보기 응답은 `change_mode`(`owner_confirmation`, `independent_review`, `unavailable`), current/effective classification, owner_only_read, sole_viewer_user_id, policy_version, 영향 건수와 decision_due_at을 반환한다. `ClassificationRequestInput.owner_confirmation`은 optional boolean이며 `true`는 `owner_confirmation` mode의 owner에게만 허용한다. 요청 응답은 requested/current/effective 등급, status(`pending`, `approved`, `rejected`, `expired`, `owner_confirmed`), 필수 boolean `can_decide`, policy_version, decision_due_at, effective_at을 반환한다. `can_decide=true`는 현재 호출자가 pending 독립 승인 요청의 활성·유효한 독립 승인자이며 요청자가 아님을 서버가 판정한 경우뿐이다. 요청자 본인, 종료·owner_confirmed 상태, 권한 회수·범위 불일치·정책 충돌은 false다. 이 값은 UI 표시용이며 결정 endpoint가 승인 권한을 다시 검사한다. `owner_confirmed`는 독립 승인·결재 결과가 아니며 owner actor를 별도 감사 이벤트로 기록하고 decision_due_at은 null이다. 본문·파일명·보호 값은 반환하지 않는다. 등급 변경은 요청·정책 버전·감사 이벤트를 원자적으로 저장한다. `ClassificationRequestInput`에 `approver_user_id`는 추가하지 않는다.
 
 <a id="schema-ClassificationSummary"></a>
 #### 기밀 등급 정책 요약 — `ClassificationSummary`
@@ -6773,6 +6773,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.30 | 2026-12-17 | ClassificationRequest에 현재 호출자 기준 필수 can_decide 결과 추가 |
 | 1.29 | 2026-12-17 | 민감정보 차단(422)과 검사 불가(503) 오류 분리, 편집 임시 저장 검사와 오류 목록 명시 |
 | 1.28 | 2026-12-17 | 회사 AI 한도 오류 구분과 기존 회사 전체 사용량 API의 집계 의미 명시 |
 | 1.27 | 2026-12-17 | 개인 전용 owner 확인 결과·서버 판정·감사 계약 명시 |
