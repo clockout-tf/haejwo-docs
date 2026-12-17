@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.31 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 1.32 |
+| 갱신일 | 2026-12-18 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [시스템 구조도 v2.27](system-architecture.md), [OpenAPI 1.19.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [시스템 구조도 v2.29](system-architecture.md), [OpenAPI 1.20.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -64,7 +64,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.19.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자와 요청 상태·독립 승인 범위를 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
+`openapi.yaml` 1.20.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자와 요청 상태·독립 승인 범위를 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -1892,6 +1892,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 - 다른 유효 자료가 있어도 자동 누락 금지.
 
 ### 3.4 보고서·검토
+
+출력 DTO의 `BoundDocument.print_layout.charts[*].legend_inset_pt`는 composition-bar 범례의 좌우 여백(pt)이다. 생략하면 0을 사용하며, 렌더링 후 범례 너비는 32pt 이상이어야 한다. 필드와 값 범위는 OpenAPI의 `PrintLayout`을 기준으로 한다.
 
 | 기능 | 메서드·경로 |
 |---|---|
@@ -3883,7 +3885,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.19.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.20.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -6775,6 +6777,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.32 | 2026-12-18 | PrintLayout 범례 여백과 기밀 오류 카탈로그 계약 추가 |
 | 1.31 | 2026-12-17 | 복구용 백업의 내부 S3 임시 저장·최종 정책 재검증 계약 추가 |
 | 1.30 | 2026-12-17 | ClassificationRequest에 현재 호출자 기준 필수 can_decide 결과 추가 |
 | 1.29 | 2026-12-17 | 민감정보 차단(422)과 검사 불가(503) 오류 분리, 편집 임시 저장 검사와 오류 목록 명시 |
