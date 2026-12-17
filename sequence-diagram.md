@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.15 |
+| 현재 버전 | 1.16 |
 | 갱신일 | 2026-12-17 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.17](feature-specification.md), [유스케이스 v2.14](use-cases.md), [시스템 구조도 v2.25](system-architecture.md), [API v1.28](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -338,19 +338,22 @@ sequenceDiagram
         W->>D: 실행권 획득 및 허용 근거 조회
         W->>T: 고정한 양식 ID의 정의와 MD 요청
         T-->>W: 스키마와 검증된 MD 또는 조회·무결성 오류
-        W->>W: 입력 복귀 및 실제 토큰과 비용 검사
-        alt 양식 검증 성공 및 처리 한도 충족
-            W->>D: TX 비용 예약 및 호출 시작 기록
+        W->>W: 입력 복귀 및 실제 토큰·모델 가격 상한 검사
+        W->>D: TX owner·정책·외부 전송·provider 설정·개인/회사 예산 확인
+        alt 정책 차단, provider/예산 설정 누락 또는 잔액 부족
+            W->>D: TX 호출 없이 분류된 Job 오류 저장
+        else 양식 검증·기존 상한·회사 일/월 잔액 충족
+            W->>D: TX 동일 회사 예산 잠금·예약 및 호출 시작 기록
             W->>L: 구조화 초안 생성 요청
             L-->>W: 초안 JSON 및 확인된 사용량
-            W->>D: TX 결과·비용 및 최초 검수 Job 등록
-            W->>D: 검수 실행권 획득 및 별도 한도 검사·비용 예약
+            W->>D: TX 결과·실비 1회 정산·예약 잔액 해제 및 최초 검수 Job 등록
+            W->>D: 검수 실행권 획득·정책/provider/일·월 한도 재검사·원자 예약
             opt 검수 호출 가능
                 W->>L: 별도 최초 검수 요청
                 L-->>W: 수정 후보와 근거 및 사용량
-                W->>D: TX 최초 검수 결과·비용 저장
+                W->>D: TX 최초 검수 결과·실비 1회 정산·예약 잔액 해제
             end
-        else 양식 읽기·무결성 실패, 한도 초과 또는 설정 없음
+        else 양식 읽기·무결성 실패 또는 기존 Job별 한도 초과
             W->>D: TX 해결 대기 및 원인 기록
         end
     end
@@ -377,7 +380,7 @@ sequenceDiagram
 | [`listChecks`](api.md#op-listChecks) | `GET /report-revisions/{revision_id}/checks` |
 | [`requestRecheck`](api.md#op-requestRecheck) | `POST /reports/{report_id}/rechecks` |
 
-- 상세 실행: 각 OpenAI 호출 직전에 Worker가 기존 BM25 복귀와 실제 모델 컨텍스트·입출력·USD 0.30 비용 상한을 검사한다. DB에서 동일 Job 비용을 원자적으로 예약하고 외부 효과 시작을 확정한 뒤 호출한다. 한도 초과면 해결 대기, 사용량 미확인 시 최대 예약 금액 유지, 검수 실패는 검수만 복구한다(상태 전이 4절).
+- 상세 실행: 생성·최초 검수·명시 재검수 각각의 provider 호출 직전에 Worker가 정책, 입력 권한·기밀 등급, provider 설정·가격, 기존 모델/Job/사용자 한도와 owner별 예산을 재확인한다. 개인 owner는 개인 예산, 회사 및 회사 소속 팀 owner는 해당 회사 UTC 일간·월간 공용 예산을 사용한다. 회사 예산은 같은 `owner_company_id` 기준으로 원자 잠금하고 확정 실비·예약·unknown을 반영해 예상 비용을 먼저 예약한다. 확정 사용량은 동일 시도에 한 번 정산하며, 확실한 미호출만 해제한다. 결과 불명확은 최대 예약을 유지하고 대조 전 재호출하지 않는다. `AI_POLICY_BLOCKED`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `AI_COST_LIMIT`을 서로 구분한다. 실패·검수 재개는 실패한 단계만 처리하고 성공 본문을 덮어쓰지 않는다(상태 전이 4절).
 
 ## 8. SQ-07 편집과 승인 경합
 
@@ -1004,6 +1007,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.16 | 2026-12-17 | 생성·검수별 회사 공용 예산 사전 확인·예약·정산 흐름 추가 |
 | 1.15 | 2026-12-17 | 개인 전용 owner 확인과 독립 승인 경로 분리 |
 | 1.14 | 2026-12-16 | SQ-15 등급 변경 승인·Worker 실행 시점 재판정 흐름 추가 |
 | 1.13 | 2026-12-03 | 운영 로그인, 고객 문의·Gmail 답변, 개인 양식과 팀 부재 조회 흐름 반영 |
