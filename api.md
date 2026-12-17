@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.27 |
+| 현재 버전 | 1.28 |
 | 갱신일 | 2026-12-17 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
 | 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
@@ -164,7 +164,8 @@
 | `SELF_APPROVAL`<br>자기 보고서 승인 금지 | 403 | - 발생: `backend`<br>- 해결: `user` | 독립 검토자가 승인한다. |
 | `CLASSIFICATION_DENIED`<br>현재 등급 또는 대상 경계 정책이 허용하지 않는 동작 | 403 | - 발생: `backend`<br>- 해결: `user` / `operator` | 허용된 수신자·처리 경로를 선택한다. 정책 미확인은 자동 재시도하지 않는다. |
 | `CLASSIFICATION_CONFLICT`<br>기대 정책 버전 불일치·중복 또는 종료된 등급 요청 | 409 | - 발생: `backend`<br>- 해결: `user` | 최신 영향 미리보기와 요청 상태를 다시 확인한다. |
-| `SENSITIVE_DATA_BLOCKED`<br>VUL-01 보호 값 탐지 또는 검사 실패 | 422 | - 발생: `backend`<br>- 해결: `user` / `operator` | 원문 값을 외부로 다시 보내지 않는다. 자동 재시도하지 않는다. |
+| `SENSITIVE_DATA_BLOCKED`<br>VUL-01 보호 값 탐지 | 422 | - 발생: `backend`<br>- 해결: `user` | 해당 작업을 차단한다. 안내에는 종류만 넣고 원문 값을 넣지 않는다. 원문을 고친 뒤 다시 요청한다. 자동 재시도하지 않는다. |
+| `SENSITIVE_CHECK_UNAVAILABLE`<br>VUL-01 검사 모듈 장애 | 503 | - 발생: `backend`<br>- 해결: `operator` | 해당 작업을 차단한다(fail-closed). 운영자가 검사 모듈을 복구한 뒤 다시 요청한다. 자동 재시도하지 않는다. |
 | `SELF_EVIDENCE_JUDGMENT`<br>자기 증빙 판정 금지 | 403 | - 발생: `backend`<br>- 해결: `user` | 독립 증빙 검토자가 판정한다. |
 | `RESOURCE_NOT_FOUND`<br>조회할 수 없는 자원 | 404 | - 발생: `backend`<br>- 해결: `user` | 접근 가능한 목록을 다시 조회한다. 타인의 자원 존재를 노출하지 않는다. |
 | `RESOURCE_EXPIRED`<br>보존 기간 만료 | 404 | - 발생: `backend`<br>- 해결: `user` | 허용된 백업·복원 경로를 안내한다. 만료 자료는 제공하지 않는다. 비인가 사용자에게 만료 여부도 노출하지 않는다. |
@@ -2027,13 +2028,15 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 409 | - `ACTIVE_SLOT_BUSY`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE`<br>- `REVISION_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
-| 422 | - `VALIDATION_ERROR` |
+| 422 | - `SENSITIVE_DATA_BLOCKED`<br>- `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
+| 503 | - `SENSITIVE_CHECK_UNAVAILABLE` |
 
 - 화면: 슬롯 및 예상 버전 확인 후 새 버전을 복원한다.
 
 - 슬롯 확보와 예상 최신 버전 검사 후 새 정식 버전.
 - 재승인.
+- VUL-01: 되살릴 버전을 새 버전으로 저장하기 전에 같은 검사를 한다. 고위험 보호 값은 422 `SENSITIVE_DATA_BLOCKED`, 검사 모듈 장애는 503 `SENSITIVE_CHECK_UNAVAILABLE`.
 
 <a id="op-startEdit"></a>
 #### 보고서 편집 시작
@@ -2102,13 +2105,15 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 409 | - `DRAFT_VERSION_CONFLICT`<br>- `EDIT_CHOICE_REQUIRED`<br>- `EDIT_WAITING_SLOT`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
 | 413 | - `FILE_SIZE_LIMIT` |
-| 422 | - `VALIDATION_ERROR` |
+| 422 | - `SENSITIVE_DATA_BLOCKED`<br>- `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
+| 503 | - `SENSITIVE_CHECK_UNAVAILABLE` |
 
 - 화면: 임시 저장 충돌 비교 또는 승인 선행 선택으로 이동한다.
 
 - 5초 임시 저장, expected_draft_version 검사.
 - 미확정 변경 유지.
+- VUL-01: 저장 전에 제목·본문(흐름형은 작성 글·후속 업무)을 검사한다. 고위험 보호 값이 있으면 저장하지 않고 422 `SENSITIVE_DATA_BLOCKED`(임시 저장 버전 유지), 전화번호·이메일·상세 주소는 마스킹해 저장한다. 검사 모듈 장애는 503 `SENSITIVE_CHECK_UNAVAILABLE`. 둘 다 자동 재시도하지 않는다.
 
 <a id="op-heartbeatEdit"></a>
 #### 편집 중 신호 갱신
@@ -2153,14 +2158,16 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 409 | - `DRAFT_VERSION_CONFLICT`<br>- `EDIT_CHOICE_REQUIRED`<br>- `EDIT_WAITING_SLOT`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE`<br>- `NO_CHANGES`<br>- `REVISION_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
-| 422 | - `VALIDATION_ERROR` |
+| 422 | - `SENSITIVE_DATA_BLOCKED`<br>- `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
+| 503 | - `SENSITIVE_CHECK_UNAVAILABLE` |
 
 - 화면: 최신 임시 변경과 예상 버전을 확인해 확정한다.
 
 - 실제 내용/구성 변경 시 새 Revision.
 - 변경 없으면 409 NO_CHANGES.
 - 단순 표시 변경은 settings에서.
+- VUL-01: 새 버전 저장 전에 제목·본문을 검사한다. 고위험 보호 값은 422 `SENSITIVE_DATA_BLOCKED`, 그 외 등급은 마스킹, 검사 모듈 장애는 503 `SENSITIVE_CHECK_UNAVAILABLE`.
 
 <a id="op-chooseAfterApproval"></a>
 #### 승인 선행 후 작성자 선택
@@ -2435,14 +2442,16 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 409 | - `APPROVAL_ALREADY_DECIDED`<br>- `APPROVAL_OUTPUT_MISMATCH`<br>- `ATTACHMENT_UNAVAILABLE`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE`<br>- `REVISION_CONFLICT`<br>- `UNCOMMITTED_CHANGES` |
 | 413 | - `FILE_SIZE_LIMIT` |
-| 422 | - `INVALID_CONTENT`<br>- `REQUIRED_FIELDS_UNCONFIRMED`<br>- `VALIDATION_ERROR` |
+| 422 | - `INVALID_CONTENT`<br>- `REQUIRED_FIELDS_UNCONFIRMED`<br>- `SENSITIVE_DATA_BLOCKED`<br>- `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
+| 503 | - `SENSITIVE_CHECK_UNAVAILABLE` |
 
 - 화면: 미확정 변경은 작성자의 확정/취소 대기, 버전·출력 불일치는 최신 조회로 해결한다.
 - 저장된 처리 오류 예: `RESULT_UNKNOWN`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `ATTACHMENT_UNAVAILABLE`, `JOB_TIMEOUT`. HTTP 오류와 구분한다.
 
 - 최신·dirty·권한·필수 확정 데이터·고정 출력 검증.
 - 승인/Job/슬롯 동일 트랜잭션.
+- VUL-01: 승인 전에 승인 대상 버전의 제목·본문을 검사한다. 검사 기능 전에 저장된 버전에 고위험 보호 값이 남아 있으면 422 `SENSITIVE_DATA_BLOCKED`, 검사 모듈 장애는 503 `SENSITIVE_CHECK_UNAVAILABLE`.
 
 <a id="op-rejectReport"></a>
 #### 보고서 반려
@@ -3822,7 +3831,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과와 현재 유효한 데이터 미보존 증빙을 모두 요구한다. L2 전달은 동일 회사/독립 조직의 활성 사용자로서 기존 권한을 가진 수신자에게만 허용한다. 외부·미확인 수신자 또는 외부 저장 목적지가 포함되면 전체 전달을 보류한다. L3 외부 AI·이메일·외부 저장·다운로드·출력은 CLASSIFICATION_DENIED 403으로 차단한다. 다만 자원 자체가 없거나 기존 권한이 없으면 404를 유지한다.
 
-상향 반려 뒤에는 입력 최고 등급을 다시 계산하며, 정책 복원만으로 보류 송신을 자동 재개하지 않는다. 24시간 내 미결 요청은 높은 등급을 유지하고 승인자에게 재알림한다. 감사 이력은 180일 보존 후 파기한다. VUL-01 차단은 등급과 독립적으로 SENSITIVE_DATA_BLOCKED 422를 반환하며 자동 재시도하지 않는다.
+상향 반려 뒤에는 입력 최고 등급을 다시 계산하며, 정책 복원만으로 보류 송신을 자동 재개하지 않는다. 24시간 내 미결 요청은 높은 등급을 유지하고 승인자에게 재알림한다. 감사 이력은 180일 보존 후 파기한다. VUL-01 보호 값 차단은 등급과 독립적으로 SENSITIVE_DATA_BLOCKED 422, 검사 모듈 장애는 SENSITIVE_CHECK_UNAVAILABLE 503을 반환하며 둘 다 자동 재시도하지 않는다.
 
 ## 4. 데이터 계약
 
@@ -6718,6 +6727,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.28 | 2026-12-17 | 민감정보 차단(422)과 검사 불가(503) 오류 분리, 편집 임시 저장 검사와 오류 목록 명시 |
 | 1.27 | 2026-12-17 | 개인 전용 owner 확인 결과·서버 판정·감사 계약 명시 |
 | 1.26 | 2026-12-17 | InputItem 응답에 필수 기밀 등급 요약을 명시 |
 | 1.25 | 2026-12-16 | 서비스 운영 grant의 기밀 문서 본문·보호값 차단 경계 명시 |
