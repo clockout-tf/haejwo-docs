@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.16 |
+| 현재 버전 | 1.17 |
 | 갱신일 | 2026-12-17 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.17](feature-specification.md), [유스케이스 v2.14](use-cases.md), [시스템 구조도 v2.25](system-architecture.md), [API v1.28](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [시스템 구조도 v2.27](system-architecture.md), [API v1.31](api.md), [OpenAPI 1.19.0](openapi.yaml), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -127,7 +127,7 @@ sequenceDiagram
     end
 ```
 
-공개 로그인 시작도 JSON 크기 제한을 적용한다. GET 및 OAuth callback은 별도 계약을 따른다. multipart 파일/필드 개수·구문 오류는 400, 필드 스키마 오류는 422. 자세한 수치와 예외는 [API v1.14](api.md) 참조.
+공개 로그인 시작도 JSON 크기 제한을 적용한다. GET 및 OAuth callback은 별도 계약을 따른다. multipart 파일/필드 개수·구문 오류는 400, 필드 스키마 오류는 422. 자세한 수치와 예외는 [API v1.31](api.md) 참조.
 
 ## 3. SQ-02 예약 실행 및 활성 슬롯
 
@@ -674,7 +674,25 @@ sequenceDiagram
     participant A as FastAPI lifecycle
     participant W as Worker
     participant D as PostgreSQL
-    participant S as S3 및 허용 외부 저장소
+    participant S as 서비스 관리 비공개 S3
+    opt 복구용 백업 준비
+        U->>A: POST /report-revisions/{revision_id}/backups
+        A->>D: TX 현재 권한·정책 확인, 버전 스냅샷 및 Job 등록
+        A-->>U: 202 JobRef
+        W->>D: 시작 시 권한·기밀 정책 재확인
+        W->>S: 비공개·암호화 임시 PDF·JSON·manifest 저장
+        W->>D: 짧은 TX 공통 정책·권한 잠금, 최신 원본/상속/파생 버전 비교
+        alt 정책·권한·버전 일치
+            D->>D: backup_packages와 file_refs 최종 확정
+        else 정책 변경·권한 회수·버전 불일치
+            D->>D: 확정 거부, 패키지/ref 없음, 임시 키 삭제 예약
+            W->>S: TX 밖에서 임시 객체 삭제
+            opt S3 삭제 실패
+                S-->>W: 삭제 실패
+                W->>D: 삭제 예약 유지, 재처리 대기
+            end
+        end
+    end
     U->>A: 백업 확인 또는 다운로드 요청
     A->>D: TX 권한 확인 및 작업 등록
     W->>S: PDF와 JSON과 manifest 존재 및 해시 확인
@@ -685,7 +703,7 @@ sequenceDiagram
         A-->>U: 예정 삭제 및 복원 제한 안내
     end
     U->>A: 외부 백업 재등록 요청
-    A->>S: 허용 업로드 구성 읽기
+    A->>S: 내부 업로드 임시 구성 읽기
     A->>A: 서명과 해시 및 권한 검증
     alt 번호 충돌
         A-->>U: 충돌 및 명시 선택 안내
@@ -699,7 +717,8 @@ sequenceDiagram
 
 - 백업 확인에서 PDF 보존과 복구 가능 결과를 별도로 저장한다. PDF 단독 선택은 해당 버전의 복구 경고만 종료하고 예정 삭제·복원 제한을 안내한다.
 - 재등록은 서명·해시·권한 및 번호 충돌을 검증한다. 기존 승인·권한을 승계하지 않는다. 내부 복원은 슬롯·권한 확인 후 새 정식 Revision으로 저장한다.
-- 보존 기한·경고·복원 정책: BR-15/17, 상태 전이 9절. UC-04-05/06, UC-06-01~04/09, AT-09/15/16/33.
+- 내부 S3 임시 객체는 사용자 외부 저장이 아니며 사용자 접근 URL을 제공하지 않는다. 외부 저장소·다운로드·이메일·전달은 기존 등급 정책을 적용한다. S3·KMS 호출 동안 DB 잠금을 유지하지 않고, 최신 정책 재검증 및 참조 확정은 공통 정책 잠금의 짧은 TX에서 끝낸다. 거부 시 외부 호출 0건, 최종 패키지·사용자 접근 가능한 참조 0건이며 임시 삭제는 실패 후 재처리한다.
+- 보존 기한·경고·복원 정책: BR-15/17/36, 상태 전이 9절. UC-04-05/06, UC-06-01~04/09, AT-09/15/16/33/62.
 
 **연결 HTTP 계약**
 
@@ -1007,6 +1026,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.17 | 2026-12-17 | 백업 내부 S3 임시 저장·최종 권한 재검증·삭제 경합 순서 추가 |
 | 1.16 | 2026-12-17 | 생성·검수별 회사 공용 예산 사전 확인·예약·정산 흐름 추가 |
 | 1.15 | 2026-12-17 | 개인 전용 owner 확인과 독립 승인 경로 분리 |
 | 1.14 | 2026-12-16 | SQ-15 등급 변경 승인·Worker 실행 시점 재판정 흐름 추가 |

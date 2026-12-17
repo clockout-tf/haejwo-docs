@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 3.2 |
+| 현재 버전 | 3.3 |
 | 갱신일 | 2026-12-17 |
 | 책임 | BL 작업 묶음·담당 팀·3일 실행 계획·요구사항/이슈/인수 연결 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [요구사항 추적](requirements-traceability.md), [AGENTS.md](AGENTS.md) |
@@ -491,12 +491,13 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **목표:** PDF 존재, 개별 바이트 SHA-256 일치, PDF+JSON+서명 manifest 패키지 확보, 복원 가능을 별도 상태로 관리한다.
 
-**수용 기준:** manifest 문서/버전 ID·번호·부모·생성 시각·해시·형식, 서명·필수 파일·권한 검증. PDF만으로 복원 가능 판정 금지. v5 재등록 관계/번호 유지·새 보존기간, 확인된 최대+1. 삭제된 최대번호 모르면 UUID 구분, 동일 번호 다른 UUID 충돌 표시 및 선택 새 버전. 없는 이력/승인/권한 재생성 금지.
+**수용 기준:** manifest 문서/버전 ID·번호·부모·생성 시각·해시·형식, 서명·필수 파일·권한 검증. PDF만으로 복원 가능 판정 금지. v5 재등록 관계/번호 유지·새 보존기간, 확인된 최대+1. 삭제된 최대번호 모르면 UUID 구분, 동일 번호 다른 UUID 충돌 표시 및 선택 새 버전. 없는 이력/승인/권한 재생성 금지. 복구용 백업은 비공개·암호화된 서비스 S3에 임시 객체를 쓸 수 있으며, 허용된 내부 S3 임시 저장을 이유로 백업을 거부하거나 실패 처리하지 않는다. 임시 객체는 사용자 접근·다운로드·공유 URL을 제공하지 않고 원본 기밀·접근 제한을 유지한다. 시작 시 권한·정책을 검사하고 최종 DB 확정 직전 원본·상속 원본·파생 자료의 최신 정책과 권한을 공통 잠금으로 재검증한다. 네트워크 호출 중 장시간 DB 잠금을 유지하지 않는다. 재검증 실패·권한 회수·정책 변경 시 패키지 및 사용자 접근 가능 참조 0건, 정리 예약 및 삭제 실패 재처리를 보장한다. 외부 저장 차단 시 외부 호출 0건이며 Drive·다운로드·이메일 정책은 완화하지 않는다.
 
 - [ ] `BL-030-T01` 패키지 서명·누락·조작·권한·충돌 시험(2일).
 - [ ] `BL-030-T02` 재등록 및 외부 복원(1일).
+- [ ] `BL-030-T03` AT-62 정책·권한 경합, 외부 호출 0건, 참조 0건·삭제 재처리 회귀; 전체 회귀·필수 CI 통과 뒤 BE PR #271 Ready 전환(3일).
 
-**인수 연결:** AT-14, AT-15, AT-16, AT-33 · **GitHub:** [FE #3](https://github.com/clockout-tf/haejwo-fe/issues/3), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #19](https://github.com/clockout-tf/haejwo-be/issues/19), [BE #22](https://github.com/clockout-tf/haejwo-be/issues/22)
+**인수 연결:** AT-14, AT-15, AT-16, AT-33, AT-62 · **GitHub:** [FE #3](https://github.com/clockout-tf/haejwo-fe/issues/3), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #19](https://github.com/clockout-tf/haejwo-be/issues/19), [BE #22](https://github.com/clockout-tf/haejwo-be/issues/22), [BE PR #271](https://github.com/clockout-tf/haejwo-be/pull/271)
 
 <a id="bl-031"></a>
 ### BL-031 | 버전 조회·Diff·명시 내부 복원
@@ -779,6 +780,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 3.3 | 2026-12-17 | BL-030 내부 S3 임시 백업 경계·AT-62·PR #271 검증 기준 연결 |
 | 3.2 | 2026-12-17 | BL-047에 서버 판정 can_decide 및 AT-61 연결 |
 | 3.1 | 2026-12-17 | 회사 AI 공용 예산과 flow_v2 최초 초안 수용 기준 연결 |
 | 3.0 | 2026-12-17 | 개인 전용 owner 확인·맥락 판정 정책과 AT-58 추적 추가 |
