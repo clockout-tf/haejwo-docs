@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: 해줘 API 계약
-  version: 1.15.1
+  version: 1.15.2
   description: 검토용 목표 계약. 현재 제품 반영/실행 미검증.
   x-document-info:
-    current_version: 1.15.1
-    updated_at: '2026-12-16'
+    current_version: 1.15.2
+    updated_at: '2026-12-17'
     responsibility: HTTP 기계 판독 계약
-    basis: 상세 기능 v3.15 · 유스케이스 v2.12 · 시스템 구조도 v2.22 · API v1.25 · ADR-018/019/021/022/027
+    basis: 상세 기능 v3.15 · 유스케이스 v2.12 · 시스템 구조도 v2.23 · API v1.26 · ADR-018/019/021/022/027
     status: 현행 설계 기준
 servers:
 - url: /api/v1
@@ -16929,6 +16929,8 @@ components:
           - excluded
           description: '실제 선택 자료의 확보 상태. 값: selected=실제 입력 대상으로 선택됨; acquiring=확보
             중; valid=유효 입력 확보; failed=확보 실패 확정; excluded=사용자가 명시적으로 제외'
+        classification:
+          $ref: '#/components/schemas/ClassificationSummary'
         document_version_id:
           anyOf:
           - type: string
@@ -29154,6 +29156,9 @@ x-request-body-policy:
     확정 시 재검사
   ops_json_max_bytes: 16384
 x-version-history:
+- version: 1.15.2
+  date: '2026-12-17'
+  change: InputItem 응답의 필수 classification을 ClassificationSummary로 정의
 - version: 1.15.1
   date: '2026-12-16'
   change: 서비스 운영 grant의 L3 본문·보호값 접근 차단 경계 명시
