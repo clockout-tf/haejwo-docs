@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.7 |
+| 현재 버전 | 1.8 |
 | 갱신일 | 2026-12-17 |
 | 책임 | 요구사항·인수 조건·작업 및 합반 목표/인계 증빙의 설계 부합 여부 |
-| 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조](system-architecture.md), [개발 백로그](backlog.md) |
+| 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조](system-architecture.md), [API](api.md), [ERD](erd.md), [OpenAPI](openapi.yaml), [ADR-029](adr/ADR-029.md), [개발 백로그](backlog.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -40,6 +40,13 @@
 | 등급 상향·하향·owner 확인·단일 열람 승인 | UC-08-03~06 | AT-51/52/55/58 | [BL-047](backlog.md#bl-047) | [상태 전이](state-machine.md#13-문서-기밀-등급과-정책-승인), [API](api.md#310-문서-기밀-등급) |
 | 보고서 완료와 등급 변경 분리·개인/팀/회사 맥락 판정 | UC-08-04/05, UC-01-01 | AT-35, AT-58 | [BL-047](backlog.md#bl-047) | [ADR-028](adr/ADR-028.md), [소유권 기준](reporting-ownership.md#개인-전용-자료의-기밀-등급-판정) |
 | 등급 상속·파생물·최신 정책 재평가 | UC-08-07 | AT-50/53/57 | [BL-047](backlog.md#bl-047) | [시스템 구조](system-architecture.md), [ERD](erd.md#14-문서-기밀-등급-정책-데이터) |
+
+## 회사 AI 예산·최초 초안 추가 인수 연결
+
+| 계약 | UC | AT | BL | 설계·이슈 기준 |
+|---|---|---|---|---|
+| 개인/회사 owner별 AI 비용 귀속, 회사 UTC 일·월 한도 예약·정산·unknown 및 회사 전체 조회 | UC-02-02/03, UC-03-01/03, UC-04-01/02 | AT-59 | [BL-018](backlog.md#bl-018) | [ADR-029](adr/ADR-029.md), [API](api.md#op-getCompanyUsage), [BE #259](https://github.com/clockout-tf/haejwo-be/issues/259), [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26) |
+| 공용·자사 flow_v2 최초 초안의 편집 가능 영역 전체와 계산값·근거 보호 | UC-02-02/03, UC-03-01/03 | AT-60 | [BL-006](backlog.md#bl-006), [BL-017](backlog.md#bl-017) | [ADR-029](adr/ADR-029.md), [보고서 인터페이스](reporting-interfaces.md) |
 
 ## 인수 조건과 작업 연결
 
@@ -100,6 +107,8 @@
 | AT-56 | [BL-047](backlog.md#bl-047), [BL-034](backlog.md#bl-034) |
 | AT-57 | [BL-047](backlog.md#bl-047), [BL-040](backlog.md#bl-040), [BL-041](backlog.md#bl-041) |
 | AT-58 | [BL-047](backlog.md#bl-047), [Docs #25](https://github.com/clockout-tf/haejwo-docs/issues/25), [BE #248](https://github.com/clockout-tf/haejwo-be/issues/248), [FE PR #111](https://github.com/clockout-tf/haejwo-fe/pull/111) |
+| AT-59 | [BL-018](backlog.md#bl-018), [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26), [BE #259](https://github.com/clockout-tf/haejwo-be/issues/259) |
+| AT-60 | [BL-006](backlog.md#bl-006), [BL-017](backlog.md#bl-017), [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26) |
 
 ## 합반 목표 및 인계 증빙
 
@@ -152,6 +161,7 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.8 | 2026-12-17 | 회사 공용 AI 비용·flow_v2 최초 초안 AT-59/60 추적 추가 |
 | 1.7 | 2026-12-17 | 개인 전용 등급 owner 확인·서버 맥락 판정 AT-58 추적 추가 |
 | 1.6 | 2026-12-16 | AT-48~57 기밀 등급 요구·UC·BL 추적 연결 |
 | 1.5 | 2026-12-03 | 프런트 개편·고유 닉네임·개인 양식·고객 문의·팀 부재 조회 연결 |

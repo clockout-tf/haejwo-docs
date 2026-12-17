@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.28 |
+| 현재 버전 | 1.30 |
 | 갱신일 | 2026-12-17 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.17](feature-specification.md), [유스케이스 v2.14](use-cases.md), [시스템 구조도 v2.25](system-architecture.md), [OpenAPI 1.17.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -65,7 +65,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.16.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
+`openapi.yaml` 1.17.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류도 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -124,7 +124,7 @@
 
 기존 업무 API 수(124)는 요청량 상한이 아니다. 운영 API 8개는 최소 범위다. 50 MB 단일 파일·51 MB multipart는 업무 파일 상한과 일치하므로 유지한다. 한 보고서 20개·2 GiB/사용자 저장 제한은 전송 1회의 크기와 구분한다. JSON 2 MB는 보고서 편집·구조화 본문을 고려한 업무 경로 초기값으로 유지하되 실제 p95 및 메모리 사용량으로 확인한다. 신규 운영 명령은 작은 필드만 필요하므로 16 KiB로 제한한다. 목록 기본 20/최대 100, AI 조회 최대 31일/최근 90일, 저장량은 현재치로 제한한다. 무제한 전체 목록·다운로드는 없다.
 
-기존 AI 64k 입력/8k 출력, Job당 USD 0.30 및 사용자 동시 호출 1개는 현재 초기값 유지. 첨부 ADR-004의 단가 기준 미캐시 최대 1회 mini $0.084, Luna $0.0104이며 3회 각각 $0.252/$0.0312이다. 0.30은 Job 단위(생성·검수 각각)로 전체 보고서 비용 상한이 아니다. 모델 사용량 및 제공자 과금은 실제 값으로 확정하며 가격·컨텍스트 미확인 시 호출 금지. 현재 구현은 UTF-8 바이트 수+스키마/지시문+4096으로 보수 추정하므로 긴 한국어 자료의 과도 차단 여부를 검증한다. 사용자/팀/서비스 총 예산과 처리량은 실측·운영 예산 승인 후 확정한다. [ADR-016](adr/ADR-016.md) 및 [backlog BL-044](backlog.md#bl-044) 참조.
+기존 AI 64k 입력/8k 출력, Job당 USD 0.30 및 사용자 동시 호출 1개는 현재 초기값 유지. 첨부 ADR-004의 단가 기준 미캐시 최대 1회 mini $0.084, Luna $0.0104이며 3회 각각 $0.252/$0.0312이다. 0.30은 Job 단위(생성·검수 각각)로 전체 보고서 비용 상한이 아니다. 모델 사용량 및 제공자 과금은 실제 값으로 확정하며 가격·컨텍스트 미확인 시 호출 금지. 현재 구현은 UTF-8 바이트 수+스키마/지시문+4096으로 보수 추정하므로 긴 한국어 자료의 과도 차단 여부를 검증한다. 회사별 일간·월간 AI 예산은 운영 설정으로 두며 금액과 SLO는 운영 확정이 필요하다. 팀·직원별 비용 집계는 하지 않는다. [ADR-016](adr/ADR-016.md), [ADR-029](adr/ADR-029.md), Docs #16 및 [backlog BL-044](backlog.md#bl-044) 참조.
 
 ## 2. 공통 오류와 상태 전달
 
@@ -222,9 +222,12 @@
 | `AI_INPUT_LIMIT`<br>허용 모델 컨텍스트 또는 64k 입력·8k 출력 한도 초과 | 422 | - 발생: `backend`<br>- 해결: `user` / `operator` | 자료 전체 준비 및 근거 보존 조건을 유지하며 입력 범위 조정 또는 운영 확인. |
 | `AI_COST_LIMIT`<br>동일 생성·검수 작업의 예약·실제 비용이 USD 0.30 초과 예상 | 409 | - 발생: `backend`<br>- 해결: `user` / `operator` | 입력 범위 조정 또는 운영 확인. 사용량 미확인 비용은 0으로 간주하지 않는다. |
 | `AI_PROVIDER_CONFIG_UNAVAILABLE`<br>검증된 모델 지원 한도 또는 단가 설정 없음 | 503 | - 발생: `backend`<br>- 해결: `operator` | 호출 보류 후 검증된 설정으로 복구한다. |
+| `AI_POLICY_BLOCKED`<br>현재 분류·외부 전송·업무 정책이 AI 호출을 금지 | 403 | - 발생: `backend`<br>- 해결: `user` / `operator` | 금지된 입력을 제거하거나 정책을 확인한다. 정책 우회 재시도는 하지 않는다. |
+| `COMPANY_AI_BUDGET_EXCEEDED`<br>회사 UTC 일간 또는 월간 공용 예산 잔액 부족 | 409 | - 발생: `backend`<br>- 해결: `operator` | 호출을 반복하지 않는다. 새 기간 또는 운영 설정 변경 후 잔액을 다시 확인한다. |
+| `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`<br>회사별 일간·월간 한도 설정 누락 | 503 | - 발생: `backend`<br>- 해결: `operator` | 검증된 회사 한도 설정을 복구하기 전 호출하지 않는다. |
 | `JOB_TIMEOUT`<br>작업 종류별 실행 시도 제한 시간 초과 | 504 | - 발생: `backend` / `external_service` / `undetermined`<br>- 해결: `backend` / `operator` | 외부 효과 미시작/확정 실패일 때만 안전 재시도. 불명확이면 대조한다. |
 
-`AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `JOB_TIMEOUT`은 주로 저장된 Job 오류다. 위 HTTP 번호는 동기 처리에서 동일 원인이 직접 확인되는 경우의 분류이며 개별 API의 오류 계약을 우선한다. `RESOURCE_EXPIRED`는 기존 접근 권한이 확인된 경우만 구별한다.
+`AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`은 주로 저장된 Job 오류다. 위 HTTP 번호는 동기 처리에서 동일 원인이 직접 확인되는 경우의 분류이며 개별 API의 오류 계약을 우선한다. 정책 차단, provider 설정 누락, 회사 한도 설정 누락, 회사 예산 초과를 같은 원인으로 합치지 않는다. `RESOURCE_EXPIRED`는 기존 접근 권한이 확인된 경우만 구별한다.
 
 예: 서버에 미확정 변경이 있어 승인을 차단한 경우(`409`). 작성자의 선택으로 해결하며 검토자의 승인 요청은 자동 반복하지 않는다.
 
@@ -927,7 +930,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 활성 업무·앞선 대기 업무를 안내한다. 자동 대기 등록하지 않는다.
-- 저장된 처리 오류 예: `SOURCE_COLLECTION_FAILED`, `SOURCE_ACCESS_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `EXTRACTION_FAILED`, `ALL_INPUTS_INVALID`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `SOURCE_COLLECTION_FAILED`, `SOURCE_ACCESS_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `EXTRACTION_FAILED`, `ALL_INPUTS_INVALID`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`. HTTP 오류와 구분한다.
 
 - 실행 키·슬롯·기존 대기 순서를 검사하고 설정 고정·입력 시작.
 - 실행 불가 시 409, 자동 대기 등록 없음.
@@ -999,7 +1002,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 현재 단계·오류·슬롯을 갱신한다.
-- 저장된 처리 오류 예: `SOURCE_COLLECTION_FAILED`, `SOURCE_ACCESS_FAILED`, `UPLOAD_FAILED`, `EXTRACTION_FAILED`, `ALL_INPUTS_INVALID`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `JOB_TIMEOUT`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `SOURCE_COLLECTION_FAILED`, `SOURCE_ACCESS_FAILED`, `UPLOAD_FAILED`, `EXTRACTION_FAILED`, `ALL_INPUTS_INVALID`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`. HTTP 오류와 구분한다.
 
 - 단계 및 슬롯/오류 조회.
 
@@ -1048,7 +1051,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 단계별 Job 상태를 갱신한다.
-- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `JOB_TIMEOUT`, `RESULT_UNKNOWN`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `SOURCE_ACCESS_FAILED`, `SOURCE_COLLECTION_FAILED`, `EXTRACTION_FAILED`, `UPLOAD_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `PC_PERMISSION_REVOKED`, `ATTACHMENT_UNAVAILABLE`, `INTERNAL_ERROR`, `RESOURCE_EXPIRED`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`, `RESULT_UNKNOWN`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `SOURCE_ACCESS_FAILED`, `SOURCE_COLLECTION_FAILED`, `EXTRACTION_FAILED`, `UPLOAD_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `PC_PERMISSION_REVOKED`, `ATTACHMENT_UNAVAILABLE`, `INTERNAL_ERROR`, `RESOURCE_EXPIRED`. HTTP 오류와 구분한다.
 
 - query: `cursor?:str limit?:int`
 - 단계별 상태·실패 지점 조회.
@@ -1074,7 +1077,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: Job의 저장된 오류·결과 확인 수준을 표시한다.
-- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `JOB_TIMEOUT`, `RESULT_UNKNOWN`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `SOURCE_ACCESS_FAILED`, `SOURCE_COLLECTION_FAILED`, `EXTRACTION_FAILED`, `UPLOAD_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `PC_PERMISSION_REVOKED`, `ATTACHMENT_UNAVAILABLE`, `INTERNAL_ERROR`, `RESOURCE_EXPIRED`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`, `RESULT_UNKNOWN`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `SOURCE_ACCESS_FAILED`, `SOURCE_COLLECTION_FAILED`, `EXTRACTION_FAILED`, `UPLOAD_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `PC_PERMISSION_REVOKED`, `ATTACHMENT_UNAVAILABLE`, `INTERNAL_ERROR`, `RESOURCE_EXPIRED`. HTTP 오류와 구분한다.
 
 - 해당 작업의 기준 상태 조회.
 
@@ -1101,7 +1104,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 503 | - `AI_PROVIDER_CONFIG_UNAVAILABLE` |
 
 - 화면: 실패 단계와 재실행 가능 근거를 확인한다. 불명확이면 결과 대조 화면으로 이동한다.
-- 저장된 처리 오류 예: `RESULT_UNKNOWN`, `JOB_TIMEOUT`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `RESULT_UNKNOWN`, `JOB_TIMEOUT`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`. HTTP 오류와 구분한다.
 
 - 실패 단계만 안전 복구. unknown은 거절, 성공 반복 금지.
 
@@ -1433,7 +1436,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 실패 자료 재확보 또는 명시 제외. 생성 성공 후 범위 변경 불가.
-- 저장된 처리 오류 예: `SOURCE_COLLECTION_FAILED`, `SOURCE_ACCESS_FAILED`, `EXTRACTION_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `SOURCE_COLLECTION_FAILED`, `SOURCE_ACCESS_FAILED`, `EXTRACTION_FAILED`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`, `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`. HTTP 오류와 구분한다.
 
 - 실패 단계 재확보 또는 작성자 명시 제외.
 - 변경 범위 전체 준비 후 자동 생성.
@@ -1460,7 +1463,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 선택 종료 여부 및 모든 선택 자료·전사 준비 상태를 표시한다.
-- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `JOB_TIMEOUT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
 
 - 선택 종료 기록, 전체 확보·추출·전사 완료 및 탐색 확정 후 자동 생성 Job 한 번 등록.
 
@@ -2244,7 +2247,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 최초 검수와 재검수 상태·오류를 조회한다.
-- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `JOB_TIMEOUT`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
 
 - query: `cursor?:str limit?:int`
 - 최초 검수와 재검수 결과.
@@ -2271,7 +2274,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 실패 검수 또는 필요한 항목만 확인한다. 생성 반복 금지.
-- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `JOB_TIMEOUT`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
 
 - 필요 항목 재검수만.
 - 생성 성공 결과 재생성 금지.
@@ -3612,6 +3615,8 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [팀 제거](#op-retireOpsTeam) | `POST /ops/teams/{org_id}/retire` | 200 [`OpsTeam`](#schema-OpsTeam) |
 | [팀 구성원·팀 관리자 변경](#op-setOpsMembership) | `PUT /ops/teams/{org_id}/members/{user_id}` | 200 [`OpsTeam`](#schema-OpsTeam) |
 | [개인별 AI 사용량 조회](#op-getOpsUserAiUsage) | `GET /ops/users/{user_id}/ai-usage` | 200 [`OpsUserAiUsage`](#schema-OpsUserAiUsage) |
+| [회사 전체 AI 사용량 조회 — 회사 관리자](#op-getCompanyUsage) | `GET /admin/companies/{company_id}/usage` | 200 [`CompanyUsage`](#schema-CompanyUsage) |
+| [회사 전체 AI 사용량 조회 — 운영자](#op-getOpsCompanyUsage) | `GET /ops/companies/{company_id}/usage` | 200 [`CompanyUsage`](#schema-CompanyUsage) |
 | [서비스·개인 저장량 및 팀 필터 조회](#op-getOpsUsage) | `GET /ops/usage` | 200 [`OpsUsage`](#schema-OpsUsage) |
 
 <a id="op-listOpsTeams"></a>
@@ -3801,6 +3806,47 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 }
 ```
 
+<a id="op-getCompanyUsage"></a>
+#### 회사 전체 AI 사용량 조회 — 회사 관리자
+
+`GET /admin/companies/{company_id}/usage` · `getCompanyUsage`
+
+활성 회사 관리자에게 해당 회사가 owner인 자원의 집계만 반환한다. `start_at`과 `end_at`은 UTC 조회 범위다. `CompanyUsage.ai`는 회사 owner 비용의 확인된 입력·출력 토큰과 실비, 예약 비용, unknown 시도 수 및 coverage를 구분한다. 회사별 결과만 제공하며 팀별·직원별 비용 상세나 배분은 제공하지 않는다. 이 API는 예산 한도값이나 개인 업무 사용량을 노출하지 않는다.
+
+- 입력: `company_id` (path), `start_at`·`end_at` (UTC query)
+- 응답: 200 [`CompanyUsage`](#schema-CompanyUsage), `Cache-Control: no-store`
+- 오류: 401 `AUTH_REQUIRED`/`SESSION_EXPIRED`; 403 `ACCESS_DENIED`; 404 `RESOURCE_NOT_FOUND`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR`; 503 `INTEGRATION_UNAVAILABLE`.
+
+<a id="op-getOpsCompanyUsage"></a>
+#### 회사 전체 AI 사용량 조회 — 서비스 운영자
+
+`GET /ops/companies/{company_id}/usage` · `getOpsCompanyUsage`
+
+독립 서비스 운영 세션과 운영 grant를 검사한다. 회사 메타데이터와 같은 회사 전체 집계만 반환하며 업무 본문·원문·승인 권한은 부여하지 않는다. 직원·팀 단위 비용 조회는 제공하지 않는다. 운영 조회와 거절은 기존 감사 경계를 따른다.
+
+- 입력: `company_id` (path), `start_at`·`end_at` (UTC query)
+- 응답: 200 [`CompanyUsage`](#schema-CompanyUsage), `Cache-Control: no-store`
+- 오류: 401 `AUTH_REQUIRED`/`SESSION_EXPIRED`; 403 `ACCESS_DENIED`; 404 `RESOURCE_NOT_FOUND`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR`; 503 `INTEGRATION_UNAVAILABLE`.
+
+회사 한도와 검증 단가는 일간·월간 운영 설정이다. 실제 호출마다 확정 실비·예약·unknown을 반영해 한도를 예약·정산하며, 한도 금액 자체는 이 조회 응답에 포함하지 않는다. 입력에서 확인할 수 없는 과거 소유자는 추측해 회사에 배분하지 않고 `coverage=partial`로 표시한다.
+
+<a id="schema-CompanyUsage"></a>
+#### `CompanyUsage` 응답
+
+| 필드 | 타입 | 의미 |
+|---|---|---|
+| `company_id` | UUID | 집계 대상 회사 |
+| `as_of` | date-time | 집계 기준 시각 |
+| `storage` | object | `used_bytes`, `reserved_bytes`, `quota_bytes`의 회사 저장량 집계 |
+| `ai.start_at`, `ai.end_at` | date-time | AI 집계 기간 |
+| `ai.confirmed_input_tokens`, `ai.confirmed_output_tokens` | integer | 확인된 실제 토큰 |
+| `ai.confirmed_cost_microusd` | integer | 확인된 실제 비용(마이크로 USD) |
+| `ai.reserved_cost_microusd` | integer | 미정산 예약 비용(마이크로 USD) |
+| `ai.unknown_attempt_count` | integer | 결과 대조가 필요한 시도 수 |
+| `ai.coverage` | `complete` / `partial` | 회사 owner 귀속 정보의 집계 완전성 |
+
+모든 객체는 정의된 필드만 허용한다. company usage는 회사 전체 합계이며 직원·팀 비용을 역산할 식별자를 포함하지 않는다.
+
 ## 3.10 문서 기밀 등급
 
 기밀 등급 API는 기존 세션·CSRF·Origin·멱등성 규칙을 적용한다. 요청자는 자신의 요청과 결과를 보고, 독립 승인자는 지정된 관리 범위의 대기 요청만 본다. 권한 없는 자원은 기존 404 비노출 계약을 유지한다. 미리보기는 서버가 `change_mode=owner_confirmation | independent_review | unavailable`을 계산해 반환한다. 개인 전용 owner는 `owner_confirmation=true`를 명시해 본인 확인하고, 대기 없이 `owner_confirmed`로 완료한다. 팀 가입만으로 이 경로가 달라지지 않는다. context 판정 실패, 공유, 팀·회사·혼합 입력은 개인 전용이 아니며 기존 독립 승인 경로를 따른다. 공유 개인 자료는 기존 자원에 고정된 독립 검토 배정과 현재 열람 권한이 모두 유효한 경우만 기존 승인자를 재사용하고, 열람 grant만으로 지정자를 추측하지 않는다. 후보가 없으면 `unavailable`이며 하향할 수 없다.
@@ -3836,7 +3882,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.16.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.17.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -6633,14 +6679,7 @@ required: [checks]
 
 ### 4.11 출력 레이아웃 간격
 
-두 선택 속성은 BE가 이미 사용하는 출력 설정의 계약 누락을 복구한다. 값을 생략하면 기존 기본값 0을 유지하며 필수 필드나 `additionalProperties` 제한은 변경하지 않는다.
-
-| 속성 | 허용 값과 적용 범위 | 기존 사용처 |
-|---|---|---|
-| `Style.border_bottom_space_before_pt` | 0~36pt. 문단 아래 구분선 위의 내부 간격. 구분선 굵기가 0이면 적용하지 않는다. `space_after_pt`는 선 아래의 외부 간격으로 유지한다. | D04-01 v3의 `source_p01_t0022`: PDF 내부 간격 8pt, 외부 간격 29pt |
-| `PrintLayout.charts.*.legend_inset_pt` | 0~32pt. `composition_bar` 범례의 차트 내부 좌우 여백. 유효 범례 폭은 최소 32pt를 유지한다. 막대값이나 글꼴 크기를 조정하는 설정이 아니며 페이지 여백과 구별한다. | D11-01 v3의 `service_composition`: 12pt, 공통 Drawing으로 PDF와 SVG에 적용 |
-
-렌더러의 의미와 허용 범위는 그대로 유지한다. 이 보정으로 다른 차트 모드나 출력 경로의 지원을 확대하지 않는다.
+`PrintLayout.charts.*.legend_inset_pt`는 구성비 막대 차트 범례의 좌우 내부 여백(pt)이다. 선택 속성이며 0~32pt를 허용하고 생략하면 기존 기본값 0을 유지한다. D11-01 v3 `service_composition`은 12pt를 사용한다. 공통 Drawing 경로를 통해 PDF와 SVG에 적용되며, 페이지 여백·막대값·글꼴 크기 설정과는 별개다.
 
 ## 5. 주요 요청 예시와 구현 경계
 
@@ -6739,7 +6778,9 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
-| 1.28 | 2026-12-17 | 민감정보 차단(422)과 검사 불가(503) 오류 분리, 편집 임시 저장 검사와 오류 목록 명시 |
+| 1.30 | 2026-12-17 | 구성비 차트 범례의 선택적 내부 여백 계약 복구 |
+| 1.29 | 2026-12-17 | 민감정보 차단(422)과 검사 불가(503) 오류 분리, 편집 임시 저장 검사와 오류 목록 명시 |
+| 1.28 | 2026-12-17 | 회사 AI 한도 오류 구분과 기존 회사 전체 사용량 API의 집계 의미 명시 |
 | 1.27 | 2026-12-17 | 개인 전용 owner 확인 결과·서버 판정·감사 계약 명시 |
 | 1.26 | 2026-12-17 | InputItem 응답에 필수 기밀 등급 요약을 명시 |
 | 1.25 | 2026-12-16 | 서비스 운영 grant의 기밀 문서 본문·보호값 차단 경계 명시 |
