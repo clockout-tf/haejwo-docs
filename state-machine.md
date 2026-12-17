@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.16 |
-| 갱신일 | 2026-12-16 |
+| 현재 버전 | 1.17 |
+| 갱신일 | 2026-12-17 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [ERD v1.17](erd.md), [기술 스택](tech-stack.md), [ADR-027](adr/ADR-027.md) |
+| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [ERD v1.18](erd.md), [기술 스택](tech-stack.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -84,7 +84,7 @@
 - 개별 실행 시도와 외부 백업 확인은 각각 `outcome`과 여섯 확인 컬럼을 사용한다. 실행 중인 시도의 `outcome`은 비어 있을 수 있으며, 백업의 PDF 존재·바이트 일치·복원 가능 여부는 각각 판단한다.
 - 편집 신호가 만료되어도 `dirty`가 나타내는 미확정 변경은 자동으로 없어지지 않는다. Job의 실행권은 활성 업무 슬롯과 별개로 관리한다.
 
-표의 컬럼은 [ERD v1.17](erd.md)의 정의를 참조한다. 상태 변경 번호(`users.state_version`)는 화면 갱신용 번호다(10절).
+표의 컬럼은 [ERD v1.18](erd.md)의 정의를 참조한다. 상태 변경 번호(`users.state_version`)는 화면 갱신용 번호다(10절).
 
 - 상태를 변경할 때 서버는 권한, 현재 상태, 대상 버전, 만료 여부와 중복 요청 키를 검사한다. 다른 상태도 함께 변경해야 한다면 같은 DB 트랜잭션에서 확정하거나 Job으로 후속 처리한다. 그림은 핵심 전이를 표시하며, 그림에 생략된 예외 전이는 각 절의 표를 따른다. 한글 상태명은 읽기 위한 명칭이다.
 - 영문 상태 코드는 해당 상태 관리 단위 안에서 해석하며 DB·API·클래스 설계에서 공유한다. 예를 들어 Job의 `pending`은 실행 대기, 검토 요청의 `pending`은 독립 검토 대기다.
@@ -967,7 +967,8 @@ stateDiagram-v2
 
 | 대상 | 현재 상태 | 이벤트 | 다음 상태 | 가드·처리 조건 |
 |---|---|---|---|---|
-| <code>classification_request</code> | <code>absent</code> | <code>create</code> | <code>pending</code> | authorized requester; expected_policy_version; idempotency; immediate stricter policy for upgrades; atomic request+policy+audit+reassessment registration |
+| <code>classification_request</code> | <code>absent</code> | <code>create</code> | <code>pending</code> | authorized requester; expected_policy_version; idempotency; existing independent approval path; atomic request+policy+audit+reassessment registration |
+| <code>classification_request</code> | <code>absent</code> | <code>request_and_owner_confirm</code> | <code>owner_confirmed</code> | preview change_mode=owner_confirmation; server-proven personal-only resource and owner; owner_confirmation=true; changes resource's own classification only; no inherited restriction or sole-viewer relaxation; expected_policy_version+idempotency; atomic policy+audit+reassessment registration; no independent approval |
 | <code>classification_request</code> | <code>pending</code> | <code>approve</code> | <code>approved</code> | independent authorized approver; current policy version; atomic decision+audit |
 | <code>classification_request</code> | <code>pending</code> | <code>reject</code> | <code>rejected</code> | independent authorized approver; stricter upgrade remains until safe rollback to previous policy; recompute inherited maximum; no automatic send resume |
 | <code>classification_request</code> | <code>pending</code> | <code>decision_deadline_elapsed</code> | <code>expired</code> | 24 hours; preserve stricter effective policy; notify approver; never auto-relax |
@@ -1033,11 +1034,12 @@ stateDiagram-v2
 |---|---|---|---|---|
 | 없음 | 직접 업로드·녹음 최초 지정 | 지정 등급 즉시 | 없음 | 승인 불필요, 이벤트 추가 |
 | 없음 | 출처 기본값 상속 | 기본 등급 즉시 | 없음 또는 미확정 | 값 누락은 L2·미확정, 외부 AI·전달 차단 |
-| 모든 상태 | 상향 요청 | 높은 등급 즉시 | pending | 정책 버전 증가, 파생물 재평가, 진행 중 외부 작업 보류, 독립 승인 요청 |
+| 개인 전용 | `change_mode=owner_confirmation` + `owner_confirmation=true` | 자기 분류 등급 즉시 적용 | owner_confirmed | owner·불변 personal context·무공유·무교차 맥락을 서버가 확인; 상속·단일 열람·grant는 유지; 감사와 재평가를 원자 처리 |
+| 개인 전용이 아님 | 상향 요청 | 높은 등급 즉시 | pending | 정책 버전 증가, 파생물 재평가, 진행 중 외부 작업 보류, 24시간 내 독립 사후 승인 요청 |
 | pending | 승인 | 높은 등급 유지 | approved | 승인자·결정 시각 기록 |
 | pending | 반려 | 이전 등급 복원 후 원본 최고 등급 재평가 | rejected | 복원만으로 보류 송신을 재개하지 않음 |
 | pending | 24시간 경과 | 높은 등급 유지 | expired | 관리자 재알림, 자동 완화 금지 |
-| 모든 상태 | 하향 요청 | 이전 등급 유지 | pending | 사전 승인 대기, 승인 전 효력 없음 |
+| 개인 전용이 아님 | 하향 요청 | 이전 등급 유지 | pending | 사전 독립 승인 대기, 승인 전 효력 없음 |
 | 하향 pending | 승인 | 승인된 낮은 등급 적용 | approved | 남은 원본·파생물 제한 재계산 |
 | 하향 pending | 반려·기한 경과 | 이전 등급 유지 | rejected / expired | 접근 또는 처리 범위 확대 금지 |
 | 단일 열람 해제 | 단일 열람 설정 | 지정 단일 열람자만 즉시 허용 | current | 강화 정책 버전 증가 |
@@ -1045,7 +1047,9 @@ stateDiagram-v2
 
 녹음 시작 요청은 최초 등급을 필수로 받는다. 생성된 전사는 원본 녹음의 등급과 열람·처리 제한을 상속한다.
 
-회사는 회사 관리자 또는 지정 등급 관리자가 승인한다. 독립 조직은 지정 등급 관리자가 승인한다. 개인 자료는 owner가 기존 열람 권한자 중 독립 승인자를 지정한다. 요청자는 자신의 상향·하향 요청을 승인할 수 없다. 승인자가 없으면 하향 요청을 적용하지 않는다. 오래된 정책 버전, 중복 멱등 키, 이미 종료된 요청은 409 충돌이며 새로운 영향 미리보기를 요구한다.
+회사 자료는 기존 회사 관리자 또는 지정 등급 관리자가, 독립 조직 자료는 지정 등급 관리자가 기존 독립 승인 경로로 결정한다. 공유된 개인 자료도 개인 전용으로 취급하지 않으며 자료 자체에 고정된 독립 검토 배정만 재사용한다. 승인자는 요청·결정 시점에 모두 활성 계정·현재 열람 권한·독립성을 만족해야 한다. 연결 보고서의 검토 배정은 그 보고서에만 유효하며 원본 입력 자료의 등급 승인자로 승격하지 않는다. 배정 변경·후보 모호·자원 연결 근거 부족·권한 회수는 `unavailable`이다. 승인 배정으로 새 본문 grant를 만들지 않는다. 개인 전용 여부는 서버가 불변 생성 `work_context`, owner, 현재 공유 grant 및 연결 실행·입력 이력을 확인해 판정한다. 팀 가입만으로 context를 바꾸지 않으며, 맥락이 누락·모순되면 개인 전용 경로를 허용하지 않는다. 독립 승인 경로에서는 요청자 자기 승인을 금지하고 유효한 승인자가 없으면 하향을 적용하지 않는다. 개인 owner 확인은 승인 결정이 아니며 별도 `owner_confirmed` 상태·감사 이벤트로 기록한다. 오래된 정책 버전, 중복 멱등 키, 이미 종료된 요청은 409 충돌이며 새로운 영향 미리보기를 요구한다.
+
+등급 변경은 보고서 완료·독립 결재 상태를 바꾸지 않는다. `private_finalize`는 개인 보고서 확정과 슬롯 해제만 수행한다. 기밀 등급 변경은 `finalized`/`approved` 상태, 승인 snapshot·파일, 외부 전달 상태를 수정하지 않는다.
 
 원본 정책 버전이 바뀌면 연결된 검색 문서, 보고서 버전, 출력, 검수 결과, 알림, 백업 및 대기 Job을 reassessment_pending으로 전환한다. 재평가 중에는 결과를 숨기며 안전하게 판정할 수 없으면 blocked를 유지한다. 재평가가 완료되면 현재 정책 버전을 기록한다. Worker는 외부 호출 전과 결과 공개 전 정책을 다시 확인한다. 이미 외부에 접수된 송신은 회수되었다고 표시하지 않는다.
 
@@ -1055,6 +1059,7 @@ stateDiagram-v2
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.17 | 2026-12-17 | 개인 전용 owner 확인 상태와 맥락 판정·완료 분리 전이 추가 |
 | 1.16 | 2026-12-16 | 보고서·회사·기밀 등급 전이 규칙을 본문에 통합 |
 | 1.15 | 2026-12-16 | 문서 기밀 등급 요청·승인·만료와 재판정 전이 추가 |
 | 1.14 | 2026-12-14 | 보고서·회사 계약 확장과 정식 계약 경로 연결 |

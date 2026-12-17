@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.2 |
-| 갱신일 | 2026-12-16 |
+| 현재 버전 | 1.3 |
+| 갱신일 | 2026-12-17 |
 | 책임 | 개인·회사 소유권, 권한·인계·보존 |
 | 기준 | [OpenAPI](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [ERD §13~14](erd.md) |
 | 상태 | 현행 설계 기준 |
@@ -31,7 +31,15 @@ L2 자료의 내부 열람·전달은 같은 회사의 활성 사용자이면서
 | 회사 전체/회사 팀 업무 | company UUID | 활성 회사 사용자 UUID | 회사 활성 상태, 회사 소속, 회사 자원 권한, 업무 배정 |
 | 공용 양식 | public | 운영 등록 권한 | 선택은 허용 목록, 원본 관리 권한 별도 |
 
-`OwnerRef`는 `user` 또는 `company` 중 하나다. `WorkContext`는 `personal`, `team`(독립 팀), `company`(회사 UUID와 선택 팀 UUID) 중 하나다. 회사 소속 팀 선택은 `kind=company`를 사용한다. `ActorScope`는 owner, context, assignee_user_id, created_by, authz_revision을 반환한다. 클라이언트에서 받은 owner/actor_scope를 권한 판단 원본으로 쓰지 않는다.
+`OwnerRef`는 `user` 또는 `company` 중 하나다. `WorkContext`는 `personal`, `team`(독립 팀), `company`(회사 UUID와 선택 팀 UUID) 중 하나다. 회사 소속 팀 선택은 `kind=company`를 사용한다. `ActorScope`는 owner, context, assignee_user_id, created_by, authz_revision을 반환한다. 확정된 자원의 owner와 생성 시 work_context는 불변이다. 클라이언트에서 받은 owner/actor_scope를 권한 판단 원본으로 쓰지 않는다.
+
+## 개인 전용 자료의 기밀 등급 판정
+
+개인 owner 소유라는 사실만으로 개인 전용 자료가 되지 않는다. 서버는 owner 일치, 불변 생성 `work_context=personal`, 현재 유효한 제3자 공유 grant 없음, 팀·회사·혼합 맥락의 입력·사용 참조 없음을 모두 확인한다. 새 자료의 맥락은 생성 시 연결된 run의 불변 context로 고정한다. 팀 가입은 개인 context를 변경하거나 개인 전용 자료에 팀 권한을 부여하지 않는다. 자료의 맥락은 클라이언트 입력이나 현재 멤버십으로 추정하지 않는다.
+
+기존 자료는 원본에 보존된 context를 우선한다. 그 값이 없으면 연결된 input·run·generation snapshot·report source 이력을 모두 대조한다. 하나라도 team/company/타인 소유/불명확 맥락이 있거나 현재 타인 공유 grant가 유효하면 개인 전용이 아니다. 근거가 없거나 상충해도 개인 전용으로 보지 않는다. Preview는 서버 판정 `change_mode`로 `owner_confirmation`, `independent_review`, `unavailable` 중 하나를 반환한다. `owner_confirmation`일 때만 owner가 요청에 `owner_confirmation=true`를 명시해 변경할 수 있다.
+
+공유된 개인 자료는 owner 소유를 유지하지만 개인 전용 경로를 사용하지 않는다. 독립 승인자는 해당 자료에 직접 고정된 기존 독립 검토 배정에서만 재사용하며 요청·결정 시점 모두 활성 계정·현재 열람 권한·독립성을 재검사한다. 연결 보고서의 검토자는 그 보고서에만 유효하며, 원본 문서가 입력으로 쓰였다는 이유로 문서 등급 승인자가 되지 않는다. 배정이 바뀌었거나 후보가 모호하거나 자료와 배정의 연결 근거가 부족하면 `change_mode=unavailable`로 처리한다. 단순 열람 grant나 팀 가입으로 승인자를 추정하지 않는다. 현재 유효한 고정 배정이 없거나 권한이 회수되면 하향을 적용하지 않는다. 승인 배정으로 새 본문 grant를 만들지 않고, 요청자 자기 승인을 금지한다. 별도 승인자 지정 필드·엔드포인트는 추가하지 않는다.
 
 회사를 선택해 시작한 업무, 그때 확보하는 원본/녹음/전사, 계산 결과, 모든 Revision, 출력·승인·백업 파일은 회사가 소유한다. 작성·검토·전달 실행자의 계정은 자원의 소유자가 아니다. 소속 변경은 저장 자원의 소유권을 바꾸지 않는다. 회사 자료를 개인 업무에 붙여 승인이나 보존 정책을 우회할 수 없다.
 

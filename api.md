@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.26 |
+| 현재 버전 | 1.27 |
 | 갱신일 | 2026-12-17 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.23](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -64,7 +64,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.15.2는 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 기밀 등급 미리보기·요청·결정 및 출처 기본 등급 계약을 추가했고, 서비스 운영 grant가 문서 본문·파일·전사·보호값 접근 권한을 부여하지 않음을 명시했다. 기존 경로, 요청·응답 필드, 오류·인증·CSRF·버전 조건은 유지하며 `Poc` 스키마 접두사와 실험용 메타데이터 이름만 정식 이름으로 바꾼다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다. 정식 FE 원본 메타데이터에는 확정된 Docs 커밋 SHA와 OpenAPI 파일의 SHA-256을 함께 기록한다.
+`openapi.yaml` 1.16.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -3793,20 +3793,20 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ## 3.10 문서 기밀 등급
 
-기밀 등급 API는 기존 세션·CSRF·Origin·멱등성 규칙을 적용한다. 일반 요청자는 자신의 요청만 보고, 승인자는 지정된 회사·독립 조직·개인 자원 범위의 요청만 본다. 권한 없는 자원은 기존 404 비노출 계약을 유지한다.
+기밀 등급 API는 기존 세션·CSRF·Origin·멱등성 규칙을 적용한다. 요청자는 자신의 요청과 결과를 보고, 독립 승인자는 지정된 관리 범위의 대기 요청만 본다. 권한 없는 자원은 기존 404 비노출 계약을 유지한다. 미리보기는 서버가 `change_mode=owner_confirmation | independent_review | unavailable`을 계산해 반환한다. 개인 전용 owner는 `owner_confirmation=true`를 명시해 본인 확인하고, 대기 없이 `owner_confirmed`로 완료한다. 팀 가입만으로 이 경로가 달라지지 않는다. context 판정 실패, 공유, 팀·회사·혼합 입력은 개인 전용이 아니며 기존 독립 승인 경로를 따른다. 공유 개인 자료는 기존 자원에 고정된 독립 검토 배정과 현재 열람 권한이 모두 유효한 경우만 기존 승인자를 재사용하고, 열람 grant만으로 지정자를 추측하지 않는다. 후보가 없으면 `unavailable`이며 하향할 수 없다.
 
 | 경로 | 계약 |
 |---|---|
 | POST /inputs/{input_id}/upload | direct 입력은 UploadLink.initial_classification(L1/L2/L3)을 지정해 즉시 적용한다. 녹음 시작도 RecordingInput.initial_classification을 필수 지정한다. 자동 수집·PC 확보는 생략하고 source와 소유 경계별 기본값을 사용한다. |
-| POST /documents/{document_id}/classification/preview | target_classification, owner_only_read, 선택적 sole_viewer_user_id, expected_policy_version을 받는다. 허용 범위의 영향 보고서 수·접근 상실 사용자 수, 현재/예상 정책 버전을 반환한다. |
+| POST /documents/{document_id}/classification/preview | target_classification, owner_only_read, 선택적 sole_viewer_user_id, expected_policy_version을 받는다. `change_mode`와 허용 범위의 영향 보고서 수·접근 상실 사용자 수, 현재/예상 정책 버전을 반환한다. |
 | PUT /sources/{source_id}/classification-defaults/{scope_type}/{scope_id} | classification_default(L1/L2/L3 또는 null), expected_policy_version을 받는다. scope_type은 personal/company/organization이다. 해당 경계의 owner·등급 관리자가 설정하며 새 수집물에만 적용한다. null·미설정은 미확정 L2로 취급한다. Idempotency-Key 필수. |
-| POST /documents/{document_id}/classification/requests | 위 필드와 reason을 받아 등급 변경을 등록한다. Idempotency-Key 필수. 상향은 즉시 적용하고 pending 승인, 하향은 기존 등급을 유지하고 pending 사전 승인을 기다린다. |
-| POST /reports/{report_id}/classification/preview | 보고서 자체의 추가 상향 영향과 입력 상속 정책을 미리 본다. 상속 최고 등급보다 낮은 값은 422로 거부한다. |
-| POST /reports/{report_id}/classification/requests | 보고서 추가 상향만 요청한다. 원본 입력의 제한·단일 열람 정책은 제거할 수 없다. |
-| GET /classification-requests | status, cursor, limit 필터를 사용한다. 요청자는 본인 요청, 승인자는 지정된 관리 범위의 대기 요청만 조회한다. |
-| POST /classification-requests/{request_id}/decision | decision=approve/reject, reason, expected_policy_version을 받는다. 요청자 자기 승인은 SELF_APPROVAL 403, stale 요청은 CLASSIFICATION_CONFLICT 409다. |
+| POST /documents/{document_id}/classification/requests | 위 필드와 reason을 받아 등급 변경을 등록한다. Idempotency-Key 필수. `change_mode=owner_confirmation`이면 owner가 `owner_confirmation=true`를 보내야 자기 분류 등급만 즉시 변경하고 `owner_confirmed`로 기록한다. `independent_review`는 기존 독립 승인, `unavailable`은 요청 거부를 따른다. |
+| POST /reports/{report_id}/classification/preview | 보고서 자체의 등급 영향과 입력 상속 정책을 미리 본다. 상속 최고 등급보다 낮은 값은 422로 거부하며 서버 판정 `change_mode`를 반환한다. |
+| POST /reports/{report_id}/classification/requests | 보고서 자체의 등급 변경을 요청한다. 개인 전용이면 owner 확인을 위해 `owner_confirmation=true`가 필요하다. 상속된 입력의 최고 등급·제한 및 단일 열람 정책은 제거할 수 없다. |
+| GET /classification-requests | status, cursor, limit 필터를 사용한다. 요청자는 본인 요청·결과를, 독립 승인자는 지정된 관리 범위의 pending 요청만 조회한다. |
+| POST /classification-requests/{request_id}/decision | pending 독립 승인 요청만 decision=approve/reject, reason, expected_policy_version으로 결정한다. 요청자 자기 승인은 SELF_APPROVAL 403, 개인 확인 완료 요청이나 stale 요청의 재결정은 CLASSIFICATION_CONFLICT 409다. |
 
-미리보기 응답은 current_classification, effective_classification, owner_only_read, sole_viewer_user_id, policy_version, 영향 건수와 decision_due_at을 반환한다. 요청 응답은 requested/current/effective 등급, status, policy_version, decision_due_at, effective_at을 반환한다. 본문·파일명·보호 값은 반환하지 않는다. 등급 변경은 요청·정책 버전·감사 이벤트를 원자적으로 저장한다.
+미리보기 응답은 `change_mode`(`owner_confirmation`, `independent_review`, `unavailable`), current/effective classification, owner_only_read, sole_viewer_user_id, policy_version, 영향 건수와 decision_due_at을 반환한다. `ClassificationRequestInput.owner_confirmation`은 optional boolean이며 `true`는 `owner_confirmation` mode의 owner에게만 허용한다. 요청 응답은 requested/current/effective 등급, status(`pending`, `approved`, `rejected`, `expired`, `owner_confirmed`), policy_version, decision_due_at, effective_at을 반환한다. `owner_confirmed`는 독립 승인·결재 결과가 아니며 owner actor를 별도 감사 이벤트로 기록하고 decision_due_at은 null이다. 본문·파일명·보호 값은 반환하지 않는다. 등급 변경은 요청·정책 버전·감사 이벤트를 원자적으로 저장한다. `ClassificationRequestInput`에 `approver_user_id`는 추가하지 않는다.
 
 <a id="schema-ClassificationSummary"></a>
 #### 기밀 등급 정책 요약 — `ClassificationSummary`
@@ -3826,7 +3826,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.15.2](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.16.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -6718,6 +6718,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.27 | 2026-12-17 | 개인 전용 owner 확인 결과·서버 판정·감사 계약 명시 |
 | 1.26 | 2026-12-17 | InputItem 응답에 필수 기밀 등급 요약을 명시 |
 | 1.25 | 2026-12-16 | 서비스 운영 grant의 기밀 문서 본문·보호값 차단 경계 명시 |
 | 1.24 | 2026-12-16 | 문서·보고서·출처 기밀 등급 API와 오류 계약 추가 |

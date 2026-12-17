@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.15 |
-| 갱신일 | 2026-12-16 |
+| 현재 버전 | 1.16 |
+| 갱신일 | 2026-12-17 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [API v1.25](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [API v1.27](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -68,12 +68,12 @@ classDiagram
 
 | 유형 | 공개 기능·책임 | 협력 |
 |---|---|---|
-| ClassificationService | 현재 자원 정책 조회, 직접/자동 수집 등급 지정, 상향·하향 요청과 독립 결정, 단일 열람자 설정, 행위별 정책 판정, 영향 재평가 등록 | AuthService, ResourcePolicy, UseCase |
+| ClassificationService | 현재 자원 정책 조회, 서버 계산 `change_mode`, `owner_confirmation=true` 개인 전용 owner 확인, 팀·회사·공유·혼합 자료의 기존 독립 결정, 단일 열람자 설정, 행위별 정책 판정, 영향 재평가 등록 | AuthService, ResourcePolicy, UseCase |
 | ClassificationPolicy | 등급·지정 출처·현재 버전·단일 열람 옵션·지정 열람자·변경 상태를 표현한다. 이 값만으로 자원 접근을 허용하지 않는다. | ResourcePolicy |
 | ClassificationSourceDefault | 출처·개인/회사/독립 조직 경계별 새 수집물 기본 등급과 정책 버전을 표현한다. 미설정은 미확정 L2다. | ClassificationService |
 | ClassificationEvent | 요청·전후 정책·행위자·승인자·결과·시각을 담는 추가 전용 보안 감사 이벤트. 내용·제목·보호 값은 보관하지 않고 180일 후 파기한다. | ClassificationService |
 
-ClassificationService는 기존 인증·업무 배정·resource grant 결과와 등급 정책을 함께 확인한다. 자원별 내용과 본문 저장은 document/report/lifecycle 책임으로 유지하며, 권한이 없으면 기존 비노출 응답을 유지한다. 요청 변경과 정책 버전 갱신·감사·영향 작업 보류는 UseCase가 원자적으로 조율한다. 모든 API와 Worker는 외부 효과 및 결과 공개 직전에 정책을 재확인한다.
+ClassificationService는 기존 인증·업무 배정·resource grant, 불변 work_context, 공유 및 연결 입력 이력을 함께 확인한다. 미리보기는 `owner_confirmation`, `independent_review`, `unavailable` 중 `change_mode`를 계산한다. 공유 자료는 자원에 이미 고정된 독립 검토 배정만 재사용하고, 개인 전용 owner 확인은 `owner_confirmation=true`와 `owner_confirmed`로 독립 승인과 구분한다. 자원별 내용과 본문 저장은 document/report/lifecycle 책임으로 유지하며, 권한이 없으면 기존 비노출 응답을 유지한다. 요청 변경과 정책 버전 갱신·감사·영향 작업 보류는 UseCase가 원자적으로 조율한다. 모든 API와 Worker는 외부 효과 및 결과 공개 직전에 정책을 재확인한다.
 
 ```mermaid
 classDiagram
@@ -776,6 +776,7 @@ classDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.16 | 2026-12-17 | 개인 전용 owner 확인과 불변 맥락 판정 책임 반영 |
 | 1.15 | 2026-12-16 | 공통 분류 정책 서비스·요청·감사 책임과 기존 권한 결합 반영 |
 | 1.14 | 2026-12-03 | 닉네임·개인 양식·고객 지원·팀 부재 조회 책임 반영 |
 | 1.13 | 2026-12-02 | 고정 DOCX 원본의 공개 범위별 필드·반복 행 매핑 책임 명시 |

@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.17 |
-| 갱신일 | 2026-12-16 |
+| 현재 버전 | 1.18 |
+| 갱신일 | 2026-12-17 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [API v1.25](api.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
+| 기준      | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [API v1.27](api.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -41,7 +41,7 @@
 
 PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.22](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
 
-각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.16](state-machine.md)을 따른다.
+각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.17](state-machine.md)을 따른다.
 
 - `uuid`: 고유 ID, `timestamptz`: UTC 시각, `jsonb`: 구조화 JSON, `text`: 문자열, `integer`/`bigint`: 정수, `boolean`: 참·거짓.
 - 개별 테이블 그림과 하단 제약이 컬럼 계약이다. 공통 컬럼은 필요한 테이블에만 직접 명시한다.
@@ -719,7 +719,7 @@ erDiagram
 | `owner_id` → [`users`](#table-users).`id`                          | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.          |
 | `template_id` → [`report_templates`](#table-report_templates).`id` | SET NULL  | 참조 해제 시 허용   | 양식 삭제 시 실행 중 생성/승인 조건 재검사. 사용 가능한 고정 정의가 없으면 해결 대기; 성공 이력은 유지. |
 
-- kind initial/revision/restore. status는 상태 전이 v1.16 §3. period_start < period_end.
+- kind initial/revision/restore. status는 상태 전이 v1.17 §3. period_start < period_end.
 - 처음 슬롯 확보 시 실행 설정 확정, 시작 후 변경 금지.
 - 다음 버전에는 기존 업무 설정과 별도 변경 승인 대상 적용.
 - queue_at은 예약 예정 시각 또는 재개 등록 시각. queue_order는 등록순. 선택 종료·탐색 확정 및 비제외 전체 valid + 1개 이상, 방식별 자료 없음 해결 후 run 잠금에서 생성 Job UQ(effect_key) 등록. 시작한 snapshot 불변.
@@ -2906,15 +2906,15 @@ erDiagram
 
 | 영역             | 원본                                       | 후속 계약                                        |
 | ---------------- | ------------------------------------------ | ------------------------------------------------ |
-| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.16 §2~3         |
-| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.16 §4          |
-| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.16 §5~7        |
-| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.16 §8               |
-| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.16 §9               |
-| 문서 기밀 등급   | BR-25~31, AT-48~57                         | [ADR-027](adr/ADR-027.md), 상태 전이 v1.16 §13  |
+| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.17 §2~3         |
+| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.17 §4          |
+| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.17 §5~7        |
+| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.17 §8               |
+| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.17 §9               |
+| 문서 기밀 등급   | BR-25~32, AT-48~58                         | [ADR-027](adr/ADR-027.md), 상태 전이 v1.17 §13  |
 | 공통 검증        | AT-22                                      | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
 
-P-01~12는 [상태 전이 v1.16](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
+P-01~12는 [상태 전이 v1.17](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
 
 ## 12. 용어 및 식별자 읽는 법
 
@@ -3107,17 +3107,20 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 |---|---|---|
 | `classification_policies` | `id`, `resource_type`, `resource_id`, `classification`(L1/L2/L3), `confirmation_state`(confirmed/unconfirmed), `owner_only_read`, `sole_viewer_user_id`, `policy_version`, `updated_by`, `updated_at` | UQ(resource_type, resource_id); policy_version ≥ 1; 단독 열람은 L3에서만 가능하며 지정 사용자는 자원 경계 안의 활성 사용자이자 기존 자원 권한 보유자. 대상은 document, recording, transcript, report |
 | `classification_source_defaults` | `id`, `source_id`, `scope_type`(personal/company/organization), `scope_id`, nullable `classification_default`(L1/L2/L3), `policy_version`, `updated_by`, `updated_at` | UQ(source_id, scope_type, scope_id); scope_id의 활성 owner·멤버십은 서비스/TX에서 검증; null 또는 설정 없음은 미확정 L2; 변경은 새 수집물에만 적용 |
-| `classification_requests` | `id`, `resource_type`, `resource_id`, `requested_by`, `requested_classification`, 단독 열람 목표, `previous_policy` JSONB, `expected_policy_version`, `status`, `reason`, `decision_due_at`, `decided_by`, `decision_reason`, `created_at`, `decided_at` | 요청자는 자기 요청을 승인할 수 없음; 상태 pending/approved/rejected/expired; 상향은 높은 정책을 즉시 적용하고 사후 승인, 하향은 승인 전 기존 정책 유지; 24시간 경과 시 높은 정책 유지 및 재알림; resource 참조는 다형성이므로 자원 존재·소유자 일치는 서비스와 같은 TX에서 확인 |
-| `classification_audit_events` | `id`, `resource_type`, `resource_id`, `actor_user_id`, `request_id`, `event_type`, `policy_version`, `before_policy` JSONB, `after_policy` JSONB, 사유, `created_at`, `expires_at` | 추가 전용; 정책 변경과 같은 TX에서 기록; 180일 뒤 파기; 제목·본문·파일명·보호 값 미저장. 탈퇴 시 사용자 접근은 즉시 회수하고 유효한 감사 기록은 만료까지 보존 |
+| `classification_requests` | `id`, `resource_type`, `resource_id`, `requested_by`, `requested_classification`, 단독 열람 목표, `previous_policy` JSONB, `expected_policy_version`, `status`, `reason`, `decision_due_at`, `decided_by`, `decision_reason`, `created_at`, `decided_at` | 상태 pending/approved/rejected/expired/owner_confirmed; Preview `change_mode`는 서버 계산값이며 저장 컬럼이 아님; 개인 전용 자료는 입력의 `owner_confirmation=true`와 owner 확인으로 owner_confirmed 처리하고 독립 승인자를 두지 않으며 `decided_by`는 null; 그 밖의 상향은 즉시 강화 후 독립 사후 승인, 하향은 독립 승인 전 기존 정책 유지; 24시간 경과 시 높은 정책 유지 및 재알림; 요청자 자기 승인을 금지; resource 참조는 다형성이므로 자원 존재·소유자 일치는 서비스와 같은 TX에서 확인 |
+| `classification_audit_events` | `id`, `resource_type`, `resource_id`, `actor_user_id`, `request_id`, `event_type`, `policy_version`, `before_policy` JSONB, `after_policy` JSONB, 사유, `created_at`, `expires_at` | 추가 전용; 정책 변경과 같은 TX에서 기록; owner 본인 확인은 `event_type=owner_confirmed`와 owner actor로 독립 승인과 구분; 180일 뒤 파기; 제목·본문·파일명·보호 값 미저장. 탈퇴 시 사용자 접근은 즉시 회수하고 유효한 감사 기록은 만료까지 보존 |
 
 자동 수집 기본 등급은 source와 개인·회사·독립 조직 경계를 결합해 `classification_source_defaults`에서 관리한다. 기본값 미설정·기존 데이터의 등급 미확정은 `unconfirmed` L2로 판정하고 확인 전 외부 AI·전달을 차단한다. 기본값 변경은 새 수집물에만 적용한다. 문서·보고서 파생물은 실제 입력 중 최고 등급과 모든 열람 제한을 상속한다. 단독 열람자가 다른 입력끼리는 결합할 수 없다. 새 원본 버전은 현재 정책을 상속한다.
 
 모든 정책 변경은 `expected_policy_version`과 멱등성을 확인하고 정책·감사·요청 상태 및 필요한 재평가 Job을 일관된 TX로 확정한다. 오래된 버전·중복 결정은 충돌 처리한다. 재평가 중이거나 정책을 판정할 수 없는 파생물은 접근을 차단한다. 기존 개인·회사·독립 조직 소유권 계약은 [§13](#13-회사-소유권구조화-보고서-추가-계약)을 따른다.
 
+개인 전용 여부는 서버가 불변 생성 `work_context`, owner 일치, 활성 제3자 공유 여부 및 연결된 실행·입력 이력을 종합해 판정한다. 새 자료의 맥락은 생성 run에서 고정한다. 기존 자료는 원본 보존 context를 우선하고, 없으면 연결 input·run·generation snapshot·report source 이력을 모두 대조한다. 하나라도 team/company/타인 소유/불명확이거나 context가 누락·모순되면 개인 전용으로 인정하지 않는다. 팀 가입으로 context를 추론하지 않는다. 개인 전용 owner 확인은 자기 분류 등급만 변경하며 상속 제한·기존 grant·보고서 완료·승인 상태를 변경하지 않는다. 공유된 개인 자료는 자료 자체에 귀속된 기존 독립 검토 배정만 재사용하며, 요청·결정 시점 모두 활성 계정·기존 열람 권한·독립성을 확인한다. 연결 보고서의 검토자를 원본 자료에 승격하지 않는다. 배정 변경·후보 모호·자원 연결 근거 부족은 `change_mode=unavailable`로 하향을 차단한다. grant나 승인 배정으로 새 본문 grant를 만들지 않는다. `owner_confirmation`과 `change_mode`는 API 계약이며 새 `approver_user_id` 컬럼은 추가하지 않는다.
+
 ## 버전 이력
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.18 | 2026-12-17 | 개인 전용 등급 owner 확인 상태와 불변 맥락 판정 기준 추가 |
 | 1.17 | 2026-12-16 | 보고서·회사 물리 delta를 기존 ERD에 통합; 분류 정책 데이터 추가 |
 | 1.16 | 2026-12-16 | 문서 기밀 등급의 정책·요청·감사 데이터와 상속·보존 제약 추가 |
 | 1.15 | 2026-12-14 | 보고서·회사 계약 확장과 정식 계약 경로 연결 |

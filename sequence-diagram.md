@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.14 |
-| 갱신일 | 2026-12-16 |
+| 현재 버전 | 1.15 |
+| 갱신일 | 2026-12-17 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.15](feature-specification.md), [유스케이스 v2.12](use-cases.md), [시스템 구조도 v2.22](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -919,31 +919,48 @@ sequenceDiagram
     participant Worker as Worker
     participant External as 외부 처리자
 
-    Owner->>API: 현재 정책 버전·목표 등급·사유 제출
+    Owner->>API: 목표 등급·정책 버전으로 변경 미리보기
+    API->>UC: 인증·CSRF 검사
+    UC->>Classify: 기존 권한·owner·업무 맥락·현재 정책 확인
+    Classify->>DB: 불변 work_context·공유 grant·연결 입력·정책 버전 조회
+    DB-->>Classify: 현재 owner/context·grant·입력 lineage·종속 자원
+    Classify-->>API: change_mode(owner_confirmation/independent_review/unavailable)
+    API-->>Owner: 변경 모드·영향 범위·정책 버전 표시
+    Owner->>API: 목표 등급·정책 버전·사유 제출; owner 모드면 owner_confirmation=true
     API->>UC: 인증·CSRF·멱등성 검증 후 요청
-    UC->>Classify: 기존 권한·경계·현재 정책 확인
-    Classify->>DB: 영향 범위와 정책 버전 읽기
-    DB-->>Classify: 현재 정책·종속 자원
-    alt 상향
+    UC->>Classify: 미리보기 이후 owner/context/grant·정책 버전 재확인
+    alt 개인 전용 판정 + owner_confirmation=true
+        UC->>DB: 자기 분류 등급 적용·owner_confirmed 요청·owner 감사 이벤트 저장
+        UC->>DB: 파생물 재평가 등록, 상속·단일 열람·grant 제한 유지
+        DB-->>UC: owner_confirmed와 정책 변경을 같은 TX로 확정
+    else independent_review
+      alt 상향
         UC->>DB: 높은 등급 즉시 적용·요청 pending·감사 이벤트 저장
         UC->>DB: 진행 중 외부 작업 보류·재평가 Job 등록
         DB-->>UC: 정책 변경 트랜잭션 확정
-    else 하향
+      else 하향
         UC->>DB: 기존 등급 유지·하향 요청 pending·감사 이벤트 저장
         DB-->>UC: 요청 저장, 기존 제한 유지
+      end
+    else unavailable 또는 확인 플래그 불일치
+        UC-->>API: CLASSIFICATION_DENIED, 정책 변경 없음
+        API-->>Owner: 변경 불가와 사유 표시
     end
     UC-->>API: 정책 버전·유효 등급·승인 상태 반환
     API-->>Owner: 처리 상태 표시
 
-    Approver->>API: 요청 승인 또는 반려
-    API->>UC: 독립 승인 권한·요청자 불일치·기대 버전 검사
-    UC->>Classify: 최신 정책과 요청 상태 재확인
-    alt 승인
-        UC->>DB: 승인 상태·정책·감사 이벤트 원자적 확정
-    else 반려
-        UC->>DB: 상향 정책 복원·나머지 입력 제한 재계산·감사 기록
-    else 24시간 초과
-        UC->>DB: 상향 등급 유지·expired 기록·관리자 재알림 예약
+    opt pending 독립 승인 요청
+        Note over Owner,Approver: 공유된 개인 자료는 이미 자원에 고정된 독립 검토 배정만 재사용한다. 현재 열람 권한을 재검사하고 grant만으로 승인자를 추측하지 않는다. 추가 approver_user_id는 없다.
+        Approver->>API: 요청 승인 또는 반려
+        API->>UC: 독립 승인 권한·요청자 불일치·기대 버전 검사
+        UC->>Classify: 최신 정책·현재 grant·요청 상태 재확인
+        alt 승인
+            UC->>DB: 승인 상태·정책·감사 이벤트 원자적 확정
+        else 반려
+            UC->>DB: 상향 정책 복원·나머지 입력 제한 재계산·감사 기록
+        else 승인자 없음·권한 회수·24시간 초과
+            UC->>DB: 결정 거부·기존 등급 유지; 기한 초과면 expired 기록·재알림
+        end
     end
 
     Worker->>Classify: 외부 호출·렌더·송신 전 행위 정책 확인
@@ -965,7 +982,7 @@ sequenceDiagram
     end
 ```
 
-기존 resource 권한이 없는 요청은 기존 비노출 응답을 유지한다. 상향 반려는 상속된 최고 등급을 다시 계산하며, 정책 복원만으로 대기 송신을 재개하지 않는다. 감사 이벤트 저장 실패, stale policy_version, 중복 멱등 키는 전체 상태 변경을 거부한다.
+기존 resource 권한이 없는 요청은 기존 비노출 응답을 유지한다. 새 자료는 생성 당시 run의 불변 context, 기존 자료는 보존 context 또는 연결 input/run/generation snapshot/report source 이력을 모두 확인한다. 팀 가입만으로 개인 맥락을 바꾸지 않으며 맥락을 증명하지 못하면 개인 전용 경로를 허용하지 않는다. 상향 반려는 상속된 최고 등급을 다시 계산하며, 정책 복원만으로 대기 송신을 재개하지 않는다. 등급 변경과 보고서 `finalized`/`approved`·승인 snapshot·외부 전달 상태는 독립적이다. 감사 이벤트 저장 실패, stale policy_version, 중복 멱등 키는 전체 상태 변경을 거부한다.
 
 ## 15. 추적 관계와 확인 사항
 
@@ -978,7 +995,7 @@ sequenceDiagram
 | SQ-10~11 | DF-05, UC-05 | 증빙 규칙·독립 판정·SSE/채널 |
 | SQ-12~13 | DF-06, UC-06 | 백업·복원·보존·개인 및 팀 삭제 |
 | SQ-14 | UC-07 | 운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
-| SQ-15 | UC-08, AT-48~57 | 등급 변경·독립 승인·정책 재판정·외부 효과 차단 |
+| SQ-15 | UC-08, AT-48~58 | 개인 전용 owner 확인·독립 승인·정책 재판정·외부 효과 차단 |
 
 원본 추적·가이드·설정·단어집은 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
 
@@ -987,6 +1004,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.15 | 2026-12-17 | 개인 전용 owner 확인과 독립 승인 경로 분리 |
 | 1.14 | 2026-12-16 | SQ-15 등급 변경 승인·Worker 실행 시점 재판정 흐름 추가 |
 | 1.13 | 2026-12-03 | 운영 로그인, 고객 문의·Gmail 답변, 개인 양식과 팀 부재 조회 흐름 반영 |
 | 1.12 | 2026-12-02 | 고정 양식 조회와 무결성 검증을 생성·출력 순서에 반영 |

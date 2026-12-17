@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.2 |
-| 갱신일 | 2026-12-16 |
+| 현재 버전 | 1.3 |
+| 갱신일 | 2026-12-17 |
 | 책임 | 모듈 경계와 구조화 보고서의 데이터 흐름 |
 | 기준 | [OpenAPI](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [시스템 구조](system-architecture.md) |
 | 상태 | 현행 설계 기준 |
@@ -93,6 +93,7 @@ class PdfRenderer(Protocol):
 2. 기존 입력 완료 Job에서 모든 자료를 검증한다. prepared snapshot 고정 후 계산 및 LLM 작성은 DB TX 밖. 결과 확정 TX에서 현재 scope/lease/권한을 확인하고 immutable body와 검수 Job을 같이 저장한다.
 3. FE는 기존 `startEdit/saveDraft/heartbeat/commitEdit` 사용. 클라이언트가 받은 사실값은 표시만 한다. 서버가 base의 facts/provenance digest를 보존하며 authored/표/스타일만 병합한다. 낡은 revision/draft_version은 기존 409.
 4. 개인 완료는 개인 owner+private 정책+최신/dirty/필수 필드/슬롯 검사를 하고 finalization/상태/슬롯을 TX로 확정한다. PDF 없이 완료 가능. `personal_export`는 실제 PDF Job이며 승인 효과 없음. 외부 전달·증빙 배정은 독립 승인 필요.
+   보고서 완료와 기밀 등급 변경은 별도 명령·감사 이벤트다. 완료는 기밀 등급이나 공유·전달 권한을 낮추지 않으며, 등급 변경은 `finalized`/`approved` 상태·승인 snapshot·승인 파일을 변경하지 않는다. 개인 전용 등급 변경은 [기밀 등급 정책](feature-specification.md#321-문서-기밀-등급)의 서버 판정과 owner 확인을 따르며, 입력 상속 제한과 외부 전달 검증은 그대로 적용한다.
 5. 독립 검토는 audience별 안전한 투영을 고정 출력으로 만든다. 승인 TX에 latest/digest/독립 검토자/회사 authz/실제 파일/첨부를 검증한다. 승인 파일을 변경하지 않고 기존 delivery/storage/evidence/reminder 경로를 사용한다. 실패한 단계만 복구한다. 퇴사 또는 권한 회수는 reporting-ownership.md를 따른다.
 
 ## 기존 코드 변경 위치
