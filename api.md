@@ -1893,7 +1893,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ### 3.4 보고서·검토
 
-출력 DTO의 `BoundDocument.print_layout.charts[*].legend_inset_pt`는 composition-bar 범례의 좌우 여백(pt)이다. 생략하면 0을 사용하며, 렌더링 후 범례 너비는 32pt 이상이어야 한다. 필드와 값 범위는 OpenAPI의 `PrintLayout`을 기준으로 한다.
+출력 DTO의 `BoundDocument.print_layout.charts[*].legend_inset_pt`는 composition-bar 범례의 좌우 여백(pt)이다. 값은 0~32pt이며, 생략하면 0을 사용한다. 렌더링 후 범례 너비는 32pt 이상이어야 한다. 필드와 값 범위는 OpenAPI의 `PrintLayout`을 기준으로 한다.
 
 | 기능 | 메서드·경로 |
 |---|---|
