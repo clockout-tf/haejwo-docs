@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.4 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 1.5 |
+| 갱신일 | 2026-12-18 |
 | 책임 | 모듈 경계와 구조화 보고서의 데이터 흐름 |
-| 기준 | [OpenAPI 1.17.0](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [시스템 구조](system-architecture.md) |
+| 기준 | [OpenAPI 1.22.0](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [시스템 구조](system-architecture.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -75,6 +75,16 @@ class PdfRenderer(Protocol):
 
 `PreparedInputs`에는 실제 document/transcript version, 해시, 정규화 version, 역할/타입, 데이터 범위와 권한 snapshot을 포함한다. `CalculatedFacts`는 facts map, evidence map, 경고, 누락 상태다. `GenerationContract`는 template version/digest, authored schema, writing guide, 검증된 facts와 허용 원문/evidence ID만 포함한다. LLM 응답은 authored + 작성 근거/후속 업무 후보만 받는다. 일반 `facts` 쓰기는 허용하지 않는다. 모델별 Structured Output 제한으로 등록 schema를 그대로 제공할 수 없으면 허용된 전용 출력 subset으로 변환 후 full server validation한다. 추정·요청 시작·사용량 추적·unknown 처리 계약을 바꾸지 않는다. 모델 성공 결과를 다른 스키마에 맞추려고 자동으로 임의 보정하지 않는다.
 
+## 입력 역할과 예약 snapshot
+
+`InputRole`은 양식 작성자가 고정된 양식 버전마다 정의하는 안정 `id`, 화면 표시용 `display_name`·`guidance`, 허용 `formats`·`columns`, 업무 키와 필수 여부를 담는다. 실행자·일정·AI는 역할 정의나 필수 여부를 바꾸지 않는다. 계산에 실제로 필요한 역할은 `required=true`여야 한다.
+
+`InputRoleMapping`은 자동 수집용 `role_id`, 허용 출처 ID와 역할별 제목 조건만 담는다. 서버는 출처가 현재 owner/업무 범위에 포함되고 활성 권한이 있는지 확인한다. 허용 형식·열 검사를 마친 유효 후보가 하나일 때만 자동 연결한다. 후보가 없거나 모호하면 사용자 선택을 기다리며 AI는 역할을 추론하지 않는다. 직접·회사 라이브러리 자료는 사용자가 실제 `InputSelection.role_id`로 연결한다.
+
+같은 Run에서 같은 raw SHA-256 bytes는 계산에서 한 번만 집계하지만 별도 입력의 source, owner, 권한과 provenance는 보존한다. 다른 파일의 업무 레코드는 `key_columns`와 고정 계산 규칙으로 중복 제거하고 불명확하면 계산하지 않는다. 빠진 필수 역할은 같은 Run을 대기시켜 보완 후 재개하며 선택 역할 누락은 표시 후 진행할 수 있다. 녹음/전사는 계산 의존 자료를 대체하지 않는다.
+
+`schedule_occurrences.settings_snapshot`은 회차 생성 시 schedule/template version과 digest, scope, source IDs, role mapping을 고정한다. 회차 시작·수집·계산 및 외부 효과마다 현재 권한·기밀 정책을 확인한다. snapshot은 권한이나 source 접근을 부여하지 않는다.
+
 `VerifiedAudience`는 서버가 현재 역할/공개 그룹/근거 접근으로 만든 값이다. `ProjectedData`는 허용된 블록과 사실/작성값, 렌더에 필요한 자산만 포함한다. 접근 가능한 원문만 인용한다. `FrozenRenderContext`는 revision/template/definition digest, audience key, 고정 config digest, 렌더러/폰트/페이지 설정을 포함한다. `RenderedPdf`는 실제 PDF bytes, SHA256, 페이지 수, 검증 경고다. 렌더러는 업무 정책, AI 계산, 수신자 결정, 승인 상태를 처리하지 않는다.
 
 ## DTO와 양식 바인딩
@@ -106,6 +116,7 @@ class PdfRenderer(Protocol):
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.5 | 2026-12-18 | 입력 역할·역할별 자동 수집·계산 준비 게이트와 예약 회차 snapshot 동기화 |
 | 1.4 | 2026-12-17 | flow_v2 최초 초안 범위와 회사 AI 비용 게이트 동기화 |
 | 1.3 | 2026-12-16 | 구조화 보고서의 사실·작성 분리와 개인 완료 경계 반영 |
 

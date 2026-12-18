@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.21 |
+| 현재 버전 | 1.22 |
 | 갱신일 | 2026-12-18 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.33](api.md), [OpenAPI 1.21.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준      | [기능 요구사항 v3.22](feature-specification.md), [유스케이스 v2.18](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.34](api.md), [OpenAPI 1.22.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -41,7 +41,7 @@
 
 PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.22](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
 
-각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.20](state-machine.md)을 따른다.
+각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.21](state-machine.md)을 따른다.
 
 - `uuid`: 고유 ID, `timestamptz`: UTC 시각, `jsonb`: 구조화 JSON, `text`: 문자열, `integer`/`bigint`: 정수, `boolean`: 참·거짓.
 - 개별 테이블 그림과 하단 제약이 컬럼 계약이다. 공통 컬럼은 필요한 테이블에만 직접 명시한다.
@@ -454,7 +454,7 @@ erDiagram
         uuid owner_id FK "NULL 허용 · 공용이면 NULL, 개인이면 소유자"
         text template_key "같은 소유 범위 안에서 버전을 묶는 키"
         integer version "버전"
-        jsonb schema "양식 항목·형식 정의"
+        jsonb schema "양식 항목·형식 및 버전별 입력 역할 정의"
         boolean enabled "활성화"
         timestamptz created_at "양식 버전 최초 등록 시각 UTC"
     }
@@ -471,7 +471,7 @@ erDiagram
 - 기존 전역 유일 제약을 부분 유일 인덱스 두 개로 교체한다. 공용은 `UNIQUE(template_key, version) WHERE owner_id IS NULL`, 개인은 `UNIQUE(owner_id, template_key, version) WHERE owner_id IS NOT NULL`이다. 서로 다른 소유자는 공용 양식이나 다른 사람과 같은 키로 v1을 가질 수 있다.
 - 승인된 양식의 항목·형식·검증 규칙은 버전별로 관리한다.
 - 버전별 DOCX 위치·반복 행 매핑은 등록 정의의 비공개 스키마 확장 키 `x-docx-mapping`에 둔다. 공개 `Template.schema`를 만드는 모든 조회는 이 키를 제외한다. 기존 공개 `title`·`sections`를 읽는 클라이언트와 저장된 정의를 지원한다.
-- 양식별 필수 입력 파일 지정 필드/테이블 없음.
+- 별도 필수 입력 파일 목록 필드/테이블은 두지 않는다. 입력 역할과 required 여부는 변경 불가능한 양식 버전 정의에 저장하고, 실행자는 해당 role_id에 자료를 연결한다. 계산 필수 의존 역할은 required=true여야 한다.
 
 신규 선택 목록은 활성 버전 중 공용이거나 작성자가 소유한 행만 반환한다. 상세 조회와 즉시·예약 업무 시작 시에도 버전 ID로 소유 범위를 확인한다. 등록 충돌·버전 활성화는 같은 소유 범위와 키 안에서 처리한다. 개인 등록 기능은 후속이며 해당 기능에서 서버가 인증된 사용자를 소유자로 지정한다.
 
@@ -805,6 +805,7 @@ erDiagram
         bigint registration_order "동률 회차의 등록 순서"
         text status "예약 실행 회차의 처리 상태"
         bigint schedule_version "정기 일정 버전"
+        jsonb settings_snapshot "회차 생성 시 확정한 양식·정의 digest·범위·출처·입력 역할 매핑 snapshot"
         uuid template_override_id FK "NULL 허용 · 미실행 회차 양식 변경"
         boolean template_override_missing "변경 양식 참조 제거 여부"
         timestamptz started_at "시작 시각 · NULL 허용"
@@ -822,6 +823,7 @@ erDiagram
 | `template_override_id` → [`report_templates`](#table-report_templates).`id` | SET NULL | 허용 | 삭제 전 접근 차단과 missing=true를 같은 트랜잭션에서 확정한다. NULL 전환 뒤 과거 양식으로 자동 복구하지 않고 해당 미실행 회차를 재선택 대기로 유지한다. |
 
 - UQ(schedule_id,scheduled_at), UQ(registration_order) 또는 DB sequence.
+- `settings_snapshot`은 생성 시점의 schedule_version, 양식 버전·definition_digest, 보고 범위, input modes/source IDs, role_mappings의 source_ids·title_query 및 일정 기본값을 보존한다. snapshot은 권한을 부여하지 않으며 회차 시작·수집·계산·외부 효과 직전에 현재 owner·멤버십·source·분류 정책을 다시 검사한다. 시작된 회차는 변경하지 않는다.
 - `template_override_id`는 `report_templates.id`를 참조한다. NULL이고 missing=false면 원래 일정 버전의 양식을 사용한다. missing=true면 재선택 대기다. 유효한 새 override 설정 시 missing=false로 바꾼다. 기존 회차는 NULL과 false로 이관하며 다른 설정은 원래 일정 버전에서 읽는다. 접근 차단된 양식은 실행하지 않는다. 시작 후 수정 금지.
 - 예정 기간 불변. started/cancelled 종결.
 - 보존: [R90](#r90).
@@ -1309,10 +1311,12 @@ erDiagram
         text input_key "선택한 입력 자료 중복 방지 키"
         text source_kind "실제 입력 자료의 출처 종류"
         uuid document_version_id FK "원본 문서 버전 식별자 · NULL 허용"
+        uuid company_document_version_id FK "명시 선택한 회사 라이브러리 원본 버전 · NULL 허용"
         uuid transcript_id FK "전사 식별자 · NULL 허용"
         text status "실제 선택 입력 자료의 처리 상태"
         text error_code "실패 원인 식별 코드 · NULL 허용"
         uuid source_id FK "등록 Drive/PC 출처 · NULL 허용"
+        text role_id "고정 양식 버전의 입력 역할 ID · NULL 허용"
         text external_id "외부 파일 식별자 · NULL 허용"
         uuid upload_id FK "직접 업로드 예약 식별자 · NULL 허용"
         uuid recording_id FK "선택 녹음 식별자 · NULL 허용"
@@ -1332,6 +1336,7 @@ erDiagram
 | ---------------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
 | `run_id` → [`workflow_runs`](#table-workflow_runs).`id`                      | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 | `document_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL  | 허용 | 필요한 입력을 실패/해결 대기로 변경. 제외된 입력은 다시 valid로 만들지 않음.                           |
+| `company_document_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL | 허용 | 회사 라이브러리 원본 접근이 끊기면 새 수집·계산을 중단하고 같은 회차의 보완/재개를 요청한다. |
 | `transcript_id` → [`transcripts`](#table-transcripts).`id`                   | SET NULL  | 허용 | 전사 근거가 사라지면 필요한 입력만 해결 대기. 성공 초안은 재생성하지 않음.                             |
 | `source_id` → [`sources`](#table-sources).`id`                               | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 | `upload_id` → [`upload_reservations`](#table-upload_reservations).`id`       | SET NULL  | 허용 | 업로드 임시 예약 삭제로 확정 원본 참조를 다시 지우지 않는다.                                           |
@@ -1343,7 +1348,8 @@ erDiagram
 - 보고서당 자료 20개 한도, 녹음 조각은 입력 자료 개수로 각각 세지 않는다.
 - 동시 추가는 run 잠금.
 - 실패 원인 보존.
-- 생성 경계에서 drive/pc는 소유·종류·활성 상태의 `source_id`와 `external_id`, direct는 `client_filename`, recording은 같은 실행에 속한 `recording_id`를 필수 검증한다. 명시 제외 경계는 신뢰된 수행자와 `excluded_at`을 함께 기록한다. DB CHECK는 출처 종류, drive/pc의 비-FK `external_id`, direct의 `client_filename`, 상태와 제외 시각의 일관성, valid 상태의 본문/전사 참조를 검증한다. 참조 FK인 `source_id`, `recording_id`, `excluded_by`는 부모 물리 삭제 시 `SET NULL`을 허용하므로 CHECK에서 필수로 만들지 않는다. `excluded_by`가 NULL이어도 제외 사실과 시각은 유지한다. `input_items`는 필수 `run_id` 참조가 남아 있는 동안 만료 삭제를 대기하며, 자체 최소 행으로 축소하지 않는다. 생성 snapshot 후 입력 변경 금지. upload_id는 예약 연결 후 기록하고 역참조는 명시적으로 해제한다.
+- 생성 경계에서 drive/pc는 소유·종류·활성 상태의 `source_id`와 `external_id`, direct는 `client_filename`, recording은 같은 실행에 속한 `recording_id`, company_library는 회사 소유·동일 owner 범위의 `company_document_version_id`를 필수 검증한다. 역할 연결은 고정 양식 버전의 `role_id`와 허용 형식·열로 검사한다. 명시 제외 경계는 신뢰된 수행자와 `excluded_at`을 함께 기록한다. DB CHECK는 출처 종류, 상태·제외 시각 및 valid 상태의 본문/전사 참조 일관성을 검증한다. 참조 FK는 부모 물리 삭제 시 `SET NULL`을 허용하므로 CHECK에서 필수로 만들지 않는다. `excluded_by`가 NULL이어도 제외 사실과 시각은 유지한다. `input_items`는 필수 `run_id` 참조가 남아 있는 동안 만료 삭제를 대기하며, 자체 최소 행으로 축소하지 않는다. 생성 snapshot 후 입력 변경 금지. upload_id는 예약 연결 후 기록하고 역참조는 명시적으로 해제한다.
+- 같은 실행에서 정규화 전 원본 바이트의 SHA-256이 같으면 계산 입력은 한 번만 집계하지만 각 `input_items`·source·owner·권한·근거 출처는 유지한다. 이는 기존 독립 논리 파일 참조별 저장량 산정을 변경하지 않는다. 서로 다른 바이트의 입력은 별도 버전으로 남기고, 교차 파일 업무 레코드는 고정 업무 키·계산 규칙으로 중복 제거한다. 불명확하면 입력 준비를 보류한다.
 - 보존: [R90](#r90).
 
 <a id="table-recordings"></a>
@@ -2954,16 +2960,17 @@ erDiagram
 
 | 영역             | 원본                                       | 후속 계약                                        |
 | ---------------- | ------------------------------------------ | ------------------------------------------------ |
-| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.20 §2~3         |
-| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.20 §4          |
-| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.20 §5~7        |
-| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.20 §8               |
-| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.20 §9               |
-| 문서 기밀 등급   | BR-25~32, AT-48~58                         | [ADR-027](adr/ADR-027.md), 상태 전이 v1.20 §13  |
-| 회사 AI 공용 예산·flow_v2 최초 초안 | BR-33/34, AT-59/60 | [ADR-029](adr/ADR-029.md), 상태 전이 v1.20 §4, API v1.28 |
+| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.21 §2~3         |
+| 파일·입력·음성   | BR-04~06/38~39, AT-01~04/06/07/34/64       | 업로드·PC·전사 읽기, 상태 전이 v1.21 §4          |
+| 보고서·승인·전달 | BR-07~10/18/37, AT-08~14/23/24/27/36/63    | 수정·승인·전달 계약, 상태 전이 v1.21 §5~7        |
+| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.21 §8               |
+| 삭제·복구        | BR-15~17/36, AT-15~17/20/31/33/62          | 백업·삭제 계약, 상태 전이 v1.21 §9               |
+| 문서 기밀 등급   | BR-25~32/35, AT-48~58                       | [ADR-027](adr/ADR-027.md), 상태 전이 v1.21 §13  |
+| 회사 AI 공용 예산·flow_v2 최초 초안 | BR-33/34, AT-59/60 | [ADR-029](adr/ADR-029.md), 상태 전이 v1.21 §4, API v1.34 |
+| 입력 역할·예약 회차 | BR-38~40, AT-64/65 | 일정·자료 역할, 상태 전이 v1.21 §2~4 |
 | 공통 검증        | AT-22                                      | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
 
-P-01~12는 [상태 전이 v1.20](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
+P-01~12는 [상태 전이 v1.21](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
 
 ## 12. 용어 및 식별자 읽는 법
 
@@ -3051,7 +3058,8 @@ erDiagram
 | <code>job_attempts</code> | <code>usage_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>usage_actor_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code> | CHECK <code>usage attribution: usage_company_id nonnull => usage_user_id null; existing personal/unattributed semantics preserved</code> |
 | <code>resource_grants</code> | <code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code> | CHECK <code>owner_company_id when company resource; active membership and same owner verified in TX</code> |
 | <code>report_outputs</code> | <code>purpose</code> · text · NULL · DEFAULT "review"<br><code>render_spec_digest</code> · text · NULL<br><code>document_digest</code> · text · NULL<br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL | CHECK <code>purpose IN ('review','personal_export') for live rows</code> |
-| <code>input_items</code> | <code>role_id</code> · text · NULL<br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
+| <code>input_items</code> | <code>role_id</code> · text · NULL<br><code>company_document_version_id</code> · uuid · NULL · FK <code>document_versions.id ON DELETE SET NULL</code><br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL | company_library source must reference a company-owned version matching the run owner |
+| <code>schedule_occurrences</code> | <code>settings_snapshot</code> · jsonb · NOT NULL for new live rows | snapshot contains schedule/template/scope/source/role-mapping versions; no authorization grant |
 | <code>edit_sessions</code> | <code>assignment_epoch</code> · bigint · NULL<br><code>authz_revision</code> · bigint · NULL |  |
 | <code>audio_chunks</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
 | <code>transcripts</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
@@ -3169,6 +3177,7 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.22 | 2026-12-18 | 예약 회차 설정 snapshot과 입력 역할·회사 라이브러리 원본 관계 추가 |
 | 1.21 | 2026-12-18 | 보고서 Revision·배정 검토자·WARN 집합에 결속된 민감 경고 확인 기록 추가 |
 | 1.20 | 2026-12-17 | 백업 패키지 참조의 최종 재인가·임시 객체 정리 경계 명시 |
 | 1.19 | 2026-12-17 | 기존 job_attempts 회사 비용 귀속·예약 원장을 공용 예산 정책에 연결 |

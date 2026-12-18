@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.11 |
+| 현재 버전 | 1.12 |
 | 갱신일 | 2026-12-18 |
 | 책임 | 요구사항·인수 조건·작업 및 합반 목표/인계 증빙의 설계 부합 여부 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [시스템 구조](system-architecture.md), [API](api.md), [ERD](erd.md), [OpenAPI](openapi.yaml), [ADR-029](adr/ADR-029.md), [개발 백로그](backlog.md) |
@@ -115,6 +115,8 @@
 | AT-61 | [BL-047](backlog.md#bl-047) |
 | AT-62 | [BL-030](backlog.md#bl-030), [BL-032](backlog.md#bl-032), [BE PR #271](https://github.com/clockout-tf/haejwo-be/pull/271) |
 | AT-63 | [BE #265](https://github.com/clockout-tf/haejwo-be/issues/265) |
+| AT-64 | [BL-006](backlog.md#bl-006), [BL-007](backlog.md#bl-007), [BL-008](backlog.md#bl-008), [BL-009](backlog.md#bl-009), [BL-010](backlog.md#bl-010), [BL-012](backlog.md#bl-012), [BL-017](backlog.md#bl-017) |
+| AT-65 | [BL-006](backlog.md#bl-006), [BL-007](backlog.md#bl-007), [BL-012](backlog.md#bl-012), [BL-013](backlog.md#bl-013), [BL-017](backlog.md#bl-017) |
 
 ## 합반 목표 및 인계 증빙
 
@@ -167,6 +169,7 @@
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.12 | 2026-12-18 | 입력 역할·예약 snapshot·필수 보완 재개 AT-64/65 추적 추가 |
 | 1.11 | 2026-12-18 | BE #265 민감 WARN 확인·전달 경합 AT-63 추적 추가 |
 | 1.10 | 2026-12-17 | 백업 임시 S3·최종 재인가·정리 재처리 AT-62 추적 추가 |
 | 1.9 | 2026-12-17 | ClassificationRequest.can_decide AT-61 추적 추가 |

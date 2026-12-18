@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.33 |
+| 현재 버전 | 1.34 |
 | 갱신일 | 2026-12-18 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.21.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.22](feature-specification.md), [유스케이스 v2.18](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.22.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -1466,7 +1466,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 - 화면: 선택 종료 여부 및 모든 선택 자료·전사 준비 상태를 표시한다.
 - 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
 
-- 선택 종료 기록, 전체 확보·추출·전사 완료 및 탐색 확정 후 자동 생성 Job 한 번 등록.
+- 선택 종료·탐색 확정 후 자동 생성 Job을 한 번 등록한다. 역할 정의 양식은 모든 필수 역할과 유효 입력 1개 이상이 준비되어야 하며 선택 역할 누락은 표시 후 진행한다. 역할 없는 기존 양식은 비제외 전체 선택 입력의 확보·추출·전사가 완료되어야 한다.
 
 <a id="op-listDocuments"></a>
 #### 원본 문서 검색·조회
@@ -3919,7 +3919,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.21.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.22.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4179,6 +4179,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `reviewer_id` | UUID | 선택 / 불허 | 업무별 독립 보고서 검토자 식별자 |
 | `recipients` | [`RecipientInput`](#schema-RecipientInput) 목록 | 필수 / 불허 | 수신 대상 목록 |
 | `input_source_ids` | UUID 목록 | 필수 / 불허 | 자동 수집에 사용하는 입력 위치 식별자 목록 |
+| `role_mappings` | [`InputRoleMapping`](#schema-InputRoleMapping) 목록 | 선택 / 불허 | 선택한 양식 역할별 자동 수집 출처·검색 조건. automatic 입력 모드에서는 자동 수집 역할마다 설정한다. |
 | `output_source_ids` | UUID 목록 | 필수 / 불허 | 외부 저장에 사용하는 위치 식별자 목록 |
 | `input_modes` | 문자열(열거값) 목록 | 필수 / 불허 | 녹음·자동 수집·직접 입력 선택 목록<br>- 중복 금지<br>- 최소 항목 수 1<br>- 최대 항목 수 3 |
 
@@ -4315,7 +4316,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 #### 보고서 양식 — `Template`
 
 - 보고서 양식. schema는 공개 항목·형식과 검증 규칙을 반환한다.
-- 필수 입력 파일 정의 없음.
+- 입력 역할과 필수 여부는 고정 양식 버전에서 정의하며 실행자와 일정은 덮어쓸 수 없다. 기계 계약은 OpenAPI의 `InputRole`·`InputRoleMapping`을 따른다.
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
@@ -4324,6 +4325,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `version` | 32비트 정수 | 필수 / 불허 | 버전 |
 | `title` | 문자열 | 필수 / 불허 | 실제 제목 |
 | `schema` | 객체 | 필수 / 불허 | 양식 항목·형식 정의 |
+| `input_roles` | [`InputRole`](#schema-InputRole) 목록 | 선택 / 불허 | 이 양식 버전에서 사용 가능한 입력 역할 정의. flow_v2는 고정 계산 계획의 역할을, 일반 양식은 버전별 역할 정의를 반환한다. |
 
 <a id="schema-DeviceInput"></a>
 #### 등록 기기 입력 — `DeviceInput`
@@ -4377,6 +4379,8 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `kind` | 문자열(열거값) | 필수 / 불허 | 작성 실행 시작 사유 |
 | `status` | 문자열(열거값) | 필수 / 불허 | 업무 작성 실행의 상태 |
 | `input_modes` | 문자열(열거값) 목록 | 필수 / 불허 | 해당 실행에 적용된 입력 방식. 사용자 현재 기본값과 구분. |
+| `role_mappings` | [`InputRoleMapping`](#schema-InputRoleMapping) 목록 | 선택 / 불허 | 실행에 고정된 역할별 자동 수집 출처·검색 조건 |
+| `calculation_input_roles` | [`InputRole`](#schema-InputRole) 목록 | 선택 / 불허 | 작성 담당자가 자료를 선택할 때 사용하는 고정 양식 버전의 역할 정의. 검토자·수신자 응답에서는 생략한다. |
 | `period_start` | UTC 시각 | 필수 / 불허 | 보고 기간 시작 |
 | `period_end` | UTC 시각 | 필수 / 불허 | 보고 기간 종료 |
 | `deadline_at` | UTC 시각 / null | 필수 / 허용 | 마감 시각 |
@@ -4386,7 +4390,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `state_version` | 64비트 정수 | 필수 / 불허 | 사용자에게 보이는 확정 상태 변경 번호 |
 | `input_selection_closed_at` | UTC 시각 / null | 필수 / 허용 | 입력 선택을 종료한 시각. 미종료면 null. |
 | `selection_finalized_at` | UTC 시각 / null | 필수 / 허용 | 자동 탐색 종료 및 실제 수집 대상 목록 확정 시각. |
-| `input_ready` | 참/거짓 | 필수 / 불허 | 선택 종료·탐색 확정·전체 비제외 입력 유효·유효 입력 1개 이상 및 선택 방식별 0건 해결 여부를 DB에서 계산 |
+| `input_ready` | 참/거짓 | 필수 / 불허 | 선택 종료·탐색 확정·유효 입력 존재 여부를 서버가 계산. 역할 양식은 모든 필수 역할 준비를 요구하고 선택 역할 누락은 차단하지 않는다. 역할이 없는 기존 양식은 기존 전체 선택 입력 준비 규칙을 유지. |
 | `error` | [`Error`](#schema-Error) / null | 선택 / 허용 | 해결 대기 원인 |
 
 **열거값 의미**
@@ -4415,7 +4419,9 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `template_id` | UUID | 필수 / 불허 | 작성자가 선택할 수 있는 활성 양식의 버전 ID. 업무 시작 시 권한을 확인하고 실행에 고정한다. |
+| `title_query` | 문자열 | 선택 / 불허 | 자동 수집 제목 검색 조건. 역할별 설정이 있으면 `role_mappings`의 조건을 우선한다. |
 | `source_ids` | UUID 목록 | 필수 / 불허 | 입력·저장 위치 식별자 목록 |
+| `role_mappings` | [`InputRoleMapping`](#schema-InputRoleMapping) 목록 | 선택 / 불허 | 자동 수집 역할별 출처·검색 조건. 각 source_id는 이 요청의 `source_ids`에 포함되어야 한다. |
 | `period_start` | UTC 시각 | 선택 / 불허 | 보고 기간 시작 |
 | `period_end` | UTC 시각 | 선택 / 불허 | 보고 기간 종료 |
 | `deadline_at` | UTC 시각 | 선택 / 불허 | 마감 시각 |
@@ -4483,6 +4489,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `id` | UUID | 필수 / 불허 | 예약 실행 회차의 고유 ID. |
+| `schedule_version` | 64비트 정수 | 필수 / 불허 | 회차 생성 시 고정한 정기 일정 버전 |
 | `schedule_id` | UUID / null | 필수 / 허용 | 정기 일정 식별자 연결이 삭제된 유효 이력에서만 null. 실행에 필요한 참조가 없으면 신규 동작 금지. |
 | `scheduled_at` | UTC 시각 | 필수 / 불허 | 예약 시각 |
 | `period_start` | UTC 시각 | 필수 / 불허 | 보고 기간 시작 |
@@ -4585,6 +4592,8 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 |---|---|
 | [실제 선택 입력](#schema-InputSelection) | `InputSelection` |
 | [선택한 개별 자료의 실제 상태](#schema-InputItem) | `InputItem` |
+| [입력 역할별 자동 수집 설정](#schema-InputRoleMapping) | `InputRoleMapping` |
+| [양식 입력 역할](#schema-InputRole) | `InputRole` |
 | [자료 재확보·제외 조작](#schema-InputAction) | `InputAction` |
 | [선택 범위 종료](#schema-SelectionClosed) | `SelectionClosed` |
 | [서버 작업 상태](#schema-Job) | `Job` |
@@ -4616,7 +4625,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 #### 실제 선택 입력 — `InputSelection`
 
 - 실제 선택 입력.
-- Drive/PC는 등록 출처와 외부 파일 ID, 직접 입력은 파일명, 녹음은 녹음 ID 필수.
+- Drive/PC는 등록 출처와 외부 파일 ID, 직접 입력은 파일명, 녹음은 녹음 ID, 회사 라이브러리는 권한 있는 회사 문서 버전 ID가 필요하다.
 - 실패 전후 동일 입력 대상의 식별 정보를 유지한다.
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
@@ -4627,6 +4636,8 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `upload_id` | UUID | 선택 / 불허 | 업로드 식별자 |
 | `recording_id` | UUID | 선택 / 불허 | 녹음 식별자 |
 | `client_filename` | 문자열 | 선택 / 불허 | 사용자가 제공한 파일명<br>- 최소 길이 1<br>- 최대 길이 255 |
+| `company_document_version_id` | UUID | 선택 / 불허 | `company_library` 자료에서 사용자가 명시 선택한 회사 문서 버전 |
+| `role_id` | 문자열 | 선택 / 불허 | 고정 양식 버전의 입력 역할 ID. 직접·라이브러리 자료를 역할에 연결할 때 지정한다. |
 
 **열거값 의미**
 
@@ -4636,12 +4647,16 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `source_kind` | `pc` | 브라우저 PC |
 | `source_kind` | `direct` | 직접 입력 |
 | `source_kind` | `recording` | 녹음 |
+| `source_kind` | `company_library` | 권한 있는 회사 라이브러리 버전 |
 
 **조건부 검증**
 
 - `source_kind` = `drive` / `pc` → 필수: `source_id`, `external_id`
 - `source_kind` = `direct` → 필수: `client_filename`
 - `source_kind` = `recording` → 필수: `recording_id`
+- `source_kind` = `company_library` → 필수: `company_document_version_id`; `source_id`, `external_id`, `upload_id`, `recording_id`는 함께 보낼 수 없다.
+
+입력 역할 ID는 현재 실행에 고정된 양식 정의와 일치해야 한다. 자동 수집은 같은 역할의 유효 후보가 하나일 때만 연결하고, 후보가 없거나 모호하면 사용자 해결을 요청한다. 파일명 일치나 AI 역할 추론은 사용하지 않는다.
 
 <a id="schema-InputItem"></a>
 #### 선택한 개별 자료의 실제 상태 — `InputItem`
@@ -4658,6 +4673,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `status` | 문자열(열거값) | 필수 / 불허 | 실제 선택 자료의 확보 상태 |
 | `classification` | [`ClassificationSummary`](#schema-ClassificationSummary) | 필수 / 불허 | 실제 선택 자료의 기밀 등급 정책 요약 |
 | `document_version_id` | UUID / null | 필수 / 허용 | 원본 문서 버전 식별자 |
+| `company_document_version_id` | UUID / null | 필수 / 허용 | 사용자가 명시 선택한 회사 라이브러리 원본 버전 |
 | `transcript_id` | UUID / null | 필수 / 허용 | 전사 식별자 |
 | `error_code` | 문자열 / null | 필수 / 허용 | 실패 원인 식별 코드 |
 | `source_id` | UUID / null | 필수 / 허용 | 선택 자료가 속한 등록 Drive/PC 출처 ID. |
@@ -4668,6 +4684,40 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `excluded_at` | UTC 시각 / null | 필수 / 허용 | 작성자가 해당 입력을 명시적으로 제외한 시각. |
 | `excluded_by` | UUID / null | 필수 / 허용 | 해당 입력을 명시적으로 제외한 작성자의 ID. |
 | `error` | [`Error`](#schema-Error) / null | 필수 / 허용 | 서버가 기록한 실제 확보 오류. error_code와 일치. |
+| `role_id` | 문자열 | 선택 / 불허 | 고정 양식 버전에 연결된 입력 역할 ID. 검색 자동 연결 또는 사용자 선택 결과. |
+
+<a id="schema-InputRoleMapping"></a>
+#### 입력 역할별 자동 수집 설정 — `InputRoleMapping`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `role_id` | 문자열 | 필수 / 불허 | 고정 양식 버전에 정의된 안정 입력 역할 ID |
+| `source_ids` | UUID 목록 | 필수 / 불허 | 업무/일정 기본 설정에 포함된 등록 출처 중 역할에 사용할 출처<br>- 최소 1개, 최대 20개<br>- 중복 금지 |
+| `title_query` | 문자열 | 필수 / 불허 | 역할별 제목의 대소문자 무시 부분 일치 조건. 빈 문자열은 지정 출처 전체를 뜻한다. 최대 200자. |
+
+일정은 이 값을 회차별 설정 snapshot에 고정한다. 수동 직접 입력과 라이브러리 선택은 `InputSelection.role_id`로 연결한다. 같은 role_id 매핑 중복, 권한 없는 source, 상위 설정에 포함되지 않은 source는 거절한다.
+
+<a id="schema-InputRole"></a>
+#### 양식 입력 역할 — `InputRole`
+
+OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역할은 양식 작성자가 버전별로 정의한다.
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `id` | 문자열 | 필수 / 불허 | 실행·계산·사용자 연결에 쓰는 안정 역할 ID |
+| `display_name` | 문자열 | 필수 / 불허 | 선택 화면에 표시할 역할 이름 |
+| `guidance` | 문자열 | 필수 / 불허 | 사용자가 역할에 연결할 자료에 대한 안내 |
+| `formats` | 문자열 목록 | 필수 / 불허 | 허용 파일 형식 |
+| `columns` | 객체 목록 | 필수 / 불허 | 허용 열과 값 형식. 각 열은 양식 버전의 고정된 열 정의를 따른다. |
+| `key_columns` | 문자열 목록 | 필수 / 불허 | 같은 업무 레코드 중복 제거에 사용하는 키 열 |
+| `time_column` | 문자열 / null | 필수 / 허용 | 시간 범위를 적용할 열. 지정하지 않으면 null |
+| `timezone` | 문자열 | 필수 / 불허 | 시간 열 값의 해석 시간대 |
+| `duplicate_policy` | 문자열(열거값) | 필수 / 불허 | 같은 역할 안의 동일 레코드 중복 처리 정책 |
+| `required` | 참/거짓 | 필수 / 불허 | 이 양식 버전의 필수 여부. 양식 작성자만 정하며 계산 필수 의존성은 참이어야 한다. |
+
+`formats`: `csv`, `json`, `jsonl`, `parquet`, `text_document`. `duplicate_policy`: `reject` 또는 `dedupe_identical`.
+
+`InputRoleMapping`에는 필수 여부를 넣지 않는다. `display_name`·`guidance`는 입력 역할 ID와 별개이며 파일명과 일치할 필요가 없다. 일반·계산형 양식 모두 역할 목록을 양식 버전에 고정한다.
 
 **열거값 의미**
 
@@ -6802,8 +6852,8 @@ Content-Type: application/json
 ### 5.3 보고서·증빙·알림
 
 - `input_modes`: 실제 선택한 녹음(`recording`), 자동 수집(`automatic`), 직접 입력(`direct`). `InputSelection`은 실제 선택 대상, `SelectionClosed`는 선택 종료를 기록한다.
-- 선택 종료·목록 확정·전체 비제외 입력 유효 및 유효 입력 1개 이상을 서버가 함께 검사한다. 실패 자료는 재확보/명시 제외로 해결하며 검색 0건은 실제 실패로 기록하지 않는다. 생성 Job 중복 등록 금지.
-- `ReportBody`는 미확정 담당자·기한·증빙 조건의 후보/근거를 허용한다. `ConfirmedReportBody`는 승인 시 서버에서 실제 가입자·필수 항목·권한을 검증한다. `SourceRef.locator`는 원문 내부 위치다. 양식별 필수 입력 파일 지정·전사 편집·AI 재생성은 제공하지 않는다.
+- 선택 종료·목록 확정·필수 역할의 유효 입력 및 유효 입력 1개 이상을 서버가 함께 검사한다. 선택 역할 누락은 표시 후 진행할 수 있다. 역할이 없는 기존 양식은 전체 비제외 선택 입력 유효 규칙을 유지한다. 검색 0건은 실제 실패로 기록하지 않고 생성 Job 중복 등록을 금지한다.
+- `ReportBody`는 미확정 담당자·기한·증빙 조건의 후보/근거를 허용한다. `ConfirmedReportBody`는 승인 시 서버에서 실제 가입자·필수 항목·권한을 검증한다. `SourceRef.locator`는 원문 내부 위치다. 입력 역할의 필수 여부는 양식 작성자가 버전별로 정하며, 전사 편집·AI 재생성은 제공하지 않는다.
 
 - `/approvals/{approval_id}/delivery`: 승인별 개별 메시지 접수·실패·불명확과 외부 저장 결과를 구분한다. P-03 핵심 대상 접수 후 증빙 활성화는 BR-10/11과 상태 전이 7~8절을 따른다.
 - `EvidenceSubmit`은 링크·설명·정의된 값만 입력한다. 증빙 파일 업로드/다운로드 및 AI 증빙 계약은 없다. `EvidenceDecision`은 실제 제출 또는 유효 Gmail/수신 확인 이벤트를 근거로 기록한다.
@@ -6853,6 +6903,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.34 | 2026-12-18 | 입력 역할 메타데이터·역할별 자동 수집·회사 라이브러리 연결 및 예약 snapshot 계약 추가 |
 | 1.33 | 2026-12-18 | 민감 WARN 안전 요약·배정 검토자 확인 API와 승인 후 전달 대기/재개 계약 추가 |
 | 1.32 | 2026-12-18 | PrintLayout 범례 여백과 기밀 오류 카탈로그 계약 추가 |
 | 1.31 | 2026-12-17 | 복구용 백업의 내부 S3 임시 저장·최종 정책 재검증 계약 추가 |

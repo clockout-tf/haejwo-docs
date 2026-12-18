@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 3.3 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 3.4 |
+| 갱신일 | 2026-12-18 |
 | 책임 | BL 작업 묶음·담당 팀·3일 실행 계획·요구사항/이슈/인수 연결 |
 | 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [요구사항 추적](requirements-traceability.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
@@ -152,7 +152,7 @@ PC·모바일에서 카드 크기 조절, 18종 테마, 날짜별 스티커·월
 
 **구현 확인:** 공용 양식 [BE PR #118](https://github.com/clockout-tf/haejwo-be/pull/118)·[#120](https://github.com/clockout-tf/haejwo-be/pull/120), 개인 양식 [#139](https://github.com/clockout-tf/haejwo-be/pull/139)가 dev에 병합됐다. 실제 S3·KMS와 원본 이관 검증은 [BE #130](https://github.com/clockout-tf/haejwo-be/issues/130)에서 진행한다.
 
-**수용 기준:** 검증된 MD·DOCX 쌍만 활성화한다. 신규 버전 등록에 백엔드 재배포가 필요 없어야 한다. 이전 회차의 양식 ID 및 승인 PDF·해시는 보존한다. 활성 `flow_v2`의 최초 AI 작성 범위와 계산·원본 보호는 [BL-017](#bl-017) 및 AT-60을 따른다. 실제 S3 연동 결과와 격리 어댑터 시험을 구분한다.
+**수용 기준:** 검증된 MD·DOCX 쌍만 활성화한다. 신규 버전 등록에 백엔드 재배포가 필요 없어야 한다. 이전 회차의 양식 ID 및 승인 PDF·해시는 보존한다. 일반·`flow_v2` 양식의 입력 역할 ID·표시명·안내·허용 형식/열·필수 여부는 작성자만 버전별로 정하며 실행자·일정은 변경할 수 없다. 계산 필수 의존성은 선택화할 수 없다. flow_v2 최초 초안 범위와 계산·원본 보호는 [BL-017](#bl-017) 및 AT-60을 따른다. 실제 S3 연동 결과와 격리 어댑터 시험을 구분한다.
 
 - [ ] `BL-006-T01` Alembic으로 소유자 FK·소유 범위별 유일 제약과 자산 관계를 추가한다. 기존 공용 버전 ID가 유지되는지 확인한다. 운영 스크립트로 원본 8개를 등록해 해시를 대조하고 중복·동시 등록·부분 실패를 시험한다.
 - [ ] `BL-006-T02` 4종의 JSON Schema·DOCX 필드와 반복 행을 대조한다. 주간 비고 보존, 지출 행·총액 서버 계산, 실제 생성 PDF와 정기 예약 회차를 검증한다.
@@ -161,7 +161,7 @@ PC·모바일에서 카드 크기 조절, 18종 테마, 날짜별 스티커·월
 
 - [ ] `BL-006-T05` 개인 양식의 원본·매핑 검증, 소유권, 활성 상태 응답, 버전 고정, 공유 blob·소유자별 저장량 및 삭제·탈퇴 처리를 구현·검증한다. 원본 만료 회차의 재선택 안내, 사용자 동의에 따른 미실행 회차 양식만 갱신, 시작·갱신 경합과 기존 승인본 보존을 검증한다. [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)
 
-**인수 연결:** AT-01, AT-08, AT-12, AT-30, AT-33, AT-35, AT-60 · **GitHub:** [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87), [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [BE #25](https://github.com/clockout-tf/haejwo-be/issues/25), [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26)
+**인수 연결:** AT-01, AT-08, AT-12, AT-30, AT-33, AT-35, AT-60, AT-64 · **GitHub:** [BE #87](https://github.com/clockout-tf/haejwo-be/issues/87), [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [BE #25](https://github.com/clockout-tf/haejwo-be/issues/25), [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26)
 
 <a id="bl-007"></a>
 ### BL-007 | 원클릭 업무 시작·입력 분기·설정 고정
@@ -170,11 +170,11 @@ PC·모바일에서 카드 크기 조절, 18종 테마, 날짜별 스티커·월
 
 **목표:** 양식 선택 후 녹음/자동 수집/직접 입력 단독·병행을 지원. 원클릭은 시작 간소화이며 사람 승인·권한·선택 종료를 생략하지 않는다.
 
-**수용 기준:** 녹음 단독·자료 단독·병행, Drive/PC 단독/병행과 직접 파일 입력. 마이크는 녹음 시만. 시작 당시 양식/기간/출처/검색/검토자·수신자 후보/설정 버전 고정. 동일 시작 키 중복 금지, 진행·오류·재개 표시.
+**수용 기준:** 녹음 단독·자료 단독·병행, Drive/PC 자동 수집, 직접 파일 및 권한 있는 회사 라이브러리 입력. 사용자가 직접/라이브러리 자료를 역할에 연결하고 자동 수집은 역할별 source·검색 조건을 고정한다. 마이크는 녹음 시만. 시작 당시 양식/기간/출처/검색/검토자·수신자 후보/설정 버전 고정. 동일 시작 키 중복 금지, 진행·오류·재개 표시. 파일명과 역할명 일치 및 AI 임의 배정은 요구하지 않는다.
 
 - [ ] `BL-007-T01` 입력 조합·스냅샷·중복 시작 시험(1–2일).
 
-**인수 연결:** AT-01, AT-05, AT-06, AT-35 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #20](https://github.com/clockout-tf/haejwo-fe/issues/20), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
+**인수 연결:** AT-01, AT-05, AT-06, AT-35, AT-64, AT-65 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #20](https://github.com/clockout-tf/haejwo-fe/issues/20), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
 
 <a id="bl-008"></a>
 ### BL-008 | Drive 자동 탐색·색인·실제 수집
@@ -183,12 +183,12 @@ PC·모바일에서 카드 크기 조절, 18종 테마, 날짜별 스티커·월
 
 **목표:** 승인한 Drive 폴더를 읽기 전용으로 탐색하고 Elasticsearch에 사용자별 허용 메타데이터를 임시 색인한다. 제목 후보와 실제 바이트/본문 확보를 분리한다.
 
-**수용 기준:** 깊이 0~5, 숨김·시스템·외부 바로가기 제외; 기간·폴더·제목으로 검색. 매번 다운로드/공유 권한 재확인, Docs export 구분. 사용자 격리·회수/삭제 반영·색인만으로 접근 금지; 0건·미확보 구분. Google 실제 읽기와 색인 검증.
+**수용 기준:** 깊이 0~5, 숨김·시스템·외부 바로가기 제외; 기간·폴더·역할별 제목으로 검색. 매번 다운로드/공유 권한 재확인, Docs export 구분. 사용자 격리·회수/삭제 반영·색인만으로 접근 금지; 역할별 유효 후보 1개만 자동 연결하고 0건·모호 후보는 선택 요청. Google 실제 읽기와 색인 검증.
 
 - [ ] `BL-008-T01` 실계정 Drive/검색 격리(1–2일).
 - [ ] `BL-008-T02` 권한 회수·깊이·0건 시험(1일).
 
-**인수 연결:** AT-01, AT-02, AT-03, AT-04, AT-06 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23), [BE #35](https://github.com/clockout-tf/haejwo-be/issues/35)
+**인수 연결:** AT-01, AT-02, AT-03, AT-04, AT-06, AT-64 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23), [BE #35](https://github.com/clockout-tf/haejwo-be/issues/35)
 
 <a id="bl-009"></a>
 ### BL-009 | PC 승인 폴더·기기·브라우저 명령
@@ -197,28 +197,28 @@ PC·모바일에서 카드 크기 조절, 18종 테마, 날짜별 스티커·월
 
 **목표:** Chrome/Edge 우선 HTTPS/localhost 환경에서 사용자가 승인한 일반 PC 폴더를 읽고 필요한 파일만 서버 제출한다. 입력 읽기와 출력 쓰기를 분리한다.
 
-**수용 기준:** IndexedDB 핸들 계정·기기별 저장, 서버는 식별자만. 복수 폴더·권한 재검사·재승인 사용자 조작·깊이 제한. 미접속/미지원/철회/이동/실패 구분. 브라우저 종료 시 신규 수집/감시 불가. 명령 claim/epoch/결과 대조로 지연 결과 차단.
+**수용 기준:** IndexedDB 핸들 계정·기기별 저장, 서버는 식별자만. 복수 폴더·권한 재검사·재승인 사용자 조작·깊이 제한. 미접속/미지원/철회/이동/실패 구분. 오프라인이면 가능한 출처를 먼저 수집하고 필수 PC 역할만 대기시켜 같은 Run에서 재접속 후 재개한다. 브라우저 종료 시 신규 수집/감시 불가이며 상주 앱 없음. 명령 claim/epoch/결과 대조로 지연 결과 차단.
 
 - [ ] `BL-009-T01` 실제 Chrome/Edge 폴더 승인·복구 검증(2일).
 - [ ] `BL-009-T02` 잘못된 기기·오래된 claim 시험(1일).
 
-**인수 연결:** AT-01, AT-02, AT-04, AT-06, AT-14 · **GitHub:** [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #20](https://github.com/clockout-tf/haejwo-be/issues/20), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
+**인수 연결:** AT-01, AT-02, AT-04, AT-06, AT-14, AT-64, AT-65 · **GitHub:** [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #20](https://github.com/clockout-tf/haejwo-be/issues/20), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
 
 <a id="bl-010"></a>
 ### BL-010 | 직접 업로드·형식 추출·용량/중복 관리
 
 **담당 팀:** BE/FE/보안 · **스프린트 계획:** S3 · **선행:** BL-007 · **우선:** P0
 
-**목표:** Docs export/DOCX 문단·표/텍스트 PDF/TXT를 같은 확보·검증 경로로 처리. 직접 파일 입력은 외부 연동 없이 지원.
+**목표:** Docs export/DOCX 문단·표/텍스트 PDF/TXT와 권한 있는 회사 라이브러리 원본을 같은 확보·검증 경로로 처리. 직접 파일 입력은 외부 연동 없이 지원.
 
-**수용 기준:** MIME/실제 파싱/빈 본문/손상/암호화/초과 구분. 20개/보고서, 50 MB/파일, 2 GiB/사용자 논리 참조. 50MB×독립 참조3=150MB, 재사용은 재계량 없음. SHA-256 물리 중복 제거 시에도 타인 존재 노출 금지, 동시 예약 원자 검사. OCR 사용자 기능 제외.
+**수용 기준:** MIME/실제 파싱/빈 본문/손상/암호화/초과 구분. 20개/보고서, 50 MB/파일, 2 GiB/사용자 논리 참조. 50MB×독립 참조3=150MB, 재사용은 재계량 없음. 같은 Run의 SHA-256 동일 raw bytes는 계산에 1회만 포함하되 각 source·owner·권한·근거를 보존한다. 다른 바이트는 별도 자료/버전이다. 다른 파일의 겹친 업무 레코드는 고정 키·계산 규칙으로 중복 제거하고 모호하면 계산을 보류한다. SHA-256 물리 중복 제거 시 타인 존재 노출 금지, 동시 예약 원자 검사. OCR 사용자 기능 제외.
 
 - [ ] `BL-010-T01` 형식별 표/한글/실패 fixture(1일).
 - [ ] `BL-010-T02` 동시 quota·중복·권한 시험(1–2일).
 
 PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복 문자열, 빈 셀·병합 범위와 페이지별 구조 불확실성을 검증한다. 선 없는 표·복잡한 중첩 표·회전·다단 문서와 스캔 PDF는 별도 검증이 필요하다. [BE PR #45](https://github.com/clockout-tf/haejwo-be/pull/45)의 PoC는 제공된 두 자료에 한정되며 인수 완료를 뜻하지 않는다.
 
-**인수 연결:** AT-01, AT-03, AT-06 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #21](https://github.com/clockout-tf/haejwo-be/issues/21), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
+**인수 연결:** AT-01, AT-03, AT-06, AT-64 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #21](https://github.com/clockout-tf/haejwo-be/issues/21), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
 
 <a id="bl-011"></a>
 ### BL-011 | 원본 버전·중요 문서 변경 추적
@@ -239,28 +239,28 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **담당 팀:** BE/FE · **스프린트 계획:** S3 · **선행:** BL-007,BL-010 · **우선:** P0
 
-**목표:** 선택 종료와 자동 탐색/실제 선택 목록 확정, 비제외 문서 확보·추출 및 선택 녹음 전사 전체 완료 후 유효 입력 1개 이상일 때만 최초 생성·검수 자동 실행.
+**목표:** 선택 종료와 자동 탐색/실제 선택 목록 확정 후 필수 역할의 유효 입력·서버 계산을 준비하고 모든 필수 조건이 충족된 경우에만 최초 생성·검수를 실행한다.
 
-**수용 기준:** 3개 중 1개 실패, 전사 진행 중, 선택 미종료, 검색 0건 미해결이면 생성 금지. 재확보/명시 제외 후 재검사; 모두 제외/무효 시 차단. 검색 0건 해결(범위 변경·추가·방식 변경)과 AI 근거 부족 후보 구분. 전달 전용 첨부는 생성 게이트와 구분하되 승인 전 확보. 실행 잠금·effect_key로 최초 생성 1회.
+**수용 기준:** 필수 역할 누락·필수 입력 실패·전사 진행 중·선택 미종료면 같은 Run을 알림과 함께 대기시키고 사용자 보완 후 재개한다. 선택 역할 누락·실패는 표시 후 진행한다. 양식 역할이 없는 기존 계약은 기존 전체 비제외 선택 입력 gate를 유지한다. 모두 제외/무효면 차단한다. 검색 0건과 AI 근거 부족 후보를 구분한다. 전달 전용 첨부는 생성 게이트와 구분하되 승인 전 확보한다. 성공 단계 중복 없이 실행 잠금·effect_key로 최초 생성 1회.
 
 - [ ] `BL-012-T01` 경쟁 조건·실패/제외/0건·녹음 조합 테스트(2일).
 - [ ] `BL-012-T02` 오류·재개 UI 확인(1일).
 
-**인수 연결:** AT-01, AT-06, AT-08 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
+**인수 연결:** AT-01, AT-06, AT-08, AT-64 · **GitHub:** [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #15](https://github.com/clockout-tf/haejwo-fe/issues/15), [BE #23](https://github.com/clockout-tf/haejwo-be/issues/23)
 
 <a id="bl-013"></a>
 ### BL-013 | 정기 보고·시간대·활성 슬롯·대기열
 
 **담당 팀:** BE/FE · **스프린트 계획:** S4 · **선행:** BL-007,BL-012 · **우선:** P0
 
-**목표:** 매일/매주/매월 예약은 자동 수집→전체 준비→생성/검수→독립 검토 요청. 소유자당 승인 전 슬롯 1개, 다른 사람 검토/후속 처리 독립.
+**목표:** 권한 있는 활성 공용·개인·독립 팀·회사·회사 소속 팀의 일반/계산형 양식을 예약한다. 회차 snapshot에 schedule/template version·digest·scope·source·role mapping을 고정하고 자동 수집→준비→서버 계산→초안/최초 검수→사용자 수정·기존 완료/승인으로 진행한다.
 
-**수용 기준:** IANA→UTC, 말일/공휴일, DST 중복 첫 시각 1회/없는 시각 최초 유효 시각, [직전 예정,이번 예정) 기본 기간·첫 회차 이전 주기, 지연 회차 원기간, 설정 변경 이후 회차. 예약/수정 재개 공통 대기 순서(시각/등록순), 즉시 업무 추월·자동 대기 금지. 승인/명시 종료 시 해제, 후속 발송/저장 원자 등록, 회차 중복 방지·미실행 취소.
+**수용 기준:** IANA→UTC·기존 말일/공휴일/DST·기간 정책을 유지한다. 일정 변경은 신규 회차에 적용하며 기존 회차 snapshot은 무단 변경하지 않는다. 기존 명시 `apply_template_to_pending`만 미실행 회차 적용 경로로 유지한다. 필수 입력 누락은 같은 회차 대기·보완·재개, 선택 누락은 표시 후 진행한다. 예약 자동 녹음 0건. 원본/계산 변경은 통지하고 반영 선택 시 별도 버전·재검토하며 수정본을 덮어쓰지 않는다. 예약/수정 재개 공통 대기 순서, 기존 슬롯·발송/저장·취소 경계를 유지한다. Q4 경고 확인·기밀·독립 승인·최신 권한 재검사와 owner별 예산/실패·unknown 정책 회귀.
 
 - [ ] `BL-013-T01` 시간대/DST/누락 회차 시험(1일).
 - [ ] `BL-013-T02` 동시 슬롯/승인·재개/취소 시험(2일).
 
-**인수 연결:** AT-05, AT-30 · **GitHub:** [FE #20](https://github.com/clockout-tf/haejwo-fe/issues/20), [BE #31](https://github.com/clockout-tf/haejwo-be/issues/31)
+**인수 연결:** AT-05, AT-30, AT-65 · **GitHub:** [FE #20](https://github.com/clockout-tf/haejwo-fe/issues/20), [BE #31](https://github.com/clockout-tf/haejwo-be/issues/31)
 
 <a id="bl-014"></a>
 ### BL-014 | 녹음 5초 조각·오프라인 복구
@@ -269,12 +269,12 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **목표:** 개인·회의 모드에서 마이크 승인 후 5초 조각 로컬 임시 저장/서버 전송. 전송되지 않은 조각과 저장된 구간을 복구한다.
 
-**수용 기준:** 120분/256 MiB와 실제 허용량 중 낮은 값, 80% 경고(설계 기본값) 및 안전 중단. 조각 ID/seq/hash 중복·누락 검사, 수신 ACK 후 로컬 정리. 단절 재전송, 브라우저 강제 종료 후 저장 구간 복구 및 누락 안내. 마이크 거절·무음·장치·전사 실패 구분, 외부 처리 안내. 종료 후 녹음 불가.
+**수용 기준:** 120분/256 MiB와 실제 허용량 중 낮은 값, 80% 경고(설계 기본값) 및 안전 중단. 조각 ID/seq/hash 중복·누락 검사, 수신 ACK 후 로컬 정리. 단절 재전송, 브라우저 강제 종료 후 저장 구간 복구 및 누락 안내. 마이크 거절·무음·장치·전사 실패 구분, 외부 처리 안내. 녹음/STT는 보고서 근거이며 계산 필수 입력 역할을 대체하지 않는다. 일정은 녹음을 자동 시작하지 않는다. 종료 후 녹음 불가.
 
 - [ ] `BL-014-T01` 브라우저 실제 녹음/권한/단절·강제종료(2일).
 - [ ] `BL-014-T02` 상한·저장 부족·중복 시험(1일).
 
-**인수 연결:** AT-01, AT-07 · **GitHub:** [FE #16](https://github.com/clockout-tf/haejwo-fe/issues/16), [BE #24](https://github.com/clockout-tf/haejwo-be/issues/24)
+**인수 연결:** AT-01, AT-07, AT-64, AT-65 · **GitHub:** [FE #16](https://github.com/clockout-tf/haejwo-fe/issues/16), [BE #24](https://github.com/clockout-tf/haejwo-be/issues/24)
 
 <a id="bl-015"></a>
 ### BL-015 | STT·읽기 전용 근거·음성 압축
@@ -283,12 +283,12 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 **목표:** 전사 원문·자동 보정·발화 시간 구간을 분리해 읽기 전용 제공. 관련 자료·단어집 활용 및 불확실 핵심값 표시.
 
-**수용 기준:** 전사 편집/화자 구분 금지; 보고서 이름/금액/날짜/담당자만 사람이 수정. 무손실 원천 FLAC 우선, 손실 Opus 원형 유지, 압축/복원 결과·저장량 기록. large-v3-turbo CPU INT8 기준, ADR 조건 미충족 시 small 검토. 실제 개인/회의 음성 품질·CPU·메모리·시간 측정.
+**수용 기준:** 전사 편집/화자 구분 금지; 보고서 이름/금액/날짜/담당자만 사람이 수정. 음성 전사는 근거 입력이며 필수 계산 역할을 만족시키지 않는다. 무손실 원천 FLAC 우선, 손실 Opus 원형 유지, 압축/복원 결과·저장량 기록. large-v3-turbo CPU INT8 기준, ADR 조건 미충족 시 small 검토. 실제 개인/회의 음성 품질·CPU·메모리·시간 측정.
 
 - [ ] `BL-015-T01` 음성 표본·압축·구간 검증(1일).
 - [ ] `BL-015-T02` CPU 모델 벤치마크(2일).
 
-**인수 연결:** AT-07, AT-08, AT-34 · **GitHub:** [FE #16](https://github.com/clockout-tf/haejwo-fe/issues/16), [BE #24](https://github.com/clockout-tf/haejwo-be/issues/24)
+**인수 연결:** AT-07, AT-08, AT-34, AT-64 · **GitHub:** [FE #16](https://github.com/clockout-tf/haejwo-fe/issues/16), [BE #24](https://github.com/clockout-tf/haejwo-be/issues/24)
 
 <a id="bl-016"></a>
 ### BL-016 | 팀 단어집·팀 권한·버전 적용
@@ -316,7 +316,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 - [ ] `BL-017-T01` 구조화 스키마/후속 후보·근거 검증(1일).
 - [ ] `BL-017-T02` 실제 OpenAI 호출·정상/악성 문서 회귀(2일).
 
-**인수 연결:** AT-01, AT-06, AT-08, AT-60 · **GitHub:** [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26), [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #17](https://github.com/clockout-tf/haejwo-fe/issues/17), [BE #25](https://github.com/clockout-tf/haejwo-be/issues/25), [BE #36](https://github.com/clockout-tf/haejwo-be/issues/36)
+**인수 연결:** AT-01, AT-06, AT-08, AT-60, AT-64, AT-65 · **GitHub:** [Docs #26](https://github.com/clockout-tf/haejwo-docs/issues/26), [FE #14](https://github.com/clockout-tf/haejwo-fe/issues/14), [FE #17](https://github.com/clockout-tf/haejwo-fe/issues/17), [BE #25](https://github.com/clockout-tf/haejwo-be/issues/25), [BE #36](https://github.com/clockout-tf/haejwo-be/issues/36)
 
 <a id="bl-018"></a>
 ### BL-018 | AI 비용·한도·오류·재검수
@@ -780,6 +780,7 @@ PDF 추출은 [ADR-017](adr/ADR-017.md) 기준으로 문단·표·위치, 반복
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 3.4 | 2026-12-18 | 입력 역할 필수 정책·업무키 중복 제거·회차 snapshot·Q5/Q6 인수 연결 추가 |
 | 3.3 | 2026-12-17 | BL-030 내부 S3 임시 백업 경계·AT-62·PR #271 검증 기준 연결 |
 | 3.2 | 2026-12-17 | BL-047에 서버 판정 can_decide 및 AT-61 연결 |
 | 3.1 | 2026-12-17 | 회사 AI 공용 예산과 flow_v2 최초 초안 수용 기준 연결 |
