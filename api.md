@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.34 |
+| 현재 버전 | 1.35 |
 | 갱신일 | 2026-12-18 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.22](feature-specification.md), [유스케이스 v2.18](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.22.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.23](feature-specification.md), [유스케이스 v2.19](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.22.1](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -3919,7 +3919,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.22.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.22.1](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4705,8 +4705,8 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `id` | 문자열 | 필수 / 불허 | 실행·계산·사용자 연결에 쓰는 안정 역할 ID |
-| `display_name` | 문자열 | 필수 / 불허 | 선택 화면에 표시할 역할 이름 |
-| `guidance` | 문자열 | 필수 / 불허 | 사용자가 역할에 연결할 자료에 대한 안내 |
+| `display_name` | 문자열 | 선택 / 불허 | 선택 화면에 표시할 역할 이름. 생략 시 `id`를 표시한다. 존재할 때 기존 1~200자 제한을 적용한다. |
+| `guidance` | 문자열 | 선택 / 불허 | 사용자가 역할에 연결할 자료에 대한 안내. 생략 시 안내 UI를 숨긴다. 존재할 때 기존 최대 2,000자 제한을 적용한다. |
 | `formats` | 문자열 목록 | 필수 / 불허 | 허용 파일 형식 |
 | `columns` | 객체 목록 | 필수 / 불허 | 허용 열과 값 형식. 각 열은 양식 버전의 고정된 열 정의를 따른다. |
 | `key_columns` | 문자열 목록 | 필수 / 불허 | 같은 업무 레코드 중복 제거에 사용하는 키 열 |
@@ -4717,7 +4717,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 
 `formats`: `csv`, `json`, `jsonl`, `parquet`, `text_document`. `duplicate_policy`: `reject` 또는 `dedupe_identical`.
 
-`InputRoleMapping`에는 필수 여부를 넣지 않는다. `display_name`·`guidance`는 입력 역할 ID와 별개이며 파일명과 일치할 필요가 없다. 일반·계산형 양식 모두 역할 목록을 양식 버전에 고정한다.
+`InputRoleMapping`에는 필수 여부를 넣지 않는다. `display_name`·`guidance`는 입력 역할 ID와 별개이며 파일명과 일치할 필요가 없다. 두 필드가 생략되어도 안정 ID와 필수/선택 판정은 유지한다. 일반·계산형 양식 모두 역할 목록을 양식 버전에 고정한다.
 
 **열거값 의미**
 
@@ -6903,6 +6903,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.35 | 2026-12-18 | OpenAPI 1.22.1 InputRole 표시명·안내 선택 계약 동기화 |
 | 1.34 | 2026-12-18 | 입력 역할 메타데이터·역할별 자동 수집·회사 라이브러리 연결 및 예약 snapshot 계약 추가 |
 | 1.33 | 2026-12-18 | 민감 WARN 안전 요약·배정 검토자 확인 API와 승인 후 전달 대기/재개 계약 추가 |
 | 1.32 | 2026-12-18 | PrintLayout 범례 여백과 기밀 오류 카탈로그 계약 추가 |
