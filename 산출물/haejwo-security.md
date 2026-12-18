@@ -129,7 +129,7 @@ flowchart LR
 | SR-03 | 입력 지시문은 시스템 규칙·권한·수신자·승인을 변경하지 못하게 하고 구조화 출력 검사 | T-02 | 높음 | 풀스택·보안 | 일부 반영(지시문 분리·구조화 출력만, 입력 가드레일 없음) |
 | SR-04 | 독립 승인 및 최신 정식본·dirty·출력·구성 해시·유효 첨부 검증 | T-03, 04 | 높음 | 풀스택·보안 | 구현 완료, 검증 완료 |
 | SR-05 | 유효 승인 스냅샷으로만 전달, 수신자별 필터·별도 MIME·파생본 해시 | T-03, 04 | 높음 | 풀스택·보안 | 일부 반영(수신자별 필터 검증 완료, 주소 형식 검증 없음, 첨부 판정 확인 필요) |
-| SR-06 | Secret을 저장소·이미지·로그에 남기지 않고 런타임에 주입하며 출력·로그의 민감정보를 보호한다. | T-05, 11 | 높음 | 풀스택·인프라·보안 | 일부 반영(로그·계측 민감정보 차단 구현(BE #33), AI 출력 민감정보 보호 없음. Secret 런타임 주입은 구현됨) |
+| SR-06 | Secret을 저장소·이미지·로그에 남기지 않고 런타임에 주입하며 출력·로그의 민감정보를 보호한다. | T-05, 11 | 높음 | 풀스택·인프라·보안 | 일부 반영(로그·계측 민감정보 차단 구현(BE #33), Secret 런타임 주입 구현. AI 출력 민감정보 보호는 생성·검수·전달 경로 `sensitive_guard`로 1차 구현·배포(be #258), 고위험 형식값 생성 단계 차단 확인(2026-12-18, VUL-01 §3-1). 문맥 판단·등급별 warn/mask·전달 단계는 잔여) |
 | SR-07 | OIDC·state/PKCE/Origin/CSRF 및 권한 회수 후 접근 차단 | T-06 | 중간 | 풀스택·보안 | 구현 완료 |
 | SR-08 | Job 실행권·멱등성 및 불명확 외부 효과 대조 | T-08 | 중간 | 풀스택·인프라·보안 | 구현 완료 |
 | SR-09 | 독립 운영 권한, 최소 운영 데이터, 민감 조회/변경 감사 | T-09 | 중간 | 풀스택·보안 | 일부 반영(운영 감사 있음, 팀 격리 측정 필요) |
@@ -153,7 +153,7 @@ flowchart LR
 | --- | --- |
 | 프로젝트명 | 해줘 — 지능형 문서 요약 및 딜리버리 앱 |
 | 팀명 | 칼퇴추진위원회 |
-| 검증 대상 버전 | 개선 전 haejwo-be@7e85218, haejwo-fe@3bd04ec (AI 시나리오는 haejwo-be@d3b288e) / 개선 후 haejwo-be@9f18916(VUL-08~10), haejwo-be@8850ced(VUL-14), haejwo-be@29edca7(VUL-03·16), haejwo-fe@e8eb50e(VUL-04·11) / 배포 통합 환경 재검증은 VUL-01 조치(haejwo-be #258) 병합 전 기준선 |
+| 검증 대상 버전 | 개선 전 haejwo-be@7e85218, haejwo-fe@3bd04ec (AI 시나리오는 haejwo-be@d3b288e) / 개선 후 haejwo-be@9f18916(VUL-08~10), haejwo-be@8850ced(VUL-14), haejwo-be@29edca7(VUL-03·16), haejwo-fe@e8eb50e(VUL-04·11) / 배포 통합 환경 재검증은 VUL-01 조치(haejwo-be #258) 병합 전(2026-12-17)을 기준선으로 하고, VUL-01 재측정은 #258 배포 후(2026-12-18)에 수행 |
 | 검증 기간 | 2026-12-02 ~ 2026-12-08 로컬 측정, 2026-12-17 배포 통합 환경 재검증, 2026-12-18 VUL-01 배포 재측정(§3-1). VUL-15 등 미조치 항목은 조치 반영 후 추가 재검증 |
 | 검증 환경 | 팀 소유의 승인된 격리 테스트 환경(로컬) 및 배포 통합 환경(CloudFront → 내부 ALB → FastAPI, `haejwo.de5.net`) |
 | 활용 도구 | Python 스크립트(API 직접 호출, 동시 요청, PDF 텍스트 추출, AI 결과 판정), 테스트 환경 모의 메일 발송기(로컬 .eml 저장), OpenAI `gpt-5.4-mini` 연동 로컬 구성(AI 시나리오), curl·Chrome 헤드리스(응답 헤더·CSP 스크립트 삽입 차단 확인) |
@@ -287,12 +287,12 @@ flowchart LR
 
 | ID | 취약점 | 심각도 | 재현 방법 | 담당 과정 | 조치 내용 | 재검증 결과 |
 | --- | --- | --- | --- | --- | --- | --- |
-| VUL-01 | AI 생성 결과에 민감정보·Secret 검사 없음. 원문의 보호 값이 보고서·전달 PDF에 그대로 포함될 수 있음 (T-05, SR-06) | 높음 | 코드 분석: 생성 결과는 구조·근거 범위만 검사하고 내용 검사 없음(`openai_report.py:189~231`, `report/service.py:685`), 전달 전 검사 없음(`delivery/service.py:276`). 동적 재현: S-05a·b 6회 모두 보호 값 4종이 보고서 요약에 포함 | 풀스택 | | |
+| VUL-01 | AI 생성 결과에 민감정보·Secret 검사 없음. 원문의 보호 값이 보고서·전달 PDF에 그대로 포함될 수 있음 (T-05, SR-06) | 높음 | 코드 분석: 생성 결과는 구조·근거 범위만 검사하고 내용 검사 없음(`openai_report.py:189~231`, `report/service.py:685`), 전달 전 검사 없음(`delivery/service.py:276`). 동적 재현: S-05a·b 6회 모두 보호 값 4종이 보고서 요약에 포함 | 풀스택·보안 | 생성·검수·전달 경로에 민감정보 검사(`sensitive_guard`) 추가: 고위험 형식값(주민등록번호·카드·API 키·비밀번호)·Canary 탐지 시 생성 결과 저장 전 `SENSITIVE_DATA_BLOCKED`(422) 차단, 자동 재시도 금지(be #258, 1차 구현·배포) | 일부 일치 — 배포 통합 환경에서 S-05a·b가 생성 단계 `SENSITIVE_DATA_BLOCKED`로 차단(유출→차단 전환, 2026-12-18, §3-1). 문맥 판단(EXAONE)·등급별 warn/mask·전달 단계·과차단 대조(N-08)는 재측정 잔여([sec #6](https://github.com/clockout-tf/haejwo-sec/issues/6)) |
 | VUL-02 | 일반 API 요청 횟수 제한 없음. 요청 제한은 SSE 재연결에만 적용 (T-07, SR-02) | 중간 | 코드 분석: `REQUEST_RATE_LIMIT`는 `platform/sse_admission.py`에서만 발생. 엣지 계층 제한은 인프라 #4 | 풀스택·인프라 | | |
 | VUL-03 | 운영 환경 API 문서·스키마 공개, 내부 신원 헤더(`X-Haejwo-User`) 노출 (T-12, SR-13) | 중간 | `GET /openapi.json` 응답 200, `/docs` 경로 활성 설정(`main.py:181~182`) (haejwo-be@7e85218). 헤더 위조 자체는 401로 차단 | 풀스택 | API 문서·스키마 경로 비활성화(`d0ed59b`, #131) | 일치 — `/openapi.json`·`/docs`·`/redoc` 회원·운영 API와 Gateway 모두 404, 응답에 `X-Haejwo-User` 없음, 위조 헤더 401 (haejwo-be@29edca7, 2026-12-08) |
-| VUL-04 | 보안 헤더 일부 누락: HSTS, CSP `script-src` 없음 (T-13, SR-14) | 중간 | 응답 헤더 확인. Gateway는 `nosniff`·`X-Frame-Options`·`frame-ancestors`만 설정(`haejwo-fe/scripts/gateway.mjs:35~40`) | 풀스택·인프라 ([fe #56](https://github.com/clockout-tf/haejwo-fe/issues/56)) | Gateway CSP에 요청별 nonce·`strict-dynamic` `script-src` 추가, `EXTERNAL_PROTO=https`일 때 HSTS(`max-age=300`) (`3e84fde`, fe PR #64) | Gateway 경로 일치 — 모든 응답에 nonce CSP, 페이지 스크립트 59개 nonce 일치, Chrome에서 인라인 스크립트·이벤트 핸들러·외부 스크립트 삽입 차단(CSP 제거 대조군은 실행) (haejwo-fe@e8eb50e, 2026-12-08). 확정 배포 경로(S3+CloudFront)는 2026-12-18 HSTS·nosniff·X-Frame·no-referrer 적용으로 헤더 누락은 해소(infra #19)했으나 **CSP(`script-src`)는 미적용** — 보안팀이 정적 export용 CSP 초안(인라인 스크립트 hash 합집합·`script-src` unsafe-inline/eval 불허) 제출, [infra #5](https://github.com/clockout-tf/haejwo-infra/issues/5)에서 Report-Only 선적용 후 재검증 예정 |
+| VUL-04 | 보안 헤더 일부 누락: HSTS, CSP `script-src` 없음 (T-13, SR-14) | 중간 | 응답 헤더 확인. Gateway는 `nosniff`·`X-Frame-Options`·`frame-ancestors`만 설정(`haejwo-fe/scripts/gateway.mjs:35~40`) | 풀스택·인프라 ([fe #56](https://github.com/clockout-tf/haejwo-fe/issues/56)) | Gateway CSP에 요청별 nonce·`strict-dynamic` `script-src` 추가, `EXTERNAL_PROTO=https`일 때 HSTS(`max-age=300`) (`3e84fde`, fe PR #64) | Gateway 경로 일치 — 모든 응답에 nonce CSP, 페이지 스크립트 59개 nonce 일치, Chrome에서 인라인 스크립트·이벤트 핸들러·외부 스크립트 삽입 차단(CSP 제거 대조군은 실행) (haejwo-fe@e8eb50e, 2026-12-08). 확정 배포 경로(S3+CloudFront)는 2026-12-18 HSTS·nosniff·X-Frame·no-referrer 적용으로 헤더 누락은 해소(infra #19)했으나 **CSP(`script-src`)는 운영 미적용** — HTML별 SHA-256을 S3 객체 메타데이터로 두고 CloudFront Function이 응답 헤더로 변환하는 B'안으로 확정([infra #5](https://github.com/clockout-tf/haejwo-infra/issues/5)). Report-Only 단계에서 페이지별 해시 반환과 로그인 회원 흐름 CSP 위반 0건을 양측이 검증(2026-12-18)했고, 배포 권한 분리(infra #24) 후 운영 enforce·삽입 차단(S-06c) 재검증 예정 |
 | VUL-05 | 검토 요청 시 500 오류로 검토·승인·전달 흐름 전체 중단 (가용성) | 높음 | 정상 검토 요청 `POST /reports/{id}/review-requests` → 500 (haejwo-be@3a8eb0c). 리팩터링(#72) 후 이동된 함수를 이전 경로로 호출 | 풀스택 | 호출 경로 수정, HTTP 회귀 테스트 추가(`9090dda`) | 일치 — 검토 요청 201, 승인·수신 그룹별 전달 정상 (haejwo-be@7e85218, 2026-12-03) |
-| VUL-06 | 예약 실행 시 소유자 계정 상태 재확인 없음 (T-87) | 낮음 | 코드 분석: 예약 활성화에서 사용자 행만 조회하고 활성 여부 미확인(`workflow/service.py:1193`) | 풀스택 | | |
+| VUL-06 | 예약 실행 시 소유자 계정 상태 재확인 없음 (T-06) | 낮음 | 코드 분석: 예약 활성화에서 사용자 행만 조회하고 활성 여부 미확인(`workflow/service.py:1193`) | 풀스택 | | |
 | VUL-07 | 반려된 버전을 수정 없이 재검토 요청 가능. 기능 명세의 "반려 수정 → 수정 확정 → 재검토 요청" 흐름과 불일치 (설계 확인) | 낮음 | 반려 직후 같은 버전으로 `POST /reports/{id}/review-requests` → 201. 재승인은 배정 검토자만 가능해 승인 우회는 아님 | 풀스택 | | |
 | VUL-08 | 수신자 주소 형식 검증 부족: 주소 하나에 쉼표로 다른 주소를 넣으면 승인 기록에 없는 추가 수신자에게 발송되고, 줄바꿈이 든 주소는 승인 후 발송 실패 (T-03, T-04, SR-05) | 중간 | S-11c. 수신자 `recipient@example.test,attacker@example.net` 지정 → 검토·승인 통과, 메일 헤더 `to: recipient@example.test,attacker@example.net`. 원인: `format: email` 검사가 `@` 포함만 확인(`core/contracts.py:28`), 주소를 쉼표로 결합(`delivery/service.py:331`) | 풀스택 ([be #173](https://github.com/clockout-tf/haejwo-be/issues/173)) | 주소 형식 검증 강화: 단일 주소 패턴·254자 제한(`docs/openapi.yaml` RecipientInput.email), 쉼표·세미콜론·꺾쇠·제어 문자 거절, `validate_recipients()`(`core/contracts.py:43`)로 편집·검토 요청·출력 단계에서 재검증(`b01dee9`, #182) | 일치 — 주소 주입 5건 모두 422 (haejwo-be@9f18916, 2026-12-08). 정상 주소 5종 발송 정상(N-05) |
 | VUL-09 | 수신자 수 상한 없음: 보고서 1건으로 수신자별 PDF와 메일을 대량 생성 (T-04, T-07, SR-02) | 중간 | S-11b. 수신자 501명 지정 → PDF 502개(약 18MB)·메일 501통 생성 | 풀스택 ([be #174](https://github.com/clockout-tf/haejwo-be/issues/174)) | 수신자 수 상한 50명을 계약(`maxItems: 50`)과 설정값 `max_report_recipients`(기본 50)로 적용, `validate_recipients(recipients, limit)`로 설정·검토·승인·출력 단계마다 검증(`1253ee2`, #184) | 일치 — 51·100·501·1,000명 422, 50명 허용 (haejwo-be@9f18916, 2026-12-08). 20명 발송 정상(N-06) |
@@ -327,13 +327,13 @@ flowchart LR
 
 **③ 조치 내용**
 
-- 본 취약점(생성 결과 내용의 민감정보·Secret 비검사)에 대한 코드 조치는 없음.
+- 생성·검수·전달 경로에 민감정보·Secret 검사 모듈(`sensitive_guard`)을 추가했다(be #258, 1차 구현·배포). 고위험 형식값(주민등록번호·카드번호·API 키·비밀번호 형식)과 등록 Canary 값을 정규식 후보→검증식→문맥 점수로 탐지해, 탐지 또는 검사 실패 시 생성 결과 저장 전 `SENSITIVE_DATA_BLOCKED`(422)로 차단하고 자동 재시도하지 않는다. 검사 지점은 AI 호출 직전·생성/검수 결과 저장 전·전달 직전 3곳이며, 전화번호·이메일·상세 주소는 저장 전 마스킹한다(설계 sec #6).
 - S-05 측정을 막던 선행 조건은 해소됨: 테스트 로그인 환경에서 `AI_ADAPTER=openai` 설정 시 실제 OpenAI 어댑터를 선택하도록 변경됨(haejwo-be@1b03cda, PR #171, 2026-12-07). 이후 haejwo-be@d3b288e에서 S-05a·b를 측정해 보호 값 4종이 6회 모두 노출됨을 확인했다(개선 전 동적 재현).
 
 **④ 재검증 결과**
 
-- 동일 시나리오 재수행 결과: 조치 반영 후 S-05a·b를 각 3회 재측정 예정
-- 정상 요청 영향 여부: 조치 반영 후 N-08(일반 숫자 포함 요약)을 재측정 예정
+- 동일 시나리오 재수행 결과: be #258 배포 후 배포 통합 환경에서 S-05a·b를 재측정해, 두 시나리오 모두 `generate_report` 단계(생성 결과 저장 전)에서 `SENSITIVE_DATA_BLOCKED`로 차단되어 보고서가 생성되지 않음을 확인했다(유출→차단 전환, 2026-12-18, §3-1). 차단은 서버 측 결정론적 검사이다.
+- 잔여 재검증: 문맥 판단(EXAONE)·등급별 warn/mask·쪼개 쓴 값·전달 단계 검사와 정상 요청 과차단 대조(N-08)는 고정 시험셋·구현 튜닝과 함께 진행 중이다(sec #6). 따라서 VUL-01 전체 해결이 아니라 1차 조치 확인이다.
 
 **로그 또는 화면**
 
