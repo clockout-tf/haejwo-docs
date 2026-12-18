@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.5 |
+| 현재 버전 | 1.6 |
 | 갱신일 | 2026-12-18 |
 | 책임 | 모듈 경계와 구조화 보고서의 데이터 흐름 |
-| 기준 | [OpenAPI 1.22.0](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [시스템 구조](system-architecture.md) |
+| 기준 | [OpenAPI 1.22.1](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [시스템 구조](system-architecture.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -77,7 +77,7 @@ class PdfRenderer(Protocol):
 
 ## 입력 역할과 예약 snapshot
 
-`InputRole`은 양식 작성자가 고정된 양식 버전마다 정의하는 안정 `id`, 화면 표시용 `display_name`·`guidance`, 허용 `formats`·`columns`, 업무 키와 필수 여부를 담는다. 실행자·일정·AI는 역할 정의나 필수 여부를 바꾸지 않는다. 계산에 실제로 필요한 역할은 `required=true`여야 한다.
+`InputRole`은 양식 작성자가 고정된 양식 버전마다 정의하는 안정 `id`, 선택 화면 표시용 `display_name`·`guidance`, 허용 `formats`·`columns`, 업무 키와 필수 여부를 담는다. `display_name` 생략 시 role ID를 표시하고 `guidance` 생략 시 안내 UI를 숨긴다. 필드가 있으면 기존 길이 검증을 유지한다. 실행자·일정·AI는 역할 정의나 필수 여부를 바꾸지 않는다. 계산에 실제로 필요한 역할은 `required=true`여야 한다.
 
 `InputRoleMapping`은 자동 수집용 `role_id`, 허용 출처 ID와 역할별 제목 조건만 담는다. 서버는 출처가 현재 owner/업무 범위에 포함되고 활성 권한이 있는지 확인한다. 허용 형식·열 검사를 마친 유효 후보가 하나일 때만 자동 연결한다. 후보가 없거나 모호하면 사용자 선택을 기다리며 AI는 역할을 추론하지 않는다. 직접·회사 라이브러리 자료는 사용자가 실제 `InputSelection.role_id`로 연결한다.
 
@@ -116,6 +116,7 @@ class PdfRenderer(Protocol):
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.6 | 2026-12-18 | OpenAPI 1.22.1 선택적 입력 역할 표시명·안내 동기화 |
 | 1.5 | 2026-12-18 | 입력 역할·역할별 자동 수집·계산 준비 게이트와 예약 회차 snapshot 동기화 |
 | 1.4 | 2026-12-17 | flow_v2 최초 초안 범위와 회사 AI 비용 게이트 동기화 |
 | 1.3 | 2026-12-16 | 구조화 보고서의 사실·작성 분리와 개인 완료 경계 반영 |
