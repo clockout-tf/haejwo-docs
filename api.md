@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.35 |
+| 현재 버전 | 1.36 |
 | 갱신일 | 2026-12-18 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.23](feature-specification.md), [유스케이스 v2.19](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.22.1](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.24](feature-specification.md), [유스케이스 v2.20](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.22.2](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -1240,6 +1240,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [미사용 업로드 예약 해제](#op-releaseUpload) | `DELETE /uploads/{upload_id}` |
 | [선택 입력 자료 상태 조회](#op-listInputs) | `GET /runs/{run_id}/inputs` |
 | [실제 입력 대상 등록](#op-selectInput) | `POST /runs/{run_id}/inputs` |
+| [기존 입력의 역할 선택 교체](#op-replaceInputRoleSelection) | `PATCH /runs/{run_id}/inputs/role-selection` |
 | [업로드 파일을 입력에 연결](#op-attachInputUpload) | `POST /inputs/{input_id}/upload` |
 | [입력 재확보 또는 제외](#op-resolveInput) | `POST /inputs/{input_id}/actions` |
 | [입력 선택 종료](#op-completeInputSelection) | `POST /runs/{run_id}/input-selection/complete` |
@@ -1388,6 +1389,35 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 - 선택 자료 식별 정보를 등록.
 - 생성 전 변경 시 선택 확정 재검사.
 
+<a id="op-replaceInputRoleSelection"></a>
+#### 기존 입력의 역할 선택 교체
+
+`PATCH /runs/{run_id}/inputs/role-selection` · `replaceInputRoleSelection`
+
+- 권한·추적: 현재 Run 쓰기 권한자 · UC-01-08/10/12, UC-03-01. 개인/독립 팀 Run은 owner, 회사 Run은 현재 활성 권한이 있는 assignee만 변경할 수 있다.
+- 입력 → 정상 응답: [`InputRoleSelection`](#schema-InputRoleSelection) → 200 [`InputRoleSelectionResult`](#schema-InputRoleSelectionResult)
+- 역할 멤버십 교체: `input_ids`는 해당 역할의 전체 희망 집합이다. 지정한 기존 같은 Run의 InputItem만 연결하고, 목록에서 빠진 기존 항목은 `role_id`만 해제한다. 입력 행·원본·근거·출처·owner·권한은 삭제하거나 새로 만들지 않는다. 빈 목록은 역할 연결만 해제하며 필수 역할은 계속 보완 대기한다. 선택 역할의 부재만으로 진행을 막지 않는다.
+- 경합·상태: `expected_state_version`이 현재 Run과 다르면 전체 요청을 `409 INVALID_STATE`로 거절한다. Run 및 영향받는 입력을 안정된 ID 순서로 잠그고, 현재 쓰기 권한·회사 assignee·source 권한·입력 digest·동일 Run 소속·제외 여부·고정 역할 정의를 재검사한다. 전체 교체는 전부 적용하거나 전혀 적용하지 않는다. 실제 변경은 `state_version`을 한 번 올리고, 같은 집합 재요청은 no-op으로 버전을 올리지 않는다.
+- 재개 범위: 비종료 `collecting` 또는 `blocked`/`input_collection` 해결 대기에서 생성 입력 snapshot·생성 Job 등록 전에만 변경할 수 있다. 이미 선택을 닫았거나 확정한 회차는 두 시각만 초기화해 선택 보완 상태로 되돌린다. 저장된 후보 행은 유지하며 새 탐색을 예약하지 않는다. 변경 뒤 `completeInputSelection`을 명시 호출해 준비를 다시 검사한다. 진행 중 수집이 없으면 기존 후보를 재사용한다.
+- 데이터셋: 다중 파일은 고정 양식의 허용 형식, schema, 필수 열, 키·시간 열과 중복 정책을 모두 검증한 경우에만 해당 역할의 유효 데이터셋으로 인정한다. 자동 후보가 모호하면 사용자 선택 전까지 입력 준비를 차단한다. 검증은 변경 전에 수행하고 결과를 commit 직전에 재확인한다.
+- 공통 생성 준비: 수동·자동·예약 흐름은 동일한 서버 준비 게이트를 사용한다. 모든 필수 역할과 유효 입력 최소 1개가 준비된 뒤에만 snapshot/생성 Job을 등록한다. 역할 누락·자동 후보 모호·미검증 데이터셋은 `blocked_stage=input_collection` 해결 대기로 남고 생성·계산·AI 호출을 하지 않는다. 역할 없는 양식의 기존 전체 비제외 입력 준비 조건은 유지한다. 권한과 분류 정책은 수집 후 및 snapshot 직전에 재검사한다.
+- SHA-256: Run 전체 원본 바이트 해시가 같은 입력은 계산에서 한 번만 집계하되 각 Item·source·owner·권한·근거 참조는 보존한다. 저장량은 기존 논리 파일 참조별 계산을 유지한다.
+
+**HTTP 오류와 화면 처리**
+
+| HTTP | 원인 코드 |
+|---|---|
+| 400 | - `VALIDATION_ERROR` |
+| 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
+| 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
+| 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
+| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE` |
+| 413 | - `FILE_COUNT_LIMIT` |
+| 422 | - `SOURCE_ACCESS_FAILED`<br>- `VALIDATION_ERROR` |
+| 500 | - `INTERNAL_ERROR` |
+
+- 화면: Run 상태 버전, 현재 역할 입력 목록, 필수/선택 역할의 준비와 schema/key 검증 결과를 갱신한다. 서로 다른 Run의 ID나 접근할 수 없는 자료는 반환하지 않는다.
+
 <a id="op-attachInputUpload"></a>
 #### 업로드 파일을 입력에 연결
 
@@ -1447,7 +1477,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 `POST /runs/{run_id}/input-selection/complete` · `completeInputSelection`
 
-- 권한·추적: 작성자 · UC-01-07~09, UC-03-01
+- 권한·추적: 현재 Run 쓰기 권한자 · UC-01-07~09, UC-03-01. 개인/독립 팀 Run은 owner, 회사 Run은 현재 활성 권한이 있는 assignee다.
 - 입력 → 정상 응답: [`SelectionClosed`](#schema-SelectionClosed) → 200 [`Run`](#schema-Run)
 
 **HTTP 오류와 화면 처리**
@@ -1466,7 +1496,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 - 화면: 선택 종료 여부 및 모든 선택 자료·전사 준비 상태를 표시한다.
 - 저장된 처리 오류 예: `AI_INPUT_LIMIT`, `AI_COST_LIMIT`, `AI_PROVIDER_CONFIG_UNAVAILABLE`, `AI_POLICY_BLOCKED`, `COMPANY_AI_BUDGET_CONFIG_UNAVAILABLE`, `COMPANY_AI_BUDGET_EXCEEDED`, `JOB_TIMEOUT`, `INTEGRATION_UNAVAILABLE`. HTTP 오류와 구분한다.
 
-- 선택 종료·탐색 확정 후 자동 생성 Job을 한 번 등록한다. 역할 정의 양식은 모든 필수 역할과 유효 입력 1개 이상이 준비되어야 하며 선택 역할 누락은 표시 후 진행한다. 역할 없는 기존 양식은 비제외 전체 선택 입력의 확보·추출·전사가 완료되어야 한다.
+- 최초 선택 종료 또는 역할 보완 뒤 명시 완료를 기록한다. 선택이 재개된 경우 저장된 후보를 재사용하고 진행 중 수집이 없으면 새 탐색을 예약하지 않는다. 준비 게이트는 수동·자동·예약 실행이 공유한다. 역할 정의 양식은 모든 필수 역할에 유효 입력과 Run 전체 유효 입력 1개 이상이 필요하다. 같은 역할의 여러 파일은 고정 형식·schema·key 검증을 통과한 경우에만 준비된다. 필수 역할 누락, 모호한 자동 후보 또는 미검증 데이터셋이면 Run을 `blocked_stage=input_collection`으로 보존하고 `input_ready=false`로 응답한다. 생성 입력 snapshot·Job·계산·AI 호출은 등록하지 않는다. 선택 역할의 부재·실패·제외만으로 다른 준비된 필수 역할의 진행을 막지 않는다. 조건 충족 시 Run 잠금 아래 현재 권한·source와 입력 상태를 다시 검사하고 생성 Job을 한 번 등록한다. 역할이 없는 기존 양식은 비제외 전체 선택 입력의 확보·추출·전사가 완료되어야 한다.
 
 <a id="op-listDocuments"></a>
 #### 원본 문서 검색·조회
@@ -3919,7 +3949,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.22.1](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.22.2](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4384,13 +4414,13 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `period_start` | UTC 시각 | 필수 / 불허 | 보고 기간 시작 |
 | `period_end` | UTC 시각 | 필수 / 불허 | 보고 기간 종료 |
 | `deadline_at` | UTC 시각 / null | 필수 / 허용 | 마감 시각 |
-| `blocked_stage` | 문자열 | 선택 / 불허 | 해결이 필요한 처리 단계 |
+| `blocked_stage` | 문자열 | 선택 / 불허 | 해결이 필요한 처리 단계. 필수 역할 누락·모호한 자동 후보는 `input_collection`로 표시한다. |
 | `error_code` | 문자열 | 선택 / 불허 | 실패 원인 식별 코드 |
 | `slot_held` | 참/거짓 | 필수 / 불허 | 해당 작성 실행의 활성 업무 슬롯 보유 여부 |
 | `state_version` | 64비트 정수 | 필수 / 불허 | 사용자에게 보이는 확정 상태 변경 번호 |
 | `input_selection_closed_at` | UTC 시각 / null | 필수 / 허용 | 입력 선택을 종료한 시각. 미종료면 null. |
 | `selection_finalized_at` | UTC 시각 / null | 필수 / 허용 | 자동 탐색 종료 및 실제 수집 대상 목록 확정 시각. |
-| `input_ready` | 참/거짓 | 필수 / 불허 | 선택 종료·탐색 확정·유효 입력 존재 여부를 서버가 계산. 역할 양식은 모든 필수 역할 준비를 요구하고 선택 역할 누락은 차단하지 않는다. 역할이 없는 기존 양식은 기존 전체 선택 입력 준비 규칙을 유지. |
+| `input_ready` | 참/거짓 | 필수 / 불허 | 공통 준비 게이트 결과. 역할 양식은 모든 필수 역할의 유효 입력과 전체 유효 입력 1개 이상을 요구한다. 모호한 자동 후보·미검증 다중 파일 데이터셋은 false다. 선택 역할의 부재·실패·제외는 차단하지 않는다. 역할이 없는 기존 양식은 비제외 전체 선택 입력 준비 규칙을 유지한다. 생성 Job/snapshot 직전에 Run 잠금 아래 재검사한다. |
 | `error` | [`Error`](#schema-Error) / null | 선택 / 허용 | 해결 대기 원인 |
 
 **열거값 의미**
@@ -4590,6 +4620,8 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 | 데이터 계약 | 스키마명 |
 |---|---|
+| [기존 역할 입력 집합 교체 요청](#schema-InputRoleSelection) | `InputRoleSelection` |
+| [기존 역할 입력 집합 교체 결과](#schema-InputRoleSelectionResult) | `InputRoleSelectionResult` |
 | [실제 선택 입력](#schema-InputSelection) | `InputSelection` |
 | [선택한 개별 자료의 실제 상태](#schema-InputItem) | `InputItem` |
 | [입력 역할별 자동 수집 설정](#schema-InputRoleMapping) | `InputRoleMapping` |
@@ -4620,6 +4652,28 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | [PC 조작 처리 결과](#schema-PcResult) | `PcResult` |
 | [PC 파일 정보](#schema-PcFile) | `PcFile` |
 | [보고서 근거 참조](#schema-SourceRef) | `SourceRef` |
+
+<a id="schema-InputRoleSelection"></a>
+#### 기존 역할 입력 집합 교체 요청 — `InputRoleSelection`
+
+`PATCH /runs/{run_id}/inputs/role-selection` 요청이다. `input_ids`는 새 입력 등록 목록이 아니라 역할에 연결할 기존 `InputItem.id` 전체 집합이다.
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `role_id` | 문자열 | 필수 / 불허 | 실행에 고정된 양식 버전의 입력 역할 ID |
+| `input_ids` | UUID 목록 | 필수 / 불허 | 같은 Run에 저장된 기존 입력 ID의 전체 희망 집합<br>- 중복 금지<br>- 최대 20개<br>- 빈 목록은 해당 역할의 `role_id` 연결만 해제하며 자료 행은 삭제·제외하지 않음 |
+| `expected_state_version` | 64비트 정수 | 필수 / 불허 | 조회 시 알고 있던 Run 상태 버전. 값이 오래되면 전체 교체를 충돌 처리한다. |
+
+교체에서 빠진 기존 역할 입력은 `role_id=null`로 해제하고 모든 입력·원본·근거·출처 관계를 유지한다. 다른 역할에 연결된 ID를 요청 집합에 넣으면 해당 항목을 명시적으로 이 역할로 재배정한다. 실제 변경은 `state_version`을 한 번 올리며 같은 집합의 no-op은 버전을 올리지 않는다.
+
+<a id="schema-InputRoleSelectionResult"></a>
+#### 기존 역할 입력 집합 교체 결과 — `InputRoleSelectionResult`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `role_id` | 문자열 | 필수 / 불허 | 교체한 고정 입력 역할 ID |
+| `selected_input_ids` | UUID 목록 | 필수 / 불허 | 교체 후 역할에 연결된 전체 입력 ID<br>- 중복 금지<br>- 최대 20개 |
+| `changed_inputs` | [`InputItem`](#schema-InputItem) 목록 | 필수 / 불허 | 연결 또는 해제되어 실제 변경된 기존 입력 행. no-op이면 빈 목록. 최대 20개. |
 
 <a id="schema-InputSelection"></a>
 #### 실제 선택 입력 — `InputSelection`
@@ -4752,7 +4806,9 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 
 - 선택 범위 종료.
 - 자동 탐색이 끝나고 실제 대상 목록이 확정되어야 생성 가능.
-- 선택 방식 0건은 범위 변경/자료 추가 안내.
+- `input_modes`는 입력 방식 선택이며 구조화 양식의 독립 필수 조건이 아니다. 역할 정의 양식은 `InputRole.required`와 전체 유효 입력 최소 1개로 준비를 판정한다. 선택한 방식에 자료가 없다는 안내만으로 필수 역할이 준비된 생성을 막지 않는다. 실제 선택한 녹음은 전사 완료가 필요하다. 역할 없는 기존 양식은 비제외 전체 선택 자료 준비 규칙을 유지한다.
+- 선택 방식 0건은 범위 변경·자료 추가·방식 제외를 안내한다.
+- 역할 보완으로 선택이 다시 열리면 저장된 후보를 재사용하며, 진행 중 수집이 없으면 새 탐색을 예약하지 않는다. 사용자가 다시 명시 완료해야 한다.
 - 생성 Job 등록 전 입력 변경은 잠금 아래 종료·확정을 무효화하고 다시 검증.
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
@@ -6903,6 +6959,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.36 | 2026-12-18 | 기존 후보 역할 선택 교체와 input_collection 준비·재개 API 계약 추가 |
 | 1.35 | 2026-12-18 | OpenAPI 1.22.1 InputRole 표시명·안내 선택 계약 동기화 |
 | 1.34 | 2026-12-18 | 입력 역할 메타데이터·역할별 자동 수집·회사 라이브러리 연결 및 예약 snapshot 계약 추가 |
 | 1.33 | 2026-12-18 | 민감 WARN 안전 요약·배정 검토자 확인 API와 승인 후 전달 대기/재개 계약 추가 |
