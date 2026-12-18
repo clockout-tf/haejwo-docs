@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.19 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 1.20 |
+| 갱신일 | 2026-12-18 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [시스템 구조도 v2.27](system-architecture.md), [ERD v1.20](erd.md), [API v1.31](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
+| 기준 | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [ERD v1.21](erd.md), [API v1.33](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -84,7 +84,7 @@
 - 개별 실행 시도와 외부 백업 확인은 각각 `outcome`과 여섯 확인 컬럼을 사용한다. 실행 중인 시도의 `outcome`은 비어 있을 수 있으며, 백업의 PDF 존재·바이트 일치·복원 가능 여부는 각각 판단한다.
 - 편집 신호가 만료되어도 `dirty`가 나타내는 미확정 변경은 자동으로 없어지지 않는다. Job의 실행권은 활성 업무 슬롯과 별개로 관리한다.
 
-표의 컬럼은 [ERD v1.20](erd.md)의 정의를 참조한다. 상태 변경 번호(`users.state_version`)는 화면 갱신용 번호다(10절).
+표의 컬럼은 [ERD v1.21](erd.md)의 정의를 참조한다. 상태 변경 번호(`users.state_version`)는 화면 갱신용 번호다(10절).
 
 - 상태를 변경할 때 서버는 권한, 현재 상태, 대상 버전, 만료 여부와 중복 요청 키를 검사한다. 다른 상태도 함께 변경해야 한다면 같은 DB 트랜잭션에서 확정하거나 Job으로 후속 처리한다. 그림은 핵심 전이를 표시하며, 그림에 생략된 예외 전이는 각 절의 표를 따른다. 한글 상태명은 읽기 위한 명칭이다.
 - 영문 상태 코드는 해당 상태 관리 단위 안에서 해석하며 DB·API·클래스 설계에서 공유한다. 예를 들어 Job의 `pending`은 실행 대기, 검토 요청의 `pending`은 독립 검토 대기다.
@@ -553,11 +553,11 @@ stateDiagram-v2
     retry_wait --> pending
     sending --> unknown: 응답 또는 결과 기록 유실
     sending --> failed: 확정 실패
-    pending --> blocked: 권한 삭제 만료
+    pending --> blocked: WARN 확인 누락 또는 권한 삭제 만료
     unknown --> accepted: 접수 근거 확인
     unknown --> failed: 미접수 확정
     failed --> pending: 안전한 명시 복구
-    blocked --> pending: 조건 해결
+    blocked --> pending: 정상 Dispatcher 재검증 후 조건 해결
 ```
 
 **메일 1건** (`delivery_messages`)
@@ -571,13 +571,17 @@ stateDiagram-v2
 | 재시도 대기<br>`retry_wait` | 발송 대기<br>`pending` | 재시도 시각 도달 |
 | Gmail 요청 중<br>`sending` | 발송 결과 불명확<br>`unknown` | 응답·결과 기록 유실 |
 | Gmail 요청 중<br>`sending` | 확정 발송 실패<br>`failed` | 실패 확정 |
-| 발송 대기<br>`pending` | 발송 조건 해결 대기<br>`blocked` | 권한·삭제·만료 등으로 발송 불가 |
+| 발송 대기<br>`pending` | 발송 조건 해결 대기<br>`blocked` | 권한·삭제·만료 또는 현재 Revision의 WARN 확인 누락·무효. WARN이면 `error_code=SENSITIVE_WARNING_ACK_REQUIRED`를 기록하고 외부 호출은 시작하지 않는다. |
 | 발송 결과 불명확<br>`unknown` | Gmail 접수 확인<br>`accepted` | 접수 근거 확인 |
 | 발송 결과 불명확<br>`unknown` | 확정 발송 실패<br>`failed` | 미접수 확정 |
 | 확정 발송 실패<br>`failed` | 발송 대기<br>`pending` | 안전한 명시 복구 |
-| 발송 조건 해결 대기<br>`blocked` | 발송 대기<br>`pending` | 조건 해결 및 권한 재검사 |
+| 발송 조건 해결 대기<br>`blocked` | 발송 대기<br>`pending` | 일반 Dispatcher가 동일 작업의 현재 권한·배정·Revision·경고 Digest/규칙 버전·전달 정책을 재검사하고 모든 조건을 통과 |
 
 `cancelled`(발송 작업 취소)는 기존 실행 금지 조건에 따른 취소 상태다. 새 버전의 작성·저장·검토 요청을 취소 조건으로 사용하지 않는다.
+
+민감 WARN 확인은 배정 검토자가 승인 전이나 승인 후 전달 전에 수행할 수 있다. 전체 승인 Revision의 확인은 현재 review request·Revision·배정 검토자·WARN 종류/건수·`rule_version` Digest에 묶인다. 경고 집합 또는 규칙 버전이 바뀌거나 배정이 교체되거나 검토 권한이 회수되면 기존 확인은 유효하지 않다. 확인 API는 승인·Job 등록·발송·저장·재시도를 하지 않는다. 승인 후 Worker가 확인 전에 도달하면 기존 `delivery_messages` 또는 `storage_tasks`를 `blocked`와 409 의미의 `SENSITIVE_WARNING_ACK_REQUIRED`로 기록하고, 이를 `failed`나 `unknown`으로 만들지 않는다. 확인 뒤 일반 Dispatcher의 다음 정상 poll이 같은 작업을 재획득해 최신 확인·권한·등급·목적지 경계를 직전 재검사한 뒤 진행한다. 확인이 Dispatcher를 직접 깨우거나 외부 효과를 일으키지 않는다.
+
+이 확인은 BLOCK 422 `SENSITIVE_DATA_BLOCKED`, 검사 장애 503 `SENSITIVE_CHECK_UNAVAILABLE`(fail-closed), MASK 처리, L3의 이메일·Drive 제한이나 기존 목적지 권한을 대체·완화하지 않는다. 이메일과 Drive의 각 외부 호출 직전에 모두 재검사한다.
 
 - 메일(MIME 메시지)별로 승인 ID, 대상별 PDF, 첨부와 수신자를 고정한다. 발송 직전 승인본·첨부의 권한과 보존 기간, 연결 상태 및 한도를 검사한다. 최신 Revision과 같을 필요는 없다.
 - Gmail 접수는 해당 메시지를 제공자가 받아들였다는 사실이다. 실제 수신자별 도착을 추정하지 않는다. 승인 단위 집계에는 개별 메시지의 결과와 일부 접수(`partial`)를 유지한다.
@@ -598,13 +602,15 @@ stateDiagram-v2
 | 현재 상태 | 다음 상태 | 전이 조건 |
 |---|---|---|
 | 저장 대기<br>`pending` | 저장 중<br>`writing` | 유효한 저장 권한 및 실행 조건 확인 |
+| 저장 대기<br>`pending` | 저장 조건 해결 대기<br>`blocked` | 현재 Revision의 WARN 확인 누락·무효. `error_code=SENSITIVE_WARNING_ACK_REQUIRED`를 기록하고 Drive 외부 호출은 하지 않는다. |
+| 저장 조건 해결 대기<br>`blocked` | 저장 대기<br>`pending` | 일반 Dispatcher가 같은 작업을 재획득해 확인·권한·Revision·Digest/규칙 버전·기밀 등급·목적지 경계를 재검사하고 모두 유효함을 확인 |
 | 저장 중<br>`writing` | 저장 완료<br>`succeeded` | 저장 결과 확인 |
 | 저장 중<br>`writing` | 저장 실패<br>`failed` | 실패 확정 |
 | 저장 중<br>`writing` | 저장 결과 불명확<br>`unknown` | 실제 결과 확인 불가 |
 | 저장 중<br>`writing` | 저장 조건 해결 대기<br>`blocked` | 해결이 필요한 오류 |
 | 저장 중<br>`writing` | 재시도 대기<br>`retry_wait` | 안전한 일시 실패 |
 
-- `retry_wait` → `pending`은 재시도 시각 도달, `blocked`/`failed` → `pending`은 조건 해결 및 안전한 복구, `unknown` → `succeeded` 또는 `failed`는 저장 여부 대조로 확정할 때만 허용한다.
+- `retry_wait` → `pending`은 재시도 시각 도달, `blocked`/`failed` → `pending`은 조건 해결 및 안전한 복구, `unknown` → `succeeded` 또는 `failed`는 저장 여부 대조로 확정할 때만 허용한다. WARN 확인으로 `blocked`를 해제할 때는 확인 API가 아니라 일반 Dispatcher의 정상 poll이 같은 작업을 재개한다.
 - 만료·삭제로 더 이상 실행할 수 없는 미완료 작업은 실행 금지 및 종료한다. 목적지별 PDF·JSON·서명된 manifest의 결과를 구분한다. 성공한 파일은 반복해서 쓰지 않으며 확인 불가 상태를 성공으로 표시하지 않는다.
 
 **PC 명령** (`pc_commands`)
@@ -1072,6 +1078,7 @@ stateDiagram-v2
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.20 | 2026-12-18 | 민감 WARN 확인 무효화 및 승인 후 전달 Job의 blocked·Dispatcher 재개 전이 추가 |
 | 1.19 | 2026-12-17 | 백업 정책 재검증·임시 객체 정리와 동시 확정 직렬화 전이 추가 |
 | 1.18 | 2026-12-17 | 회사 공용 AI 한도 검사·예약·정산·미확인 전이 추가 |
 | 1.17 | 2026-12-17 | 개인 전용 owner 확인 상태와 맥락 판정·완료 분리 전이 추가 |

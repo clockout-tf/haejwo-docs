@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.20 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 1.21 |
+| 갱신일 | 2026-12-18 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [시스템 구조도 v2.27](system-architecture.md), [API v1.31](api.md), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준      | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.33](api.md), [OpenAPI 1.21.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -41,7 +41,7 @@
 
 PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.22](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
 
-각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.19](state-machine.md)을 따른다.
+각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.20](state-machine.md)을 따른다.
 
 - `uuid`: 고유 ID, `timestamptz`: UTC 시각, `jsonb`: 구조화 JSON, `text`: 문자열, `integer`/`bigint`: 정수, `boolean`: 참·거짓.
 - 개별 테이블 그림과 하단 제약이 컬럼 계약이다. 공통 컬럼은 필요한 테이블에만 직접 명시한다.
@@ -111,6 +111,7 @@ PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이�
 - [보고서 출력 파일 — `report_outputs`](#table-report_outputs)
 - [독립 검토자 배정 — `review_assignments`](#table-review_assignments)
 - [보고서 검토 요청 — `review_requests`](#table-review_requests)
+- [민감 경고 확인 기록 — `report_warning_acknowledgements`](#table-report_warning_acknowledgements)
 - [검토 요청의 고정 출력 — `review_request_outputs`](#table-review_request_outputs)
 - [승인 확정 기록 — `approvals`](#table-approvals)
 - [승인 시 고정한 파일 참조 — `approval_files`](#table-approval_files)
@@ -1549,6 +1550,9 @@ erDiagram
     REPORTS ||--o{ EDIT_SESSIONS : "편집"
     WORKFLOWS ||--o| REVIEW_ASSIGNMENTS : "검토자 배정"
     REPORT_REVISIONS ||--o{ REVIEW_REQUESTS : "검토 요청"
+    REVIEW_REQUESTS ||--o{ REPORT_WARNING_ACKNOWLEDGEMENTS : "WARN 확인"
+    REPORT_REVISIONS ||--o{ REPORT_WARNING_ACKNOWLEDGEMENTS : "대상 Revision"
+    USERS ||--o{ REPORT_WARNING_ACKNOWLEDGEMENTS : "배정 검토자"
     REVIEW_REQUESTS ||--o| APPROVALS : "승인"
     REPORT_REVISIONS ||--o{ REPORT_OUTPUTS : "출력"
     APPROVALS ||--o{ APPROVAL_FILES : "승인 시 고정"
@@ -1842,6 +1846,44 @@ erDiagram
 - 이전 요청을 승인할 수 없음.
 - 서버 계산 해시와 현재 검토 요청의 출력 ID·PDF 바이트를 승인 시 비교한다. 반려 reason 및 section_ids는 decision_reason JSON에 필수이며 실제 해당 Revision 항목과 일치해야 한다. 결정자=배정 독립 검토자, 결정 시각 보존.
 - 보존: [R90](#r90).
+
+<a id="table-report_warning_acknowledgements"></a>
+
+### 민감 경고 확인 기록 — `report_warning_acknowledgements`
+
+담당: `review`
+
+```mermaid
+erDiagram
+    report_warning_acknowledgements {
+        uuid id PK "민감 경고 확인 기록 식별자"
+        uuid review_request_id FK "확인 당시 검토 요청"
+        uuid revision_id FK "확인 대상 정식 Revision"
+        uuid reviewer_id FK "확인 당시 배정 독립 검토자 · 참조 삭제 후 NULL 허용"
+        text warning_set_digest "WARN 종류·건수·규칙 버전의 SHA-256"
+        jsonb warning_summary "허용된 경고 종류·건수만 저장; 원문·발췌·문맥 없음"
+        text rule_version "확인에 사용한 안전 검사 규칙 버전"
+        timestamptz acknowledged_at "명시 확인 시각"
+        timestamptz created_at "최초 저장 UTC 시각"
+        timestamptz expires_at "독립 만료 시각 UTC"
+        text access_state "접근 상태 active/inaccessible/purge_pending/purged"
+    }
+```
+
+**외래 키 및 삭제**
+
+| FK → 참조 테이블 | ON DELETE | NULL | 처리 조건 |
+|---|---|---|---|
+| `review_request_id` → [`review_requests`](#table-review_requests).`id` | RESTRICT | 최소 관계 행만 허용 | 상위 검토 만료 전 활성 기록 유지. 상위 만료 시 비내용 최소 관계 행만 남긴다. |
+| `revision_id` → [`report_revisions`](#table-report_revisions).`id` | RESTRICT | 최소 관계 행만 허용 | 참조 Revision과 같은 검토 요청인지 확정 시 검사한다. 상위 만료 시 비내용 최소 관계 행만 남긴다. |
+| `reviewer_id` → [`users`](#table-users).`id` | SET NULL | 참조 해제 시 허용 | 계정 삭제 뒤 이력은 유지하되 유효 확인으로 사용할 수 없다. |
+
+- 활성 확인은 현재 배정된 reviewer, 현재 열람 권한, 현재 Revision, 최신 경고 Digest와 규칙 버전이 모두 일치할 때만 유효하다. 재배정·권한 회수·Revision 또는 WARN 집합 변경은 과거 기록을 지우지 않고 효력만 무효화한다.
+- UQ(`review_request_id`, `revision_id`, `reviewer_id`, `warning_set_digest`). 같은 요청의 재전송은 기존 중복 요청 키 정책을 적용한다.
+- 동일 사용자·동작·`Idempotency-Key`와 같은 본문은 기존 확인 응답을 재사용하고, 같은 키에 다른 본문은 409 `IDEMPOTENCY_CONFLICT`다. 중복 확인은 새 감사 행을 만들지 않는다.
+- `warning_summary`에는 서버 허용 목록의 종류와 건수만 보존한다. 보호 값, 원문, 발췌, 메시지, source reference와 민감 문맥을 저장하지 않는다.
+- 사용자 확인은 승인과 독립된 감사 기록이다. 새 발송·저장 Job을 만들지 않고 외부 효과를 시작하거나 재시도하지 않는다.
+- 보고서 검토의 기존 [R90](#r90) 보존·파기와 최소 관계 행 정책을 그대로 적용한다. 새 보존 기간을 추가하지 않는다.
 
 <a id="table-review_request_outputs"></a>
 
@@ -2912,16 +2954,16 @@ erDiagram
 
 | 영역             | 원본                                       | 후속 계약                                        |
 | ---------------- | ------------------------------------------ | ------------------------------------------------ |
-| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.18 §2~3         |
-| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.18 §4          |
-| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.18 §5~7        |
-| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.18 §8               |
-| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.18 §9               |
-| 문서 기밀 등급   | BR-25~32, AT-48~58                         | [ADR-027](adr/ADR-027.md), 상태 전이 v1.18 §13  |
-| 회사 AI 공용 예산·flow_v2 최초 초안 | BR-33/34, AT-59/60 | [ADR-029](adr/ADR-029.md), 상태 전이 v1.18 §4, API v1.28 |
+| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.20 §2~3         |
+| 파일·입력·음성   | BR-04~06, AT-01~04/06/07/34                | 업로드·PC·전사 읽기, 상태 전이 v1.20 §4          |
+| 보고서·승인·전달 | BR-07~10/18, AT-08~14/23/24/27/36          | 수정·승인·전달 계약, 상태 전이 v1.20 §5~7        |
+| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.20 §8               |
+| 삭제·복구        | BR-15~17, AT-15~17/20/31/33                | 백업·삭제 계약, 상태 전이 v1.20 §9               |
+| 문서 기밀 등급   | BR-25~32, AT-48~58                         | [ADR-027](adr/ADR-027.md), 상태 전이 v1.20 §13  |
+| 회사 AI 공용 예산·flow_v2 최초 초안 | BR-33/34, AT-59/60 | [ADR-029](adr/ADR-029.md), 상태 전이 v1.20 §4, API v1.28 |
 | 공통 검증        | AT-22                                      | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
 
-P-01~12는 [상태 전이 v1.19](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
+P-01~12는 [상태 전이 v1.20](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
 
 ## 12. 용어 및 식별자 읽는 법
 
@@ -3127,6 +3169,7 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.21 | 2026-12-18 | 보고서 Revision·배정 검토자·WARN 집합에 결속된 민감 경고 확인 기록 추가 |
 | 1.20 | 2026-12-17 | 백업 패키지 참조의 최종 재인가·임시 객체 정리 경계 명시 |
 | 1.19 | 2026-12-17 | 기존 job_attempts 회사 비용 귀속·예약 원장을 공용 예산 정책에 연결 |
 | 1.18 | 2026-12-17 | 개인 전용 등급 owner 확인 상태와 불변 맥락 판정 기준 추가 |

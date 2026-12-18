@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.32 |
+| 현재 버전 | 1.33 |
 | 갱신일 | 2026-12-18 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [시스템 구조도 v2.29](system-architecture.md), [OpenAPI 1.20.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.21.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -65,7 +65,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.20.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자와 요청 상태·독립 승인 범위를 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
+`openapi.yaml` 1.21.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자와 요청 상태·독립 승인 범위를 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. 보고서 검토 상세는 현재 Revision의 안전한 WARN 요약·확인 상태·`can_acknowledge`를 제공하며 배정 검토자의 확인은 승인과 별개다. 미확인 WARN 전달은 같은 Job으로 대기하고 일반 Dispatcher가 현재 정책을 재검사한 뒤 재개한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -167,6 +167,7 @@
 | `CLASSIFICATION_CONFLICT`<br>기대 정책 버전 불일치·중복 또는 종료된 등급 요청 | 409 | - 발생: `backend`<br>- 해결: `user` | 최신 영향 미리보기와 요청 상태를 다시 확인한다. |
 | `SENSITIVE_DATA_BLOCKED`<br>VUL-01 보호 값 탐지 | 422 | - 발생: `backend`<br>- 해결: `user` | 해당 작업을 차단한다. 안내에는 종류만 넣고 원문 값을 넣지 않는다. 원문을 고친 뒤 다시 요청한다. 자동 재시도하지 않는다. |
 | `SENSITIVE_CHECK_UNAVAILABLE`<br>VUL-01 검사 모듈 장애 | 503 | - 발생: `backend`<br>- 해결: `operator` | 해당 작업을 차단한다(fail-closed). 운영자가 검사 모듈을 복구한 뒤 다시 요청한다. 자동 재시도하지 않는다. |
+| `SENSITIVE_WARNING_ACK_REQUIRED`<br>현재 Revision의 WARN 확인 누락·무효 | 409 | - 발생: `backend`<br>- 해결: 현재 배정 검토자 | 전달 작업을 기존 상태로 보류하고 외부 호출을 하지 않는다. 같은 Revision·경고 집합에 대해 배정 검토자가 확인한 뒤 정상 Dispatcher가 재검사한다. 확인 요청 자체는 발송·재시도를 시작하지 않는다. |
 | `SELF_EVIDENCE_JUDGMENT`<br>자기 증빙 판정 금지 | 403 | - 발생: `backend`<br>- 해결: `user` | 독립 증빙 검토자가 판정한다. |
 | `RESOURCE_NOT_FOUND`<br>조회할 수 없는 자원 | 404 | - 발생: `backend`<br>- 해결: `user` | 접근 가능한 목록을 다시 조회한다. 타인의 자원 존재를 노출하지 않는다. |
 | `RESOURCE_EXPIRED`<br>보존 기간 만료 | 404 | - 발생: `backend`<br>- 해결: `user` | 허용된 백업·복원 경로를 안내한다. 만료 자료는 제공하지 않는다. 비인가 사용자에게 만료 여부도 노출하지 않는다. |
@@ -1918,6 +1919,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [고정 출력물 검토 요청](#op-requestReview) | `POST /reports/{report_id}/review-requests` |
 | [검토 요청 목록 조회](#op-listReviewRequests) | `GET /review-requests` |
 | [검토 상세·판정 이력 조회](#op-getReview) | `GET /review-requests/{review_id}` |
+| [민감 경고 확인](#op-acknowledgeSensitiveWarnings) | `POST /review-requests/{review_id}/sensitive-warning-acknowledgements` |
 | [보고서 승인](#op-approveReport) | `POST /review-requests/{review_id}/approve` |
 | [보고서 반려](#op-rejectReport) | `POST /review-requests/{review_id}/reject` |
 
@@ -2346,7 +2348,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 |---|---|
 | 400 | - `VALIDATION_ERROR` |
 | 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
-| 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID`<br>- `SELF_APPROVAL` |
+| 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 409 | - `APPROVAL_ALREADY_DECIDED`<br>- `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE`<br>- `REVISION_CONFLICT` |
 | 413 | - `FILE_SIZE_LIMIT` |
@@ -2424,11 +2426,42 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
 | 422 | - `VALIDATION_ERROR` |
 | 500 | - `INTERNAL_ERROR` |
+| 503 | - `SENSITIVE_CHECK_UNAVAILABLE` |
 
-- 화면: 현재 검토 결정, 고정 출력 상태, 정식 버전의 안전 경고를 다시 조회한다. 안전 경고는 AI 검수 성공 여부와 무관하게 현재 정식 버전을 기준으로 제공된다.
+- 화면: 현재 검토 결정, 고정 출력 상태, 정식 버전의 안전 경고와 `sensitive_warning_acknowledgement`를 다시 조회한다. 안전 경고는 AI 검수 성공 여부와 무관하게 현재 정식 버전을 기준으로 제공된다. 검사 모듈이 결과를 만들지 못하면 503으로 차단한다.
 
 - 고정 출력과 결정 사유·항목·판정자·시각 조회.
 - 권한·최신 승인 차단 이유.
+- 안전 경고에는 종류·건수·규칙 버전만 포함하며 원문 값, 발췌, 메시지, source reference와 민감 문맥을 반환하지 않는다.
+
+<a id="op-acknowledgeSensitiveWarnings"></a>
+#### 민감 경고 확인
+
+`POST /review-requests/{review_id}/sensitive-warning-acknowledgements` · `acknowledgeSensitiveWarnings`
+
+- 권한·추적: 현재 배정된 독립 검토자 · UC-04-11/13/16~19
+- 입력 → 정상 응답: [`SensitiveWarningAcknowledgementInput`](#schema-SensitiveWarningAcknowledgementInput) → 201 [`SensitiveWarningAcknowledgement`](#schema-SensitiveWarningAcknowledgement)
+- `Idempotency-Key`와 CSRF 검증을 적용한다.
+
+**HTTP 오류와 화면 처리**
+
+| HTTP | 원인 코드 |
+|---|---|
+| 400 | - `VALIDATION_ERROR` |
+| 401 | - `AUTH_REQUIRED`<br>- `SESSION_EXPIRED` |
+| 403 | - `ACCESS_DENIED`<br>- `CSRF_INVALID` |
+| 404 | - `RESOURCE_EXPIRED`<br>- `RESOURCE_NOT_FOUND` |
+| 409 | - `IDEMPOTENCY_CONFLICT`<br>- `INVALID_STATE`<br>- `REVISION_CONFLICT` |
+| 422 | - `SENSITIVE_DATA_BLOCKED`<br>- `VALIDATION_ERROR` |
+| 500 | - `INTERNAL_ERROR` |
+| 503 | - `SENSITIVE_CHECK_UNAVAILABLE` |
+
+- 확인은 보고서 전체 Revision 하나에 적용한다. 요청한 Revision과 서버 계산 `warning_set_digest`가 현재 값과 다르면 409 `REVISION_CONFLICT`다. Digest는 경고 종류·건수와 규칙 버전을 포함하며 기록은 현재 검토 요청·Revision·배정 검토자에 묶는다.
+- 검토자는 승인 전 또는 승인 후 첫 전달 전까지 확인할 수 있다. 확인은 승인과 별개이며 승인·외부 호출·Job 등록·재시도를 수행하지 않는다. 전송 권한, 기밀 정책, 현재 접근 권한을 확장하지 않는다.
+- 배정 변경, 검토 권한 회수, Revision·경고 집합·규칙 버전 변경은 기존 확인을 무효화한다. `can_acknowledge=true`는 상태가 `required`이고 호출자가 현재 배정 검토자이며 열람 권한·미전달 상태가 유효하고 BLOCK이 없을 때만 반환한다. `not_required`·`acknowledged`에서는 `false`다. 변경 API는 실행 시 모든 조건을 재검사한다.
+- 동일 `Idempotency-Key`와 동일 요청은 기존 확인 결과를 반환하고, 같은 키의 다른 본문은 409 `IDEMPOTENCY_CONFLICT`다. 확인 API가 저장한 결과는 기존 접근 권한 재검사를 거친다.
+- 미확인 WARN은 전달 결과의 기존 `Message`/`StorageTask`에 `blocked`와 `error_code=SENSITIVE_WARNING_ACK_REQUIRED`로 저장된다. 오류 카탈로그의 409 의미 코드이며 `GET /approvals/{approval_id}/delivery` 자체는 기존처럼 200으로 상태를 반환한다.
+- BLOCK은 422 `SENSITIVE_DATA_BLOCKED`, 검사 모듈 장애는 fail-closed 503 `SENSITIVE_CHECK_UNAVAILABLE`이다. WARN 확인은 기존 BLOCK·MASK·등급별 이메일/Drive 제한을 완화하지 않는다.
 
 <a id="op-approveReport"></a>
 #### 보고서 승인
@@ -2453,7 +2486,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 503 | - `SENSITIVE_CHECK_UNAVAILABLE` |
 
 - 화면: 미확정 변경은 작성자의 확정/취소 대기, 버전·출력 불일치는 최신 조회로 해결한다.
-- 저장된 처리 오류 예: `RESULT_UNKNOWN`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `ATTACHMENT_UNAVAILABLE`, `JOB_TIMEOUT`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `RESULT_UNKNOWN`, `SENSITIVE_WARNING_ACK_REQUIRED`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `ATTACHMENT_UNAVAILABLE`, `JOB_TIMEOUT`. HTTP 오류와 구분한다. WARN 확인 누락은 외부 호출 전 같은 작업을 `blocked`로 보류한다.
 
 - 최신·dirty·권한·필수 확정 데이터·고정 출력 검증.
 - 승인/Job/슬롯 동일 트랜잭션.
@@ -2554,7 +2587,7 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | 500 | - `INTERNAL_ERROR` |
 
 - 화면: 접수 성공·실패·불명확과 저장 상태를 독립 표시한다.
-- 저장된 처리 오류 예: `RESULT_UNKNOWN`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `JOB_TIMEOUT`, `ATTACHMENT_UNAVAILABLE`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`. HTTP 오류와 구분한다.
+- 저장된 처리 오류 예: `RESULT_UNKNOWN`, `SENSITIVE_WARNING_ACK_REQUIRED`, `PROVIDER_RATE_LIMIT`, `INTEGRATION_UNAVAILABLE`, `JOB_TIMEOUT`, `ATTACHMENT_UNAVAILABLE`, `PC_OFFLINE`, `PC_REAUTH_REQUIRED`. HTTP 오류와 구분한다. WARN 확인 누락 코드는 저장 작업의 409 의미 오류이며, 이 조회 API는 계속 200으로 상태를 반환한다. 확인이 끝나면 일반 Dispatcher가 같은 작업을 재검사하고 재개한다.
 
 - 메시지별 접수·실패·불명확과 핵심 대상 접수 기반 증빙 활성화 분리.
 
@@ -3886,7 +3919,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.20.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.21.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -5121,6 +5154,9 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | [독립 검토자 배정 요청](#schema-ReviewerInput) | `ReviewerInput` |
 | [실제 준비된 동일 Revision의 출력 ID 및 구성 고정](#schema-ReviewCreate) | `ReviewCreate` |
 | [배정된 검토 상세](#schema-ReviewDetail) | `ReviewDetail` |
+| [민감 경고 확인 상태](#schema-SensitiveWarningAcknowledgement) | `SensitiveWarningAcknowledgement` |
+| [민감 경고 건수](#schema-SensitiveWarningCount) | `SensitiveWarningCount` |
+| [민감 경고 확인 요청](#schema-SensitiveWarningAcknowledgementInput) | `SensitiveWarningAcknowledgementInput` |
 | [독립 보고서 승인](#schema-ReviewApprove) | `ReviewApprove` |
 | [독립 보고서 반려](#schema-ReviewReject) | `ReviewReject` |
 | [대상별 출력 파일](#schema-Output) | `Output` |
@@ -5385,6 +5421,39 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `can_approve` | 참/거짓 | 필수 / 불허 | 현재 승인 가능 여부 |
 | `can_reject` | 참/거짓 | 필수 / 불허 | 현재 반려 가능 여부 |
 | `blocking_codes` | 문자열 목록 | 필수 / 불허 | 승인을 막는 원인 코드 목록 |
+| `sensitive_warning_acknowledgement` | [`SensitiveWarningAcknowledgement`](#schema-SensitiveWarningAcknowledgement) | 필수 / 불허 | 현재 Revision의 안전한 WARN 요약, 확인 상태 및 호출자별 확인 가능 여부 |
+
+<a id="schema-SensitiveWarningAcknowledgement"></a>
+#### 민감 경고 확인 상태 — `SensitiveWarningAcknowledgement`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `status` | 문자열(열거값) | 필수 / 불허 | `not_required`(현재 WARN 없음), `required`(현재 WARN 확인 필요·유효 확인 없음), `acknowledged`(현재 배정·Revision·경고 집합과 일치하는 확인 존재) |
+| `can_acknowledge` | 참/거짓 | 필수 / 불허 | 상태가 `required`이고 현재 배정 검토자·열람 권한·첫 전달 전·BLOCK 부재가 유효할 때만 참. `not_required`·`acknowledged`는 거짓이며 서버가 계산 |
+| `revision_id` | UUID | 필수 / 불허 | 확인 대상 정식 Revision |
+| `warning_set_digest` | SHA-256 문자열 / null | 필수 / 허용 | 경고 종류·건수와 `rule_version`의 서버 계산 해시. WARN이 없으면 null. 정규식 `^[0-9a-f]{64}$` |
+| `warning_summary` | [`SensitiveWarningCount`](#schema-SensitiveWarningCount) 목록 | 필수 / 불허 | 사전 정의된 안전한 경고 종류와 건수만 제공. 원문 값·발췌·메시지·근거 참조·민감 문맥 제외 |
+| `rule_version` | 문자열 | 필수 / 불허 | 현재 Revision의 안전 검사 규칙 버전 |
+| `acknowledged_by` | UUID / null | 필수 / 허용 | 현재 유효한 확인을 기록한 배정 검토자. 유효 확인이 없으면 null |
+| `acknowledged_at` | UTC 시각 / null | 필수 / 허용 | 현재 유효한 확인 시각. 유효 확인이 없으면 null |
+
+`acknowledged`는 현재 배정 검토자·현재 권한·Revision·Digest·규칙 버전이 모두 일치하는 경우에만 반환한다. 재배정이나 권한 회수 후에는 기존 기록이 감사 이력으로 남더라도 유효 확인으로 인정하지 않는다.
+
+<a id="schema-SensitiveWarningCount"></a>
+#### 민감 경고 건수 — `SensitiveWarningCount`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `kind` | 문자열 | 필수 / 불허 | 서버가 허용한 안전 경고 종류 코드 |
+| `count` | 정수 | 필수 / 불허 | 해당 종류의 경고 수. 1 이상 |
+
+<a id="schema-SensitiveWarningAcknowledgementInput"></a>
+#### 민감 경고 확인 요청 — `SensitiveWarningAcknowledgementInput`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `expected_revision_id` | UUID | 필수 / 불허 | 요청자가 확인한 정식 Revision |
+| `expected_warning_set_digest` | SHA-256 문자열 | 필수 / 불허 | 검토 상세에서 받은 현재 WARN 종류·건수·규칙 버전의 서버 계산 해시. 정규식 `^[0-9a-f]{64}$` |
 
 <a id="schema-ReviewApprove"></a>
 #### 독립 보고서 승인 — `ReviewApprove`
@@ -5493,6 +5562,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `status` | 문자열(열거값) | 필수 / 불허 | 개별 Gmail 발송 메시지의 처리 상태 |
 | `accepted_at` | UTC 시각 / null | 필수 / 허용 | 접수 시각 |
 | `provider_message_id` | 문자열 / null | 필수 / 허용 | 외부 제공자가 발급한 메시지 식별자 |
+| `error_code` | 문자열 / null | 필수 / 허용 | 차단·실패한 메시지의 안전한 원인 코드. WARN 확인 대기는 `SENSITIVE_WARNING_ACK_REQUIRED` |
 | `recipients` | [`RecipientResult`](#schema-RecipientResult) 목록 | 필수 / 불허 | 수신 대상 목록 |
 
 **열거값 의미**
@@ -5545,6 +5615,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `job_id` | UUID | 선택 / 불허 | 본인 소유의 유효 Job에 한해 제공. 기존 Job 대조/복구 API를 호출할 수 있다. |
 | `status` | 문자열(열거값) | 필수 / 불허 | 목적지별 외부 저장 작업의 처리 상태 |
 | `destination_id` | UUID / null | 필수 / 허용 | 목적지 식별자 연결이 삭제된 유효 이력에서만 null. 실행에 필요한 참조가 없으면 신규 동작 금지. |
+| `error_code` | 문자열 / null | 필수 / 허용 | 차단·실패한 작업의 안전한 원인 코드. WARN 확인 대기는 `SENSITIVE_WARNING_ACK_REQUIRED` |
 | `items` | [`StorageItem`](#schema-StorageItem) 목록 | 필수 / 불허 | 외부 저장 파일별 상태의 조회 항목 목록. |
 
 **열거값 의미**
@@ -6782,6 +6853,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.33 | 2026-12-18 | 민감 WARN 안전 요약·배정 검토자 확인 API와 승인 후 전달 대기/재개 계약 추가 |
 | 1.32 | 2026-12-18 | PrintLayout 범례 여백과 기밀 오류 카탈로그 계약 추가 |
 | 1.31 | 2026-12-17 | 복구용 백업의 내부 S3 임시 저장·최종 정책 재검증 계약 추가 |
 | 1.30 | 2026-12-17 | ClassificationRequest에 현재 호출자 기준 필수 can_decide 결과 추가 |

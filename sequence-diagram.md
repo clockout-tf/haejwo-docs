@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.17 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 1.18 |
+| 갱신일 | 2026-12-18 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.20](feature-specification.md), [유스케이스 v2.16](use-cases.md), [시스템 구조도 v2.27](system-architecture.md), [API v1.31](api.md), [OpenAPI 1.19.0](openapi.yaml), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.33](api.md), [OpenAPI 1.21.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -30,6 +30,7 @@
 - [14. SQ-13 접근 차단·삭제·탈퇴](#14-sq-13-접근-차단삭제탈퇴)
   - [SQ-14 서비스 관리자 조회 및 팀 권한 변경](#sq-14-서비스-관리자-조회-및-팀-권한-변경)
 - [SQ-15 등급 변경과 작업 재판정](#sq-15-등급-변경과-작업-재판정)
+- [SQ-16 민감 WARN 확인과 전달 재개](#sq-16-민감-warn-확인과-전달-재개)
 - [15. 추적 관계와 확인 사항](#15-추적-관계와-확인-사항)
 
 ## 1. 시퀀스 다이어그램 구성 요소
@@ -1006,6 +1007,56 @@ sequenceDiagram
 
 기존 resource 권한이 없는 요청은 기존 비노출 응답을 유지한다. 새 자료는 생성 당시 run의 불변 context, 기존 자료는 보존 context 또는 연결 input/run/generation snapshot/report source 이력을 모두 확인한다. 팀 가입만으로 개인 맥락을 바꾸지 않으며 맥락을 증명하지 못하면 개인 전용 경로를 허용하지 않는다. 상향 반려는 상속된 최고 등급을 다시 계산하며, 정책 복원만으로 대기 송신을 재개하지 않는다. 등급 변경과 보고서 `finalized`/`approved`·승인 snapshot·외부 전달 상태는 독립적이다. 감사 이벤트 저장 실패, stale policy_version, 중복 멱등 키는 전체 상태 변경을 거부한다.
 
+### SQ-16 민감 WARN 확인과 전달 재개
+
+```mermaid
+sequenceDiagram
+    actor Reviewer as 현재 배정 검토자
+    participant API as FastAPI review
+    participant Scanner as Sensitive Check
+    participant DB as PostgreSQL
+    participant Dispatcher as Dispatcher/Worker
+    participant Mail as Gmail
+    participant Drive as Drive
+
+    Reviewer->>API: GET /review-requests/{review_id}
+    API->>Scanner: 현재 Revision의 안전 경고 집합·규칙 버전 계산
+    Scanner-->>API: 허용 종류·건수·rule_version·Digest
+    API->>DB: 현재 배정·권한·일치하는 기존 확인 조회
+    DB-->>API: 유효 확인 및 호출자 권한
+    API-->>Reviewer: safe summary·status·can_acknowledge
+
+    opt 현재 배정 검토자가 확인 가능
+        Reviewer->>API: POST /review-requests/{review_id}/sensitive-warning-acknowledgements
+        API->>Scanner: 예상 Revision·Digest 재검증
+        Scanner-->>API: 현재 WARN 집합·rule_version
+        API->>DB: TX 배정·권한·Revision 재검사 후 sanitized ACK 기록
+        DB-->>API: ACK 영속화 완료
+        API-->>Reviewer: 201 acknowledged
+        Note over API,Dispatcher: ACK 요청은 승인·Job 등록·전송·재시도를 시작하지 않음
+    end
+
+    Dispatcher->>DB: 정상 poll로 기존 승인 전달 Job 탐색·claim
+    Dispatcher->>Scanner: 직전 권한·등급·WARN·Digest/규칙·목적지 경계 재검사
+    Scanner-->>Dispatcher: 현재 검사 결과
+    alt ACK 누락·무효 또는 검사/권한/정책 변경
+        Dispatcher->>DB: 동일 Job을 blocked·SENSITIVE_WARNING_ACK_REQUIRED로 유지
+        Note over Dispatcher,Drive: Gmail/Drive 외부 호출 0건; failed/unknown으로 바꾸지 않음
+    else ACK와 현재 경계가 모두 유효
+        Dispatcher->>Mail: 이메일 전달 (허용된 경우)
+        Dispatcher->>Drive: 외부 저장 (허용된 경우)
+        Dispatcher->>DB: 실제 결과 기록
+    end
+
+    Note over Dispatcher,DB: 확인 기록 뒤 일반 poll에서 같은 blocked Job을 다시 검사·재개
+    Note over Scanner,Drive: BLOCK·MASK·L3 제한은 ACK로 우회할 수 없음; 검사 장애는 fail-closed
+```
+
+- `GET`과 확인 `POST`는 종류·건수·규칙 버전만 보여주며 원문 값·발췌·메시지·근거 링크·민감 문맥을 반환하거나 기록하지 않는다.
+- Digest는 전체 Revision의 WARN 종류·건수·`rule_version`에 결속하고 기록은 검토 요청·Revision·현재 배정 검토자에 결속한다. Revision/경고/규칙 변경, 재배정 또는 권한 회수는 과거 확인의 유효성을 끝낸다.
+- 승인 전이나 승인 후 첫 외부 전달 전에 확인할 수 있다. Worker가 확인보다 먼저 도달하면 같은 Job을 `blocked`로 보류하고, 확인 뒤 정상 Dispatcher poll만 재개한다. 확인 API는 Dispatcher를 직접 깨우지 않는다.
+- 외부 효과 직전에 현재 배정·권한·등급·WARN Digest/규칙 버전·목적지 경계를 다시 검사한다. BLOCK 422, 검사 장애 503, MASK 및 L3 외부 처리 제한은 기존 정책을 유지한다.
+
 ## 15. 추적 관계와 확인 사항
 
 | 시퀀스 | 시스템 구조 및 UC | 주요 계약 |
@@ -1018,6 +1069,7 @@ sequenceDiagram
 | SQ-12~13 | DF-06, UC-06 | 백업·복원·보존·개인 및 팀 삭제 |
 | SQ-14 | UC-07 | 운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
 | SQ-15 | UC-08, AT-48~58 | 개인 전용 owner 확인·독립 승인·정책 재판정·외부 효과 차단 |
+| SQ-16 | DF-04, UC-04-11/13/16~19, AT-63 | 안전 WARN 요약·배정 검토자 확인·같은 전달 Job의 대기/재개 |
 
 원본 추적·가이드·설정·단어집은 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
 
@@ -1026,6 +1078,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.18 | 2026-12-18 | SQ-16 민감 WARN 확인, 전달 경계 재검사와 기존 Job의 대기/재개 순서 추가 |
 | 1.17 | 2026-12-17 | 백업 내부 S3 임시 저장·최종 권한 재검증·삭제 경합 순서 추가 |
 | 1.16 | 2026-12-17 | 생성·검수별 회사 공용 예산 사전 확인·예약·정산 흐름 추가 |
 | 1.15 | 2026-12-17 | 개인 전용 owner 확인과 독립 승인 경로 분리 |
