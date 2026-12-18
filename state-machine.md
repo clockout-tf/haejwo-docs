@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.21 |
+| 현재 버전 | 1.22 |
 | 갱신일 | 2026-12-18 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항 v3.22](feature-specification.md), [유스케이스 v2.18](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [ERD v1.22](erd.md), [API v1.34](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
+| 기준 | [기능 요구사항 v3.24](feature-specification.md), [유스케이스 v2.20](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [ERD v1.23](erd.md), [API v1.36](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -137,11 +137,14 @@ stateDiagram-v2
 stateDiagram-v2
     state "활성 업무 슬롯 대기" as waiting_slot
     state "입력 자료 확보 중" as collecting
+    state "입력 보완 해결 대기" as blocked
     state "AI 초안 생성 중" as generating
     state "최초 AI 검수 중" as checking
     [*] --> waiting_slot
     waiting_slot --> collecting: 최초 실행 슬롯 확보
-    collecting --> generating: 필수 역할 준비 (역할 없는 기존 양식은 전체 입력 준비)
+    collecting --> blocked: 필수 역할 누락·모호 후보 (blocked_stage=input_collection)
+    blocked --> collecting: role-selection PATCH로 보완, 기존 후보 유지
+    collecting --> generating: completeInputSelection의 공통 준비 게이트 통과
     generating --> checking: 초안 저장
 ```
 
@@ -149,15 +152,18 @@ stateDiagram-v2
 |---|---|---|
 | 없음 | 활성 업무 슬롯 대기<br>`waiting_slot` | 최초 작성 실행 등록 |
 | 활성 업무 슬롯 대기<br>`waiting_slot` | 입력 자료 확보 중<br>`collecting` | 소유자의 활성 슬롯 확보 |
-| 입력 자료 확보 중<br>`collecting` | AI 초안 생성 중<br>`generating` | 입력 선택 종료·탐색 확정·모든 필수 역할 준비·유효 입력 1개 이상. 선택 역할 누락은 표시 후 진행 |
+| 입력 자료 확보 중<br>`collecting` | 해결 대기<br>`blocked` | 자동 탐색 후 필수 역할 누락·모호 후보 또는 미검증 데이터셋. `blocked_stage=input_collection`; snapshot·생성 Job·계산·AI 호출 없음 |
+| 해결 대기<br>`blocked` | 입력 자료 확보 중<br>`collecting` | 현재 쓰기 권한자의 PATCH 역할 집합 교체. 기존 후보 행을 유지하고 선택 종료·확정 시각만 초기화. `completeInputSelection`을 명시 호출해야 함 |
+| 입력 자료 확보 중<br>`collecting` | AI 초안 생성 중<br>`generating` | `completeInputSelection`의 공통 준비 게이트 통과: 모든 필수 역할, 유효 입력 1개 이상, 현재 권한. 역할 없는 기존 양식은 기존 전체 입력 준비 |
 | AI 초안 생성 중<br>`generating` | 최초 AI 검수 중<br>`checking` | 유효 JSON 초안의 정식 저장 |
 
 **처리 기준**
 
 - `active_slots`에서 소유자당 한 행을 확보하고 양식·기간·입력 방식과 실행 설정을 고정한다.
-- 입력 선택 종료와 자동 탐색·실제 수집 목록을 확정한다. 역할이 정의된 양식은 모든 필수 역할의 허용 형식·열을 통과한 유효 자료와 유효 입력 1개 이상을 요구한다. 선택 역할 실패는 표시하고 진행할 수 있다. 역할이 없는 기존 양식은 비제외 전체 선택 입력 확보·추출·전사 완료 규칙을 유지한다.
-- 필수 역할의 실제 실패는 같은 Run을 해결 대기시키며, 원인 안내·사용자 보완/재확보 후 다시 검사한다. 완료한 단계는 중복 실행하지 않는다. 선택 역할 실패는 `input_ready`를 false로 만들지 않는다. 역할별 검색 0건은 실제 파일 실패가 아니며, 필수 역할이면 보완 대기·선택 역할이면 누락 표시 후 진행한다. AI 추정만으로 승인·발송을 차단하지 않는다.
-- 입력 선택 종료·전체 준비·제외 변경과 생성 Job 등록을 같은 run 잠금/트랜잭션에서 재검사한다. 입력 목록·원본/전사/추출 버전·양식·모델·프롬프트·단어집 버전을 고정하고 동일 실행의 생성 Job을 한 번만 등록한다. 성공 생성은 재생성하지 않는다.
+- 입력 선택 종료와 자동 탐색·실제 수집 목록을 확정한다. 역할이 정의된 양식은 모든 필수 역할의 허용 형식·schema·열·key 검증을 통과한 유효 자료와 Run 전체 유효 입력 1개 이상을 요구한다. 같은 역할의 다중 파일은 고정 데이터셋 검증을 통과해야 한다. 선택 역할의 부재·실패·제외는 필수 역할이 준비된 경우 `input_ready`를 false로 만들지 않는다. 역할이 없는 기존 양식은 비제외 전체 선택 입력 확보·추출·전사 완료 규칙을 유지한다.
+- 자동 후보가 모호하거나 필수 역할이 누락된 예약/수동/자동 실행은 `status=blocked`, `blocked_stage=input_collection`, `input_ready=false`로 지속 보관한다. 이때 생성 snapshot·Job·계산·AI 호출은 없다. 역할 없는 legacy 양식은 기존 준비 규칙을 사용한다. AI 추정만으로 승인·발송을 차단하지 않는다.
+- `PATCH /runs/{run_id}/inputs/role-selection`은 동일 Run의 기존 InputItem 집합만 원자 교체한다. 빠진 ID는 `role_id`만 해제하고 행·근거·source 관계를 보존한다. 비종료 수집/`input_collection` 대기에서 생성 snapshot 전에만 허용하며, 실제 변경은 `state_version`을 한 번 올린다. 선택 종료·확정 시각을 초기화하되 후보를 삭제하거나 새 탐색을 예약하지 않는다.
+- 보완 뒤 `completeInputSelection`을 명시 호출한다. 입력 선택 재개 시 저장된 후보를 재사용하며 진행 중인 수집이 없으면 재탐색하지 않는다. Run, 영향받는 입력, current authority/source access, expected state version을 잠금 경계에서 재검사하고 모든 required roles와 전체 valid-input 조건을 충족할 때만 생성 Job을 한 번 등록한다. source 권한은 수집 후와 snapshot 직전에도 재검사한다. 성공 생성은 재생성하지 않는다.
 - 수집 또는 전사가 진행 중이면 생성하지 않는다. 실제 실패는 해결 대기, 선택 방식의 자료 0건은 범위 변경 또는 추가 요청이다.
 - 초안은 정식 Revision으로 저장하고 최초 검수 Job을 별도로 등록한다. 최초 검수 실패로 성공한 생성 결과를 지우거나 다시 생성하지 않는다.
 
@@ -197,15 +203,15 @@ stateDiagram-v2
 
 ### 3.3 오류 해결과 업무 종료
 
-정상 흐름에서 벗어나면 실패한 단계를 기록한다. `blocked`는 필수 입력 역할 또는 기존 양식의 필수 선택 자료 준비가 해결을 기다리는 상태다. 선택 역할 실패는 상태에 표시하되 생성 대기를 만들지 않는다. 명시 제외 또는 보완 후 변경 범위를 다시 검사한다.
+정상 흐름에서 벗어나면 실패한 단계를 기록한다. `blocked`는 필수 입력 역할 또는 기존 양식의 필수 선택 자료 준비가 해결을 기다리는 상태다. 역할 후보가 모호하거나 필수 역할 데이터셋 검증 전이면 `blocked_stage=input_collection`이다. 선택 역할 실패·부재·제외는 상태에 표시하되 준비된 필수 역할의 생성 대기를 만들지 않는다. 명시 제외 또는 보완 후 변경 범위를 다시 검사한다.
 
 | 현재 상태 | 다음 상태 | 전이 조건 |
 |---|---|---|
-| 입력 자료 확보 중<br>`collecting` | 해결 대기<br>`blocked` | 필수 역할 자료 실패, 역할이 없는 기존 양식의 선택 자료 실패, 또는 유효 입력이 없는 경우 |
+| 입력 자료 확보 중<br>`collecting` | 해결 대기<br>`blocked` | 필수 역할 자료 실패·누락·모호 후보·미검증 데이터셋, 역할이 없는 기존 양식의 선택 자료 실패, 또는 유효 입력이 없는 경우 |
 | AI 초안 생성 중<br>`generating` | 해결 대기<br>`blocked` | 생성 실패 |
 | 최초 AI 검수 중<br>`checking` | 해결 대기<br>`blocked` | 최초 검수 실패 |
 | 작성자 수정 단계<br>`editing` | 해결 대기<br>`blocked` | 편집 단계에 필요한 처리 실패 |
-| 해결 대기<br>`blocked` | 입력 자료 확보 중<br>`collecting` | 입력 복구 |
+| 해결 대기<br>`blocked` | 입력 자료 확보 중<br>`collecting` | `blocked_stage=input_collection`인 Run의 현재 쓰기 권한자 역할 집합 보완 PATCH. 입력 집합 변경 없으면 no-op으로 state_version을 올리지 않는다. 보완 뒤 입력 선택 완료가 다시 필요 |
 | 해결 대기<br>`blocked` | AI 초안 생성 중<br>`generating` | 생성 단계 복구 |
 | 해결 대기<br>`blocked` | 최초 AI 검수 중<br>`checking` | 검수 단계 복구 |
 | 해결 대기<br>`blocked` | 작성자 수정 단계<br>`editing` | 편집 단계 복구 |
@@ -1085,6 +1091,7 @@ stateDiagram-v2
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.22 | 2026-12-18 | input_collection 역할 보완 대기·원자 교체와 완료 게이트 재검사 전이 추가 |
 | 1.21 | 2026-12-18 | 예약 회차 설정 snapshot, 역할별 입력 준비·중복·보완 재개 전이 추가 |
 | 1.20 | 2026-12-18 | 민감 WARN 확인 무효화 및 승인 후 전달 Job의 blocked·Dispatcher 재개 전이 추가 |
 | 1.19 | 2026-12-17 | 백업 정책 재검증·임시 객체 정리와 동시 확정 직렬화 전이 추가 |

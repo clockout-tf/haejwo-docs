@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.22 |
+| 현재 버전 | 1.23 |
 | 갱신일 | 2026-12-18 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [기능 요구사항 v3.22](feature-specification.md), [유스케이스 v2.18](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.34](api.md), [OpenAPI 1.22.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준      | [기능 요구사항 v3.24](feature-specification.md), [유스케이스 v2.20](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.36](api.md), [OpenAPI 1.22.2](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -723,7 +723,7 @@ erDiagram
 - kind initial/revision/restore. status는 상태 전이 v1.18 §3. period_start < period_end.
 - 처음 슬롯 확보 시 실행 설정 확정, 시작 후 변경 금지.
 - 다음 버전에는 기존 업무 설정과 별도 변경 승인 대상 적용.
-- queue_at은 예약 예정 시각 또는 재개 등록 시각. queue_order는 등록순. 선택 종료·탐색 확정 및 비제외 전체 valid + 1개 이상, 방식별 자료 없음 해결 후 run 잠금에서 생성 Job UQ(effect_key) 등록. 시작한 snapshot 불변.
+- queue_at은 예약 예정 시각 또는 재개 등록 시각. queue_order는 등록순. 수동·자동·예약 흐름은 같은 입력 준비 게이트를 사용한다. 필수 역할 누락·모호 후보·미검증 다중 파일 데이터셋이면 status=blocked, blocked_stage=input_collection로 저장하고 generation_input_snapshot 및 생성 Job을 만들지 않는다. 선택 보완은 run 잠금 아래 input_selection_closed_at·selection_finalized_at만 초기화하며 기존 input_items 후보를 보존하고 discovery를 enqueue하지 않는다. 이후 completeInputSelection은 pending collection이 없으면 같은 후보를 재사용한다. 필수 역할과 Run 전체 valid 입력 최소 1개, 또는 역할이 없는 기존 양식의 비제외 전체 valid 준비 조건을 만족한 뒤 run 잠금에서 Job UQ(effect_key)를 등록한다. source 권한·owner·분류 정책과 입력 digest를 수집 후 및 snapshot 직전에 재검사한다. 시작한 snapshot은 불변.
 - 보존: [R90](#r90).
 
 <a id="table-active_slots"></a>
@@ -1346,7 +1346,7 @@ erDiagram
 - UQ(run_id,input_key), valid이면 정확히 하나의 유효 본문/전사 참조.
 - 실제 선택 자료만 행 생성.
 - 보고서당 자료 20개 한도, 녹음 조각은 입력 자료 개수로 각각 세지 않는다.
-- 동시 추가는 run 잠금.
+- 동시 추가·역할 집합 교체는 run 잠금. PATCH는 이미 같은 Run에 저장된 ID만 대상으로 한 역할의 전체 멤버십을 대체한다. 빠진 이전 ID는 role_id만 NULL로 해제하고 Item·원본·근거·source·owner 관계를 유지하며 새 행을 만들지 않는다. ID들은 같은 run_id에 속하고 제외·inaccessible 상태가 아니어야 한다. 여러 파일 역할 집합은 고정 양식의 format/schema/required column/key/time/duplicate 규칙을 검증한다. expected_state_version과 현재 write authority·source access·content digest를 직렬화 경계에서 재확인해 all-or-none으로 반영한다. 실제 변화는 Run state_version을 한 번 증가시키며 no-op은 증가시키지 않는다. 생성 snapshot 후 role_id 변경 금지.
 - 실패 원인 보존.
 - 생성 경계에서 drive/pc는 소유·종류·활성 상태의 `source_id`와 `external_id`, direct는 `client_filename`, recording은 같은 실행에 속한 `recording_id`, company_library는 회사 소유·동일 owner 범위의 `company_document_version_id`를 필수 검증한다. 역할 연결은 고정 양식 버전의 `role_id`와 허용 형식·열로 검사한다. 명시 제외 경계는 신뢰된 수행자와 `excluded_at`을 함께 기록한다. DB CHECK는 출처 종류, 상태·제외 시각 및 valid 상태의 본문/전사 참조 일관성을 검증한다. 참조 FK는 부모 물리 삭제 시 `SET NULL`을 허용하므로 CHECK에서 필수로 만들지 않는다. `excluded_by`가 NULL이어도 제외 사실과 시각은 유지한다. `input_items`는 필수 `run_id` 참조가 남아 있는 동안 만료 삭제를 대기하며, 자체 최소 행으로 축소하지 않는다. 생성 snapshot 후 입력 변경 금지. upload_id는 예약 연결 후 기록하고 역참조는 명시적으로 해제한다.
 - 같은 실행에서 정규화 전 원본 바이트의 SHA-256이 같으면 계산 입력은 한 번만 집계하지만 각 `input_items`·source·owner·권한·근거 출처는 유지한다. 이는 기존 독립 논리 파일 참조별 저장량 산정을 변경하지 않는다. 서로 다른 바이트의 입력은 별도 버전으로 남기고, 교차 파일 업무 레코드는 고정 업무 키·계산 규칙으로 중복 제거한다. 불명확하면 입력 준비를 보류한다.
@@ -3177,6 +3177,7 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.23 | 2026-12-18 | 입력 후보 역할 집합 교체·input_collection 보완 대기와 공통 준비 게이트 무결성 추가 |
 | 1.22 | 2026-12-18 | 예약 회차 설정 snapshot과 입력 역할·회사 라이브러리 원본 관계 추가 |
 | 1.21 | 2026-12-18 | 보고서 Revision·배정 검토자·WARN 집합에 결속된 민감 경고 확인 기록 추가 |
 | 1.20 | 2026-12-17 | 백업 패키지 참조의 최종 재인가·임시 객체 정리 경계 명시 |
