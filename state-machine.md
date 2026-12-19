@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.22 |
-| 갱신일 | 2026-12-18 |
+| 현재 버전 | 1.23 |
+| 갱신일 | 2026-12-19 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항 v3.24](feature-specification.md), [유스케이스 v2.20](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [ERD v1.23](erd.md), [API v1.36](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
+| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [ERD v1.24](erd.md), [API v1.37](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -536,6 +536,8 @@ stateDiagram-v2
 - 외부 호출 제한 시간은 남은 시도 시간보다 작게 설정하고 결과 저장 여유를 둔다(초기 최소 5초, 호출 연결 10초 이내). 응답 유실을 미접수로 간주하지 않는다. SDK·HTTP 자동 재시도는 같은 Job 시도 안에서 숨은 추가 외부 요청이 되지 않도록 비활성화한다.
 - Beat는 검사 Job을 기존 Worker에 전달한다. 검사 자체 중복은 DB 예약으로 제어한다. 30초 재전달 검사에서 이미 유효한 실행권·미실행 전달 예약이 있으면 중복 실행하지 않는다. 최대 실행 150분보다 Redis 재전달 대기 180분을 길게 잡되 DB 검사로 중단을 더 일찍 발견한다.
 - PC의 사용자/기기 응답 대기는 `pc_commands`로 영속화하고 서버 Worker 슬롯을 해제한다. Job은 해결 대기(`blocked`, stage=storage/input_collection) 또는 기존 대기 처리로 전환한다. 명령 결과를 받을 때 권한·대상·기한·명령 실행권을 검증한 뒤 같은 Job을 재개한다. 이미 시작된 PC 쓰기는 결과 대조가 우선이다.
+- 회사별 개인 PC 입력 출처는 owner의 명시 지정으로만 활성화한다. company/source owner의 활성 상태, source/device 접근, 해당 업무의 현재 배정·grant, designation version과 default policy version을 목록·claim·result commit에서 다시 검사한다. owner의 회사 membership 회수·계정 비활성화는 designation을 같은 권한 변경 경계에서 철회한다. source/device 권한 회수도 새 claim과 result commit을 차단한다.
+- 지정·membership·기본값 변경과 claim/result commit은 같은 DB serialization boundary에서 순서화한다. final commit에서 권한·지정·정책 version이 달라졌으면 사용자 접근 가능한 document/input/file reference를 만들지 않고 AI·전달을 시작하지 않는다. 이미 claim한 읽기 명령의 terminal status, 임시 업로드 정리와 재시도 방식은 미결정이며 결정 전 fail-closed한다.
 - `job_attempts.started_at +` 최대 시도 시간은 시도 마감이다. DB 실행권 회수 시 epoch를 증가시키고 후속 기록을 기존 실행자가 수정하지 못하게 한다. 업무 성공이나 안전한 다음 상태를 커밋한 뒤 ACK한다. 실제 실행량·CPU·큐 분류와 적정성은 인프라/통합 검증에서 조정한다.
 
 참조: ARCH-03, ADR-005, BR-18.
@@ -1005,7 +1007,14 @@ stateDiagram-v2
 | <code>classification_request</code> | <code>pending</code> | <code>reject</code> | <code>rejected</code> | independent authorized approver; stricter upgrade remains until safe rollback to previous policy; recompute inherited maximum; no automatic send resume |
 | <code>classification_request</code> | <code>pending</code> | <code>decision_deadline_elapsed</code> | <code>expired</code> | 24 hours; preserve stricter effective policy; notify approver; never auto-relax |
 | <code>classification_request</code> | <code>pending</code> | <code>approve_downgrade</code> | <code>approved</code> | current policy version; independent approver; only then apply lower policy and reassess all inherited restrictions |
-| <code>classification_policy</code> | <code>current</code> | <code>source_default_changed</code> | <code>current</code> | source owner or designated grade manager; expected policy version; applies only to future collected items; unset means unconfirmed L2 |
+| <code>classification_policy</code> | <code>current</code> | <code>source_default_changed</code> | <code>current</code> | personal/organization scopes retain current owner or grade-manager policy; company-designated PC source requires active company admin or existing company grade-management authority; expected policy version; applies only to future collected items; unset means unconfirmed L2; atomic audit |
+| <code>company_pc_input_source</code> | <code>absent</code> | <code>owner_designates</code> | <code>active</code> | owner-owned active PC input source; active company and owner membership; explicit display alias; source/device permission check; create mapping and audit atomically; versions start at 1 |
+| <code>company_pc_input_source</code> | <code>active</code> | <code>owner_revokes</code> | <code>revoked</code> | owner and expected designation version; lock mapping/company/membership; increment version; audit atomically; invalidate new claims |
+| <code>company_pc_input_source</code> | <code>active</code> | <code>owner_membership_removed_or_deactivated</code> | <code>revoked</code> | membership/account change and mapping revocation in same transaction; do not auto-reactivate on rejoin |
+| <code>company_pc_input_source_default</code> | <code>current</code> | <code>admin_changes_default</code> | <code>current</code> | active company admin or existing company grade-management authority; expected policy version; audit in same transaction; new collections only; NULL remains unconfirmed L2 |
+| <code>classification_request</code> | <code>absent</code> | <code>request_unconfirmed_document</code> | <code>pending</code> | current document owner/editor and policy version; existing ClassificationRequest route; no policy confirmation or AI/delivery enablement before decision |
+| <code>classification_request</code> | <code>pending</code> | <code>approve_unconfirmed_document</code> | <code>approved</code> | requester-distinct active company admin or existing company grade-management authority; current policy version; atomic decision+audit; confirm document policy only, do not change source default |
+| <code>classification_request</code> | <code>pending</code> | <code>reject_unconfirmed_document</code> | <code>rejected</code> | same requester-distinct company decision authority; atomic decision+audit; keep document L2 unconfirmed and external AI/delivery blocked |
 | <code>template_registration</code> | <code>absent</code> | <code>create</code> | <code>draft</code> | owner and verified upload/clone; atomic analysis job registration |
 | <code>template_registration</code> | <code>draft</code> | <code>lease_acquired</code> | <code>analyzing</code> | valid owner, source and revision |
 | <code>template_registration</code> | <code>analyzing</code> | <code>analysis_succeeded</code> | <code>needs_confirmation</code> | same input digest, authz, lease |
@@ -1091,6 +1100,7 @@ stateDiagram-v2
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.23 | 2026-12-19 | 회사 PC 출처 designation·권한/version 경합·미확정 문서 승인 전이 추가 |
 | 1.22 | 2026-12-18 | input_collection 역할 보완 대기·원자 교체와 완료 게이트 재검사 전이 추가 |
 | 1.21 | 2026-12-18 | 예약 회차 설정 snapshot, 역할별 입력 준비·중복·보완 재개 전이 추가 |
 | 1.20 | 2026-12-18 | 민감 WARN 확인 무효화 및 승인 후 전달 Job의 blocked·Dispatcher 재개 전이 추가 |

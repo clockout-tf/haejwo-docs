@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.31 |
-| 갱신일 | 2026-12-18 |
+| 현재 버전 | 2.32 |
+| 갱신일 | 2026-12-19 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
-| 기준 | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [API v1.33](api.md), [OpenAPI 1.21.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [API v1.37](api.md), [OpenAPI 1.23.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -818,13 +818,13 @@ flowchart TB
 
 **현행 조율 코드:** `app/use_cases/`의 `delivery_flow`, `input_flow`, `pc_flow`, `review_flow`, `settings_flow`, `workflow_flow`를 FastAPI 진입점에서 사용한다. 기존 업무 모듈의 조율 방식은 유지하며 공개 기능 조율과 트랜잭션 경계를 담당한다. 모듈 간 직접 접근은 후속 구조 개선에서 검토한다. FastAPI의 비동기 엔드포인트는 동기 DB 작업을 별도 스레드에서 실행하고, Celery Worker는 동기 DB를 사용한다. 실제 또는 재현 가능한 부하에서 DB 대기로 인한 스레드 포화가 API 지연의 원인으로 확인되면 API의 비동기 DB 전환을 검토한다.
 
-외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.33](api.md) 및 [클래스 v1.9](class-diagram.md)를 따른다.
+외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.37](api.md) 및 [클래스 v1.9](class-diagram.md)를 따른다.
 
 ### 4.3 모듈별 책임과 관리 데이터
 
 각 모듈은 담당 데이터의 생성·변경·삭제를 관리한다. 다른 모듈은 공개 기능을 통해서만 접근한다. 코드에서 데이터를 관리하는 책임과 개인 사용자의 업무·자료 소유권은 별개다.
 
-분류 정책은 별도 classification 업무 모듈이 소유한다. 이 모듈은 최초 등급, 출처 기본값, 변경 요청·독립 결정·owner 확인, 정책 버전과 추가 전용 감사 이벤트를 관리한다. owner 확인 대상은 불변 업무 맥락·owner·현재 공유 grant·연결된 입력 lineage로 판정하며 판정 불가 시 독립 승인 경로를 사용한다. document·report·transcription·delivery·lifecycle은 공개 정책 판정 기능을 사용하며 다른 모듈의 저장소에 직접 접근하지 않는다.
+분류 정책은 별도 classification 업무 모듈이 소유한다. 이 모듈은 최초 등급, 출처 기본값, 회사별 개인 PC 출처 지정, 변경 요청·독립 결정·owner 확인, 정책 버전과 추가 전용 감사 이벤트를 관리한다. PC 출처 owner는 특정 활성 회사에만 source를 명시 지정하며, 목록은 최소 metadata로 제한한다. owner 확인 대상은 불변 업무 맥락·owner·현재 공유 grant·연결된 입력 lineage로 판정하며 판정 불가 시 독립 승인 경로를 사용한다. document·report·transcription·delivery·lifecycle은 공개 정책 판정 기능을 사용하며 다른 모듈의 저장소에 직접 접근하지 않는다. `workflow`의 PC claim/result Use Case는 claim 및 결과 commit 직전에 이 공개 권한 판정을 호출한다.
 
 | 모듈 | 책임 | 관리 데이터 |
 |---|---|---|
@@ -839,7 +839,7 @@ flowchart TB
 | `evidence` | - 승인별 증빙 조건 활성화·규칙 검증·독립 판정<br>- 링크·설명·값·시스템 근거·중복 방지(파일·AI 없음) | - 승인 버전별 후속 업무·증빙<br>- 판정 상태·근거·주체·시각 |
 | `reminder` | - 사용자 요청·채널별 알림·종료 관리<br>- 명시 확인·개인 업무별 간격·관리자 집계/정정<br>- 웹/외부 마스코트 표시 | - 요청 상태·채널별 전송 결과<br>- 확인 집계·정정 기록 |
 | `service_ops` | 독립 운영 권한 확인·운영 DTO 조합·팀/소속 조회·변경·정확 이메일 조회·사용량 조회·감사 | 운영 감사 이벤트(권한·팀 관계는 auth 소유) |
-| `classification` | - 최초 등급·출처별 경계 기본값 관리<br>- 서버 판정 개인 전용 자료의 owner 확인과 `owner_confirmed` 상태 기록<br>- 팀·회사·공유·혼합 자료의 등급 변경 독립 결정·단일 열람자 관리<br>- 최신 정책 판정·영향 재평가·감사 이벤트 기록 | - 자원 등급·정책 버전<br>- 출처/소유 경계별 기본 등급<br>- 요청·독립 결정·owner 확인 추가 전용 감사 이력 |
+| `classification` | - 최초 등급·출처별 경계 기본값 관리<br>- 회사별 개인 PC 출처의 owner 지정/철회와 회사 관리자 전용 기본값 관리<br>- 서버 판정 개인 전용 자료의 owner 확인과 `owner_confirmed` 상태 기록<br>- 팀·회사·공유·혼합 자료의 등급 변경 독립 결정·단일 열람자 관리<br>- 최신 정책 판정·영향 재평가·감사 이벤트 기록 | - 자원 등급·정책 버전<br>- 회사별 PC 출처 designation·default·version<br>- 출처/소유 경계별 기본 등급<br>- 요청·독립 결정·owner 확인 추가 전용 감사 이력 |
 | `lifecycle` | - 백업·재등록·복원·보존 확인 조율<br>- PDF/복구 경고 및 버전별 보존 선택<br>- 만료·삭제·연동 해제·탈퇴·참조 정리 조율<br>- 팀 백업 및 계정 독립 팀 삭제 작업 실행 | - 백업 manifest·파일 동일성·복구 구성 존재·무결성·복원 가능 검증 결과<br>- 개인/팀 삭제 범위·진행·결과 |
 
 기존 팀 관리자 기능은 `auth`·`settings`·`reminder`·`transcription`에서 나누어 처리한다. 보고서·증빙 접근 권한은 해당 데이터를 관리하는 모듈이 확인한다. evidence는 현재 규칙 및 독립 판정만 처리하며 향후 AI 검증의 필요성이 확정되면 기존 책임 안에서 구현한다. 별도 AI 증빙 코드·Job·외부 서비스·추상화 계층을 미리 추가하지 않는다.
@@ -860,7 +860,7 @@ flowchart TB
 | `reminder` | UC-05-05~10, UC-05-12 |
 | `lifecycle` | UC-06-01~04, UC-06-06~09 |
 | `service_ops` | UC-07-01~06 (auth/workflow/공통 저장 기능 사용); UC-07-07은 공개 FE 페이지 |
-| `classification` | UC-08-01~07 |
+| `classification` | UC-08-01~09 |
 
 주 담당 모듈은 요청을 받아 필요한 기능을 연결한다. 원본 버전(UC-04-05~06)은 `document`, 계정 정보(UC-00-03)는 `auth`, 알림 중단·집계(UC-05-11)는 `reminder`와 연계한다.
 
@@ -921,7 +921,7 @@ classification은 자원별 현재 정책과 행위·수신자 범위를 판정�
 
 **Gate A 구현 보완 (기존 §4.4 유지)**
 
-- `app/use_cases/`는 API·Worker 조율 경계다. 입력 확정, 검토/승인, 전달·증빙·알림, 설정·PC 결과를 각 소유 모듈 공개 기능으로 연결한다. 업무 모듈은 조율 코드나 Worker를 역참조하지 않는다. 승인/후속 Job/슬롯은 한 트랜잭션을 유지한다.
+- `app/use_cases/`는 API·Worker 조율 경계다. 입력 확정, 검토/승인, 전달·증빙·알림, 설정·PC 결과를 각 소유 모듈 공개 기능으로 연결한다. 회사별 개인 PC 결과는 classification의 현재 designation/default 판정을 claim과 결과 commit에서 재검사한다. 업무 모듈은 조율 코드나 Worker를 역참조하지 않는다. 승인/후속 Job/슬롯은 한 트랜잭션을 유지한다.
 - `UnitOfWork`의 복사된 조회 스냅샷은 공통 DB 경계이며, 소유 모듈의 비공개 Repository/ORM 직접 접근을 허용하는 것은 아니다. 이 구현 설명만으로 모든 공개 조회 경계를 승인하거나 원래 규칙을 완화하지 않는다.
 - 파일 처리는 현재 권한 및 상태 스냅샷 → 트랜잭션 밖 읽기·검증·새 관리 키 쓰기 → 재인가 및 스냅샷 대조 후 논리 참조 확정 순서로 전환한다. 커밋에 사용되지 않은 신규 관리 객체는 기존 고아 정리 대상으로 남는다. 업로드·수동 검토/승인·PDF·녹음/문서 Worker·백업 생성/재등록 경로를 전환했고, 전달·PC·자동 검토 등 남은 경로는 `verification/G00b_CLOSURE.md`에 명시한다.
 
@@ -947,13 +947,13 @@ Job의 등록·전달·실행·복구 원칙은 [3절](#3-비동기-작업-처�
 
 | 담당 문서 | 계약 |
 |---|---|
-| [상태 전이 v1.20](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
-| [ERD v1.21](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
-| [API v1.33](api.md) / [OpenAPI v1.21.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
+| [상태 전이 v1.23](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
+| [ERD v1.24](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
+| [API v1.37](api.md) / [OpenAPI v1.23.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
 | [클래스 v1.9](class-diagram.md) / [시퀀스 v1.18](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
 | 백로그·인프라·보안 문서 | MVP 1차 구현 이후 품질·통합·보안·운영 검증. ARCH-04/05 담당 팀 위임. |
 
-업무 정책은 [기능 요구사항 v3.21](feature-specification.md)와 [유스케이스 v2.17](use-cases.md)를 따른다.
+업무 정책은 [기능 요구사항 v3.26](feature-specification.md)와 [유스케이스 v2.21](use-cases.md)를 따른다.
 
 P-12 공개 범위는 FastAPI 응답 생성 단계와 PDF 출력·첨부·검색·캐시에 동일 적용한다. 전체 객체를 프런트엔드에 보내 숨기지 않는다. 공통 마스코트는 `public/mascot/`의 승인된 정적 자산과 공개 HTTPS 주소를 사용한다. 새로운 API·저장소·업무 모듈은 추가하지 않는다.
 
@@ -1346,6 +1346,7 @@ flowchart LR
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.32 | 2026-12-19 | 회사별 개인 PC 출처 designation·안전 목록·회사 관리자 default와 PC command 재인가 모듈 경계 연결 |
 | 2.31 | 2026-12-18 | 화면 개인화 테마 수를 FE 코드(10종)에 맞춰 정정 |
 | 2.30 | 2026-12-18 | API 1.33·OpenAPI 1.21.0 민감 WARN 확인·전달 대기/재개 계약 연결 |
 | 2.29 | 2026-12-18 | PrintLayout 범례 여백과 기밀 오류 계약 기준 연결 |

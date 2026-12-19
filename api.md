@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.36 |
-| 갱신일 | 2026-12-18 |
+| 현재 버전 | 1.37 |
+| 갱신일 | 2026-12-19 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.24](feature-specification.md), [유스케이스 v2.20](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [OpenAPI 1.22.2](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [OpenAPI 1.23.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -65,7 +65,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 생성 타입은 `src/shared/api/generated/`에 둔다.
 
-`openapi.yaml` 1.21.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자와 요청 상태·독립 승인 범위를 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. 보고서 검토 상세는 현재 Revision의 안전한 WARN 요약·확인 상태·`can_acknowledge`를 제공하며 배정 검토자의 확인은 승인과 별개다. 미확인 WARN 전달은 같은 Job으로 대기하고 일반 Dispatcher가 현재 정책을 재검사한 뒤 재개한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
+`openapi.yaml` 1.23.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자·요청 상태·독립 승인 범위와 회사 PC 미확정 문서의 회사 관리자/등급 관리 권한을 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. 보고서 검토 상세는 현재 Revision의 안전한 WARN 요약·확인 상태·`can_acknowledge`를 제공하며 배정 검토자의 확인은 승인과 별개다. 미확인 WARN 전달은 같은 Job으로 대기하고 일반 Dispatcher가 현재 정책을 재검사한 뒤 재개한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 생성 타입과 Backend 실행 YAML은 동일한 OpenAPI에서 동기화한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -1240,6 +1240,10 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 | [미사용 업로드 예약 해제](#op-releaseUpload) | `DELETE /uploads/{upload_id}` |
 | [선택 입력 자료 상태 조회](#op-listInputs) | `GET /runs/{run_id}/inputs` |
 | [실제 입력 대상 등록](#op-selectInput) | `POST /runs/{run_id}/inputs` |
+| [회사별 개인 PC 입력 출처 목록](#op-listCompanyPcInputSources) | `GET /companies/{company_id}/pc-input-sources` |
+| [개인 PC 입력 출처 회사 지정](#op-designateCompanyPcInputSource) | `POST /companies/{company_id}/pc-input-sources` |
+| [개인 PC 입력 출처 지정 철회](#op-revokeCompanyPcInputSource) | `POST /companies/{company_id}/pc-input-sources/{designation_id}/revoke` |
+| [회사 PC 출처 기밀 기본값 조회·변경](#op-getCompanyPcInputSourceClassificationDefault) | `GET/PUT /companies/{company_id}/pc-input-sources/{designation_id}/classification-default` |
 | [기존 입력의 역할 선택 교체](#op-replaceInputRoleSelection) | `PATCH /runs/{run_id}/inputs/role-selection` |
 | [업로드 파일을 입력에 연결](#op-attachInputUpload) | `POST /inputs/{input_id}/upload` |
 | [입력 재확보 또는 제외](#op-resolveInput) | `POST /inputs/{input_id}/actions` |
@@ -3916,20 +3920,53 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 ## 3.10 문서 기밀 등급
 
-기밀 등급 API는 기존 세션·CSRF·Origin·멱등성 규칙을 적용한다. 요청자는 자신의 요청과 결과를 보고, 독립 승인자는 지정된 관리 범위의 대기 요청만 본다. 권한 없는 자원은 기존 404 비노출 계약을 유지한다. 미리보기는 서버가 `change_mode=owner_confirmation | independent_review | unavailable`을 계산해 반환한다. 개인 전용 owner는 `owner_confirmation=true`를 명시해 본인 확인하고, 대기 없이 `owner_confirmed`로 완료한다. 팀 가입만으로 이 경로가 달라지지 않는다. context 판정 실패, 공유, 팀·회사·혼합 입력은 개인 전용이 아니며 기존 독립 승인 경로를 따른다. 공유 개인 자료는 기존 자원에 고정된 독립 검토 배정과 현재 열람 권한이 모두 유효한 경우만 기존 승인자를 재사용하고, 열람 grant만으로 지정자를 추측하지 않는다. 후보가 없으면 `unavailable`이며 하향할 수 없다.
+기밀 등급 API는 기존 세션·CSRF·Origin·멱등성 규칙을 적용한다. 요청자는 자신의 요청과 결과를 보고, 독립 승인자는 지정된 관리 범위의 대기 요청을 본다. 회사 PC 미확정 문서는 해당 회사의 활성 관리자 또는 기존 등급 관리 권한자도 회사 범위의 대기 요청을 볼 수 있으며, 목록은 분류 요청 메타데이터만 반환한다. 권한 없는 자원은 기존 404 비노출 계약을 유지한다. 미리보기는 서버가 `change_mode=owner_confirmation | independent_review | unavailable`을 계산해 반환한다. 개인 전용 owner는 `owner_confirmation=true`를 명시해 본인 확인하고, 대기 없이 `owner_confirmed`로 완료한다. 팀 가입만으로 이 경로가 달라지지 않는다. context 판정 실패, 공유, 팀·회사·혼합 입력은 개인 전용이 아니며 기존 독립 승인 경로를 따른다. 공유 개인 자료는 기존 자원에 고정된 독립 검토 배정과 현재 열람 권한이 모두 유효한 경우만 기존 승인자를 재사용하고, 열람 grant만으로 지정자를 추측하지 않는다. 후보가 없으면 `unavailable`이며 하향할 수 없다.
 
 | 경로 | 계약 |
 |---|---|
 | POST /inputs/{input_id}/upload | direct 입력은 UploadLink.initial_classification(L1/L2/L3)을 지정해 즉시 적용한다. 녹음 시작도 RecordingInput.initial_classification을 필수 지정한다. 자동 수집·PC 확보는 생략하고 source와 소유 경계별 기본값을 사용한다. |
 | POST /documents/{document_id}/classification/preview | target_classification, owner_only_read, 선택적 sole_viewer_user_id, expected_policy_version을 받는다. `change_mode`와 허용 범위의 영향 보고서 수·접근 상실 사용자 수, 현재/예상 정책 버전을 반환한다. |
 | PUT /sources/{source_id}/classification-defaults/{scope_type}/{scope_id} | classification_default(L1/L2/L3 또는 null), expected_policy_version을 받는다. scope_type은 personal/company/organization이다. 해당 경계의 owner·등급 관리자가 설정하며 새 수집물에만 적용한다. null·미설정은 미확정 L2로 취급한다. Idempotency-Key 필수. |
-| POST /documents/{document_id}/classification/requests | 위 필드와 reason을 받아 등급 변경을 등록한다. Idempotency-Key 필수. `change_mode=owner_confirmation`이면 owner가 `owner_confirmation=true`를 보내야 자기 분류 등급만 즉시 변경하고 `owner_confirmed`로 기록한다. `independent_review`는 기존 독립 승인, `unavailable`은 요청 거부를 따른다. |
+| GET /companies/{company_id}/pc-input-sources/{designation_id}/classification-default | 활성 회사 admin/등급 관리자, 해당 회사 업무의 현재 권한을 가진 활성 구성원, 지정 source owner인 활성 회사 구성원이 회사 default와 version을 조회한다. 응답은 별칭·불투명 designation ID·가용성·default·두 version만 포함하고 no-store다. owner는 read-only다. |
+| PUT /companies/{company_id}/pc-input-sources/{designation_id}/classification-default | 활성 회사 admin 또는 기존 회사 등급 관리자만 `classification_default`와 `expected_policy_version`을 보낸다. 멱등 키 필수. 변경과 추가 전용 감사 기록은 원자적이며 새 수집에만 적용된다. null은 L2 미확정이다. stale version은 409; no-op은 version을 올리지 않는다. |
+| GET /companies/{company_id}/pc-input-sources | 활성 회사 관리자, 해당 업무에 배정되고 기존 권한이 있는 활성 구성원, 또는 지정 source owner인 활성 회사 구성원만 조회한다. `/sources` owner-only `Source` 객체를 재사용하지 않으며 source/device ID·locator/path·파일명·credential·원문을 반환하지 않는다. no-store다. |
+| POST /companies/{company_id}/pc-input-sources | source owner가 자신의 활성 `pc/input` source를 활성 회사에 `display_alias`로 지정한다. source owner·회사 membership·source/device 권한을 검사하고 지정·감사를 원자 확정한다. 응답은 safe designation schema만 반환한다. |
+| POST /companies/{company_id}/pc-input-sources/{designation_id}/revoke | 해당 source owner가 `expected_designation_version`으로 철회한다. owner의 회사 membership 제거/계정 비활성화도 같은 권한 변경 트랜잭션에서 자동 철회한다. 재가입만으로 복구하지 않는다. |
+| POST /documents/{document_id}/classification/requests | 위 필드와 reason을 받아 등급 변경을 등록한다. Idempotency-Key 필수. `change_mode=owner_confirmation`이면 owner가 `owner_confirmation=true`를 보내야 자기 분류 등급만 즉시 변경하고 `owner_confirmed`로 기록한다. 회사 PC에서 수집한 L2 미확정 문서는 기존 owner/editor가 현재 등급을 포함한 목표 등급을 요청할 수 있으며, 승인 전 미확정 L2·외부 AI/전달 차단을 유지하고 요청자와 다른 활성 회사 관리자 또는 기존 회사 등급 관리 권한자가 기존 decision API로 결정한다. 이 문서 요청은 source default와 별개다. `independent_review`는 기존 독립 승인, `unavailable`은 요청 거부를 따른다. |
 | POST /reports/{report_id}/classification/preview | 보고서 자체의 등급 영향과 입력 상속 정책을 미리 본다. 상속 최고 등급보다 낮은 값은 422로 거부하며 서버 판정 `change_mode`를 반환한다. |
 | POST /reports/{report_id}/classification/requests | 보고서 자체의 등급 변경을 요청한다. 개인 전용이면 owner 확인을 위해 `owner_confirmation=true`가 필요하다. 상속된 입력의 최고 등급·제한 및 단일 열람 정책은 제거할 수 없다. |
-| GET /classification-requests | status, cursor, limit 필터를 사용한다. 요청자는 본인 요청·결과를, 독립 승인자는 지정된 관리 범위의 pending 요청만 조회한다. 각 항목의 `can_decide`는 현재 호출자 기준 서버 판정이다. |
-| POST /classification-requests/{request_id}/decision | pending 독립 승인 요청만 decision=approve/reject, reason, expected_policy_version으로 결정한다. 응답 `can_decide`는 현재 호출자 기준 서버 판정이며 결정 endpoint에서 현재 권한을 재검사한다. 요청자 자기 승인은 SELF_APPROVAL 403, 개인 확인 완료 요청이나 stale 요청의 재결정은 CLASSIFICATION_CONFLICT 409다. |
+| GET /classification-requests | status, cursor, limit 필터를 사용한다. 요청자는 본인 요청·결과를, 독립 승인자는 지정된 관리 범위의 pending 요청을 조회한다. 회사 PC 미확정 문서는 해당 회사의 활성 관리자 또는 기존 등급 관리 권한자도 회사 범위의 pending 요청을 조회할 수 있다. 이 목록은 분류 요청 메타데이터만 반환한다. 각 항목의 `can_decide`는 현재 호출자 기준 서버 판정이다. |
+| POST /classification-requests/{request_id}/decision | pending 독립 승인 요청은 기존 독립 승인자가, 회사 PC 미확정 문서 요청은 요청자와 다른 해당 회사의 활성 관리자 또는 기존 등급 관리 권한자가 decision=approve/reject, reason, expected_policy_version으로 결정한다. 결정 endpoint는 현재 권한·요청 상태·정책 버전을 재검사한다. 요청자 자기 승인은 SELF_APPROVAL 403, 개인 확인 완료 요청이나 stale 요청의 재결정은 CLASSIFICATION_CONFLICT 409다. |
 
-미리보기 응답은 `change_mode`(`owner_confirmation`, `independent_review`, `unavailable`), current/effective classification, owner_only_read, sole_viewer_user_id, policy_version, 영향 건수와 decision_due_at을 반환한다. `ClassificationRequestInput.owner_confirmation`은 optional boolean이며 `true`는 `owner_confirmation` mode의 owner에게만 허용한다. 요청 응답은 requested/current/effective 등급, status(`pending`, `approved`, `rejected`, `expired`, `owner_confirmed`), 필수 boolean `can_decide`, policy_version, decision_due_at, effective_at을 반환한다. `can_decide=true`는 현재 호출자가 pending 독립 승인 요청의 활성·유효한 독립 승인자이며 요청자가 아님을 서버가 판정한 경우뿐이다. 요청자 본인, 종료·owner_confirmed 상태, 권한 회수·범위 불일치·정책 충돌은 false다. 이 값은 UI 표시용이며 결정 endpoint가 승인 권한을 다시 검사한다. `owner_confirmed`는 독립 승인·결재 결과가 아니며 owner actor를 별도 감사 이벤트로 기록하고 decision_due_at은 null이다. 본문·파일명·보호 값은 반환하지 않는다. 등급 변경은 요청·정책 버전·감사 이벤트를 원자적으로 저장한다. `ClassificationRequestInput`에 `approver_user_id`는 추가하지 않는다.
+### 회사별 개인 PC 입력 출처 계약
+
+<a id="op-listCompanyPcInputSources"></a>
+#### 회사별 개인 PC 입력 출처 목록
+
+`GET /companies/{company_id}/pc-input-sources`는 현재 활성 회사 관리자, 해당 회사 업무에 배정되고 기존 자원 권한을 가진 활성 구성원, 또는 그 회사에 지정한 source owner인 활성 구성원만 조회한다. `Cache-Control: no-store`를 적용한다. 반환하는 `CompanyPcInputSource`에는 `designation_id`, 사용자가 입력한 `display_alias`, `designation_status`, 일반 `availability`, nullable `classification_default`, `designation_version`, `classification_policy_version`만 포함한다. null default는 L2 unconfirmed다. `/sources` 응답과 달리 `source_id`, owner user ID, device ID, locator/path, 파일명, 외부 ID, credential 및 원문을 포함하지 않는다.
+
+<a id="op-designateCompanyPcInputSource"></a>
+#### 개인 PC 입력 출처 회사 지정
+
+`POST /companies/{company_id}/pc-input-sources`는 본인 소유의 활성 `pc/input` source ID와 1~80자 별칭을 받는다. 별칭은 폴더명·경로·파일명·기기 정보에서 만들지 않는다. 회사·owner 멤버십·PC source/device permission을 같은 변경 경계에서 검증하며 응답은 safe designation만 반환한다.
+
+<a id="op-revokeCompanyPcInputSource"></a>
+#### 개인 PC 입력 출처 지정 철회
+
+`POST /companies/{company_id}/pc-input-sources/{designation_id}/revoke`는 source owner만 `expected_designation_version`으로 호출한다. owner의 회사 멤버십 제거 또는 계정 비활성화도 같은 트랜잭션에서 자동 철회하며, 재가입은 재지정이 아니다.
+
+<a id="op-getCompanyPcInputSourceClassificationDefault"></a>
+#### 회사 PC 출처 기밀 기본값 조회·변경
+
+`GET /companies/{company_id}/pc-input-sources/{designation_id}/classification-default`는 safe listing과 같은 회사 권한 범위에서 읽는다. source owner는 읽기 전용이다. `PUT`은 활성 회사 관리자 또는 기존 회사 등급 관리 권한이 있는 사용자만 `classification_default`와 `expected_policy_version`으로 호출한다. 멱등 키를 요구하며 실제 변경 때 default, policy version(+1) 및 감사 이벤트를 원자 확정한다. 같은 값의 no-op은 version을 올리지 않는다. stale 버전은 409 `CLASSIFICATION_CONFLICT`; source owner의 write 시도는 403 `CLASSIFICATION_DENIED`다. source default 변경은 새 수집물에만 적용한다.
+
+모든 listing·default 변경·PC command claim·result commit에서 현재 company/team membership, 업무 배정·grant, designation, source/device 권한과 해당 version을 재검사한다. owner 멤버십 회수·source 연결 해제는 이전 browser claim을 무효화한다. stale PC result는 문서·입력·사용자 접근 가능 file_ref에 연결하지 않으며 외부 AI·전달을 시작하지 않는다. 처리 중 PC 명령의 최종 상태와 임시 객체 정리·재시도는 별도 결정 전 fail-closed한다.
+
+이미 수집된 회사 PC 문서의 `confirmation_state=unconfirmed`는 source default와 분리한다. 기존 document owner 또는 현재 쓰기 권한이 있는 회사 구성원은 `POST /documents/{document_id}/classification/requests`로 목표 등급(현재 L2 확인을 포함)·사유·`expected_policy_version`을 제출한다. 승인 전 현재 L2 미확정 및 외부 AI·전달 차단을 유지한다. 요청자와 다른 활성 회사 관리자 또는 기존 회사 등급 관리 권한자가 `POST /classification-requests/{request_id}/decision`으로 결정한다. 회사 범위의 요청자 본인에게는 승인 권한이 부여되지 않는다. 승인 시 문서 등급 정책만 확정하며 source default·상속 제한·기존 grant·보고서 승인·외부 전달 상태는 변경하지 않는다.
+
+기존 일반 `classification_source_defaults`의 회사 scope 행은 회사 PC designation으로 자동 복사하거나 사용하지 않는다. 새 designation은 null 기본값·L2 unconfirmed로 시작한다. legacy 값을 보존·재확인할 migration 절차는 결정되지 않았으며 확정 전 default 적용을 허용하지 않는다. 변경과 인계의 기존 정책 충돌은 회사 PC 회사-scope default 쓰기 권한에 한정된다. 이 범위에서는 source owner 쓰기 권한을 제거하고 회사 등급 관리자 전용으로 정렬한다. 개인 및 독립 조직 default 정책은 유지한다.
+
+미리보기 응답은 `change_mode`(`owner_confirmation`, `independent_review`, `unavailable`), current/effective classification, owner_only_read, sole_viewer_user_id, policy_version, 영향 건수와 decision_due_at을 반환한다. `ClassificationRequestInput.owner_confirmation`은 optional boolean이며 `true`는 `owner_confirmation` mode의 owner에게만 허용한다. 요청 응답은 requested/current/effective 등급, status(`pending`, `approved`, `rejected`, `expired`, `owner_confirmed`), 필수 boolean `can_decide`, policy_version, decision_due_at, effective_at을 반환한다. `can_decide=true`는 현재 호출자가 (1) pending 독립 승인 요청의 활성·유효한 독립 승인자이거나 (2) 회사 PC 미확정 문서 pending 요청의 활성 회사 관리자 또는 기존 회사 등급 관리 권한자이며 요청자와 다름을 서버가 판정한 경우뿐이다. 요청자 본인, 종료·owner_confirmed 상태, 권한 회수·범위 불일치·정책 충돌은 false다. 이 값은 UI 표시용이며 결정 endpoint가 승인 권한을 다시 검사한다. `owner_confirmed`는 독립 승인·결재 결과가 아니며 owner actor를 별도 감사 이벤트로 기록하고 decision_due_at은 null이다. 본문·파일명·보호 값은 반환하지 않는다. 등급 변경은 요청·정책 버전·감사 이벤트를 원자적으로 저장한다. `ClassificationRequestInput`에 `approver_user_id`는 추가하지 않는다.
 
 <a id="schema-ClassificationSummary"></a>
 #### 기밀 등급 정책 요약 — `ClassificationSummary`
@@ -3949,7 +3986,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.22.2](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.23.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4647,11 +4684,64 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | [읽기 전용 전사 결과](#schema-Transcript) | `Transcript` |
 | [발화 시간 구간의 전사](#schema-TranscriptSegment) | `TranscriptSegment` |
 | [PC 파일 조작 요청](#schema-PcCommand) | `PcCommand` |
+| [회사 PC 입력 출처 지정 요청](#schema-CompanyPcInputSourceDesignationInput) | `CompanyPcInputSourceDesignationInput` |
+| [회사 PC 입력 출처 철회 요청](#schema-CompanyPcInputSourceRevokeInput) | `CompanyPcInputSourceRevokeInput` |
+| [회사 PC 기밀 기본값 요청](#schema-CompanyPcInputSourceDefaultInput) | `CompanyPcInputSourceDefaultInput` |
+| [회사별 PC 입력 출처 안전 조회 항목](#schema-CompanyPcInputSource) | `CompanyPcInputSource` |
+| [회사별 PC 입력 출처 목록](#schema-CompanyPcInputSourceList) | `CompanyPcInputSourceList` |
 | [PC 조작 실행권 요청](#schema-PcClaim) | `PcClaim` |
 | [PC 조작 실행권 획득 결과](#schema-PcClaimResult) | `PcClaimResult` |
 | [PC 조작 처리 결과](#schema-PcResult) | `PcResult` |
 | [PC 파일 정보](#schema-PcFile) | `PcFile` |
 | [보고서 근거 참조](#schema-SourceRef) | `SourceRef` |
+
+<a id="schema-CompanyPcInputSourceDesignationInput"></a>
+#### 회사별 PC 입력 출처 지정 요청 — `CompanyPcInputSourceDesignationInput`
+
+`POST /companies/{company_id}/pc-input-sources` 요청이다. source ID는 인증된 요청자 본인의 활성 PC 입력 출처여야 하며 회사 응답에 되돌려주지 않는다.
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `source_id` | UUID | 필수 / 불허 | owner 본인의 활성 `kind=pc`, `purpose=input` source |
+| `display_alias` | 문자열 | 필수 / 불허 | 회사에 표시할 owner 입력 별칭, 1~80자. 폴더명·경로·파일명·기기/사용자 ID·자격 증명에서 자동 생성하지 않음 |
+
+<a id="schema-CompanyPcInputSourceRevokeInput"></a>
+#### 회사별 PC 입력 출처 철회 요청 — `CompanyPcInputSourceRevokeInput`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `expected_designation_version` | 64비트 정수 | 필수 / 불허 | 조회한 지정 버전, 최솟값 1. stale이면 409 |
+
+<a id="schema-CompanyPcInputSourceDefaultInput"></a>
+#### 회사별 PC 기밀 기본값 변경 요청 — `CompanyPcInputSourceDefaultInput`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `classification_default` | `L1`/`L2`/`L3` 또는 null | 필수 / 허용 | 새 수집에만 적용. null은 L2 미확정으로 외부 AI·전달 차단 |
+| `expected_policy_version` | 64비트 정수 | 필수 / 불허 | 조회한 회사 default version, 최솟값 1. stale이면 409 |
+
+<a id="schema-CompanyPcInputSource"></a>
+#### 회사별 PC 입력 출처 안전 조회 항목 — `CompanyPcInputSource`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `designation_id` | UUID | 필수 / 불허 | 회사별 불투명 지정 ID; 개인 `source_id` 아님 |
+| `display_alias` | 문자열 | 필수 / 불허 | owner가 직접 입력한 회사 표시 별칭 |
+| `designation_status` | `active`/`revoked` | 필수 / 불허 | 지정 상태; 활성 목록은 `active`만 반환 |
+| `availability` | `available`/`unavailable` | 필수 / 불허 | 세부 경로·기기·연결 정보 없는 현재 일반 가용 상태 |
+| `classification_default` | `L1`/`L2`/`L3` 또는 null | 필수 / 허용 | 새 수집 default. null은 L2 미확정 |
+| `designation_version` | 64비트 정수 | 필수 / 불허 | 지정/철회 경합 버전, 최솟값 1 |
+| `classification_policy_version` | 64비트 정수 | 필수 / 불허 | 기본값 변경 경합 버전, 최솟값 1 |
+
+응답은 이 필드만 허용하며 source ID, owner ID, device ID, locator/path, 파일명, 외부 ID, credential 및 원문을 노출하지 않는다.
+
+<a id="schema-CompanyPcInputSourceList"></a>
+#### 회사별 PC 입력 출처 목록 — `CompanyPcInputSourceList`
+
+| 필드 | 타입 | 필수 / null | 의미·제약 |
+|---|---|---|---|
+| `items` | `CompanyPcInputSource` 목록 | 필수 / 불허 | 현재 조회 권한이 있는 지정 출처 |
+| `next_cursor` | 문자열 또는 null | 필수 / 허용 | 다음 페이지 cursor |
 
 <a id="schema-InputRoleSelection"></a>
 #### 기존 역할 입력 집합 교체 요청 — `InputRoleSelection`
@@ -6959,6 +7049,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.37 | 2026-12-19 | 회사별 개인 PC 입력 출처 지정·안전 조회·등급 기본값·미확정 문서 결정 API 계약 추가 |
 | 1.36 | 2026-12-18 | 기존 후보 역할 선택 교체와 input_collection 준비·재개 API 계약 추가 |
 | 1.35 | 2026-12-18 | OpenAPI 1.22.1 InputRole 표시명·안내 선택 계약 동기화 |
 | 1.34 | 2026-12-18 | 입력 역할 메타데이터·역할별 자동 수집·회사 라이브러리 연결 및 예약 snapshot 계약 추가 |

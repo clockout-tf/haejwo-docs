@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.23 |
-| 갱신일 | 2026-12-18 |
+| 현재 버전 | 1.24 |
+| 갱신일 | 2026-12-19 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [기능 요구사항 v3.24](feature-specification.md), [유스케이스 v2.20](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.36](api.md), [OpenAPI 1.22.2](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준      | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.37](api.md), [OpenAPI 1.23.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -964,6 +964,9 @@ erDiagram
         uuid job_id FK "서버 작업 식별자"
         uuid device_id FK "기기 식별자 · 참조 삭제 후 NULL 허용"
         uuid source_id FK "자료 출처 식별자 · 참조 삭제 후 NULL 허용"
+        uuid company_pc_input_source_id FK "회사별 개인 PC 입력 출처 지정 · NULL 허용"
+        bigint designation_version "claim 시 검증한 지정 버전 · NULL 허용"
+        bigint classification_policy_version "claim 시 검증한 회사 등급 기본값 버전 · NULL 허용"
         text action "조치"
         text status "브라우저 PC 파일 조작 요청의 처리 상태"
         text command_key "PC 조작 중복 방지 키"
@@ -985,6 +988,7 @@ erDiagram
 | `job_id` → [`jobs`](#table-jobs).`id`          | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 | `device_id` → [`devices`](#table-devices).`id` | SET NULL  | 참조 해제 시 허용 | 기기 연결 해제 시 실행권 무효화. 시작된 쓰기는 결과 대조만 허용.                                       |
 | `source_id` → [`sources`](#table-sources).`id` | SET NULL  | 참조 해제 시 허용 | 해제·삭제 후 PC 새 조작 금지. 이미 시작한 외부 효과는 별도 확인.                                       |
+| `company_pc_input_source_id` → `company_pc_input_sources.id` | RESTRICT | 불허 | 회사 PC 출처 명령은 지정·회사·owner·정책 버전 스냅샷을 claim과 결과 commit에서 재검사한다. |
 
 - UQ(command_key), action list/read/check/write.
 - 활성 기기·사용자·권한 검사.
@@ -3162,12 +3166,13 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 
 | 테이블 | 주요 필드 | 제약 및 관계 |
 |---|---|---|
+| `company_pc_input_sources` | `id`, `company_id`, `source_id`, `owner_user_id`, `display_alias`, `status`(active/revoked), `designation_version`, nullable `classification_default`(L1/L2/L3), `classification_policy_version`, `created_at`, `updated_at`, nullable `revoked_at` | 회사별 개인 `sources.kind=pc,purpose=input` 연결; UQ(active company_id,source_id); source owner만 지정·철회; source owner/회사 활성 멤버십과 source/device 권한은 서비스/TX에서 검증; 최초 기본값은 NULL·L2 unconfirmed, 버전은 1; 기본값 쓰기는 활성 회사 관리자 또는 기존 회사 등급 관리 권한자만, 소유자는 읽기만; 변경은 새 수집물에만 적용; 기존 `classification_source_defaults` 행은 자동 복사·적용하지 않고 상세 이관 결정 전 fail-closed |
 | `classification_policies` | `id`, `resource_type`, `resource_id`, `classification`(L1/L2/L3), `confirmation_state`(confirmed/unconfirmed), `owner_only_read`, `sole_viewer_user_id`, `policy_version`, `updated_by`, `updated_at` | UQ(resource_type, resource_id); policy_version ≥ 1; 단독 열람은 L3에서만 가능하며 지정 사용자는 자원 경계 안의 활성 사용자이자 기존 자원 권한 보유자. 대상은 document, recording, transcript, report |
 | `classification_source_defaults` | `id`, `source_id`, `scope_type`(personal/company/organization), `scope_id`, nullable `classification_default`(L1/L2/L3), `policy_version`, `updated_by`, `updated_at` | UQ(source_id, scope_type, scope_id); scope_id의 활성 owner·멤버십은 서비스/TX에서 검증; null 또는 설정 없음은 미확정 L2; 변경은 새 수집물에만 적용 |
 | `classification_requests` | `id`, `resource_type`, `resource_id`, `requested_by`, `requested_classification`, 단독 열람 목표, `previous_policy` JSONB, `expected_policy_version`, `status`, `reason`, `decision_due_at`, `decided_by`, `decision_reason`, `created_at`, `decided_at` | 상태 pending/approved/rejected/expired/owner_confirmed; Preview `change_mode`는 서버 계산값이며 저장 컬럼이 아님; 개인 전용 자료는 입력의 `owner_confirmation=true`와 owner 확인으로 owner_confirmed 처리하고 독립 승인자를 두지 않으며 `decided_by`는 null; 그 밖의 상향은 즉시 강화 후 독립 사후 승인, 하향은 독립 승인 전 기존 정책 유지; 24시간 경과 시 높은 정책 유지 및 재알림; 요청자 자기 승인을 금지; resource 참조는 다형성이므로 자원 존재·소유자 일치는 서비스와 같은 TX에서 확인 |
-| `classification_audit_events` | `id`, `resource_type`, `resource_id`, `actor_user_id`, `request_id`, `event_type`, `policy_version`, `before_policy` JSONB, `after_policy` JSONB, 사유, `created_at`, `expires_at` | 추가 전용; 정책 변경과 같은 TX에서 기록; owner 본인 확인은 `event_type=owner_confirmed`와 owner actor로 독립 승인과 구분; 180일 뒤 파기; 제목·본문·파일명·보호 값 미저장. 탈퇴 시 사용자 접근은 즉시 회수하고 유효한 감사 기록은 만료까지 보존 |
+| `classification_audit_events` | `id`, `resource_type`, `resource_id`, `actor_user_id`, `request_id`, `event_type`, `policy_version`, `before_policy` JSONB, `after_policy` JSONB, 사유, `created_at`, `expires_at` | 추가 전용; 정책 변경과 같은 TX에서 기록; `resource_type=company_pc_input_source`의 지정·철회·기본값 변경은 불투명 designation ID와 전후 정책 값만 기록; owner 본인 확인은 `event_type=owner_confirmed`와 owner actor로 독립 승인과 구분; 180일 뒤 파기; 제목·본문·파일명·경로·기기 ID·자격 증명·보호 값 미저장. 탈퇴 시 사용자 접근은 즉시 회수하고 유효한 감사 기록은 만료까지 보존 |
 
-자동 수집 기본 등급은 source와 개인·회사·독립 조직 경계를 결합해 `classification_source_defaults`에서 관리한다. 기본값 미설정·기존 데이터의 등급 미확정은 `unconfirmed` L2로 판정하고 확인 전 외부 AI·전달을 차단한다. 기본값 변경은 새 수집물에만 적용한다. 문서·보고서 파생물은 실제 입력 중 최고 등급과 모든 열람 제한을 상속한다. 단독 열람자가 다른 입력끼리는 결합할 수 없다. 새 원본 버전은 현재 정책을 상속한다.
+일반 source의 자동 수집 기본 등급은 `classification_source_defaults`에서 관리한다. 회사에 지정한 개인 PC 입력 출처는 지정 관계 안에 별도 회사별 기본값을 둔다. 기존 generic company default를 새 지정으로 자동 복사·승계하지 않는다. 기본값 미설정·기존 데이터의 등급 미확정은 `unconfirmed` L2로 판정하고 확인 전 외부 AI·전달을 차단한다. 기본값 변경은 새 수집물에만 적용한다. 문서·보고서 파생물은 실제 입력 중 최고 등급과 모든 열람 제한을 상속한다. 단독 열람자가 다른 입력끼리는 결합할 수 없다. 새 원본 버전은 현재 정책을 상속한다.
 
 모든 정책 변경은 `expected_policy_version`과 멱등성을 확인하고 정책·감사·요청 상태 및 필요한 재평가 Job을 일관된 TX로 확정한다. 오래된 버전·중복 결정은 충돌 처리한다. 재평가 중이거나 정책을 판정할 수 없는 파생물은 접근을 차단한다. 기존 개인·회사·독립 조직 소유권 계약은 [§13](#13-회사-소유권구조화-보고서-추가-계약)을 따른다.
 
@@ -3177,6 +3182,7 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.24 | 2026-12-19 | 회사별 개인 PC 출처 binding/default, command 권한 snapshot 및 최소 감사 계약 추가 |
 | 1.23 | 2026-12-18 | 입력 후보 역할 집합 교체·input_collection 보완 대기와 공통 준비 게이트 무결성 추가 |
 | 1.22 | 2026-12-18 | 예약 회차 설정 snapshot과 입력 역할·회사 라이브러리 원본 관계 추가 |
 | 1.21 | 2026-12-18 | 보고서 Revision·배정 검토자·WARN 집합에 결속된 민감 경고 확인 기록 추가 |
