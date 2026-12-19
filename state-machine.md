@@ -160,7 +160,7 @@ stateDiagram-v2
 **처리 기준**
 
 - `active_slots`에서 소유자당 한 행을 확보하고 양식·기간·입력 방식과 실행 설정을 고정한다.
-- 입력 선택 종료와 자동 탐색·실제 수집 목록을 확정한다. 역할이 정의된 양식은 모든 필수 역할의 허용 형식·schema·열·key 검증을 통과한 유효 자료와 Run 전체 유효 입력 1개 이상을 요구한다. 같은 역할의 다중 파일은 고정 데이터셋 검증을 통과해야 한다. 선택 역할의 부재·실패·제외는 필수 역할이 준비된 경우 `input_ready`를 false로 만들지 않는다. 역할이 없는 기존 양식은 비제외 전체 선택 입력 확보·추출·전사 완료 규칙을 유지한다.
+- 입력 선택 종료와 자동 탐색·실제 수집 목록을 확정한다. 역할이 정의된 양식은 모든 필수 역할의 허용 형식·schema·열·key 검증을 통과한 유효 자료와 Run 전체 유효 입력 1개 이상을 요구한다. declarative·domain 모두 같은 역할에는 파일을 최대 하나 연결하고 고정 데이터셋 검증을 통과해야 한다. 선택 역할의 부재·실패·제외는 필수 역할이 준비된 경우 `input_ready`를 false로 만들지 않는다. 역할이 없는 기존 양식은 비제외 전체 선택 입력 확보·추출·전사 완료 규칙을 유지한다.
 - 자동 후보가 모호하거나 필수 역할이 누락된 예약/수동/자동 실행은 `status=blocked`, `blocked_stage=input_collection`, `input_ready=false`로 지속 보관한다. 이때 생성 snapshot·Job·계산·AI 호출은 없다. 역할 없는 legacy 양식은 기존 준비 규칙을 사용한다. AI 추정만으로 승인·발송을 차단하지 않는다.
 - `PATCH /runs/{run_id}/inputs/role-selection`은 동일 Run의 기존 InputItem 집합만 원자 교체한다. 빠진 ID는 `role_id`만 해제하고 행·근거·source 관계를 보존한다. 비종료 수집/`input_collection` 대기에서 생성 snapshot 전에만 허용하며, 실제 변경은 `state_version`을 한 번 올린다. 선택 종료·확정 시각을 초기화하되 후보를 삭제하거나 새 탐색을 예약하지 않는다.
 - 보완 뒤 `completeInputSelection`을 명시 호출한다. 입력 선택 재개 시 저장된 후보를 재사용하며 진행 중인 수집이 없으면 재탐색하지 않는다. Run, 영향받는 입력, current authority/source access, expected state version을 잠금 경계에서 재검사하고 모든 required roles와 전체 valid-input 조건을 충족할 때만 생성 Job을 한 번 등록한다. source 권한은 수집 후와 snapshot 직전에도 재검사한다. 성공 생성은 재생성하지 않는다.
