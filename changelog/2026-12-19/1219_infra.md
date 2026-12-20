@@ -2,9 +2,9 @@
 
 | 항목 | 내용 |
 |---|---|
-| 기록 범위 | 2026-12-19(토, 예외 운영일) 한국 시간 09:46~20:10 · 운영 시작, BE `4f91e2c` 반영(migration 0046), 회원 FE 재배포 2회, 녹음 전사 실패 조사, 회원 FE 배포 권한 분리 완료(첫 워크플로 배포·원복 시험·사람의 S3 쓰기 차단), CSP 검증 현황 공유, 회원 화면 피드백 전달 총 8건. KMS 삭제 시도 알림(#26)·관측 노드 운영 결정·BE `79bf864` 반영은 이 기록에 포함하지 않음 |
-| 기준 버전 | `haejwo-infra` `main` `fe3c130`(이날 PR [#27](https://github.com/clockout-tf/haejwo-infra/pull/27) 병합), FE PR [#163](https://github.com/clockout-tf/haejwo-fe/pull/163)(배포 워크플로를 기본 브랜치 `dev`에 등록), 회원 FE S3 정적 빌드 FE `main` `d460c18`(20:10 기준), BE 실행 이미지 `api-79bf864375fd`, RDS `alembic_version` `0047_concurrent_workflows` |
-| 검증 기준 | "통과(직접 확인)"은 Claude가 클러스터·AWS·GitHub·사이트 응답을 조회한 결과다. Terraform apply, Argo Sync, DB 마이그레이션, 노드 start/stop은 관리자가 실행했다. Terraform plan은 apply 전에 Claude가 실행해 결과를 확인했다. 회원 FE 워크플로 실행·S3 수동 반영·이슈 댓글·PR 생성은 관리자 승인 후 Claude가 실행했다 |
+| 기록 범위 | 2026-12-19(토, 예외 운영일) 한국 시간 09:46~20:10 · 운영 시작, BE `4f91e2c` 반영(migration 0046), 회원 FE 재배포 2회, 녹음 전사 실패 조사, 회원 FE 배포 권한 분리 완료(첫 워크플로 배포·원복 시험·사람의 S3 쓰기 차단), CSP 검증 현황 공유, 회원 화면 피드백 전달, EKS KMS 키 삭제 방지와 알림(Infra #26), 업무 S3 연속 백업 준비, 관측·주말 운영 결정 총 11건. BE `79bf864` 반영은 이 기록에 포함하지 않음 |
+| 기준 버전 | `haejwo-infra` `main` `fe3c130`(이날 PR [#27](https://github.com/clockout-tf/haejwo-infra/pull/27) 병합), 인프라 PR [#31](https://github.com/clockout-tf/haejwo-infra/pull/31)·[#32](https://github.com/clockout-tf/haejwo-infra/pull/32)(병합), S3 백업 브랜치 `feat/s3-continuous-backup` `0902d71`(미병합), FE PR [#163](https://github.com/clockout-tf/haejwo-fe/pull/163)(배포 워크플로를 기본 브랜치 `dev`에 등록), 회원 FE S3 정적 빌드 FE `main` `d460c18`(20:10 기준), BE 실행 이미지 `api-79bf864375fd`, RDS `alembic_version` `0047_concurrent_workflows` |
+| 검증 기준 | "통과(직접 확인)"은 Claude가 클러스터·AWS·GitHub·사이트 응답을 조회한 결과다. Terraform apply, Argo Sync, DB 마이그레이션, 노드 start/stop은 관리자가 실행했다. Terraform plan은 apply 전에 Claude가 실행해 결과를 확인했다. 회원 FE 워크플로 실행·S3 수동 반영·이슈 댓글·PR 생성은 관리자 승인 후 Claude가 실행했다. "통과(Codex 확인)"은 Codex가 Terraform plan·모의 이벤트 시험·Lambda 실행 결과로 확인한 것이다(Infra #26, S3 백업 블록) |
 | 관련 기록 | [전날 인프라 기록](../2026-12-18/1218_infra.md), [같은 날 Docs 기록](1219_docs.md) |
 
 ## [운영] 예외 운영일 시작 — NAT 켜기, 노드·RDS 기동
@@ -19,7 +19,7 @@
 | 앱 | Pod Ready, health 200 | 앱 8개 Ready, `/api/v1/health` 200 | 통과(직접 확인) |
 
 - **근거** · apply 출력, 노드·RDS·Pod 조회
-- **남은 작업** · 퇴근 종료 미실행(20:10 기준 NAT·`general-private` 노드·RDS·STT CPU 노드 가동 중). 종료 시각과 가동 비용은 종료 후 추가
+- **남은 작업** · 퇴근 종료 미실행. 12/19~20 주말에도 가동 중인 자원(NAT·`general-private` 노드·RDS·STT CPU 노드)을 계속 켜 두기로 결정했다(아래 [운영] 관측·주말 운영 블록). 실제 종료 시각과 청구 금액은 미확인
 
 ## [BE 반영] `4f91e2c` 이미지 반영과 DB 마이그레이션 `0045 → 0046`
 
@@ -102,6 +102,50 @@
 
 - **근거** · [Infra #5 댓글](https://github.com/clockout-tf/haejwo-infra/issues/5#issuecomment-7861696988)
 - **남은 작업** · 보안팀에 오류 응답의 `Server: CloudFront`를 기준 충족으로 볼지 확인 요청함(회신 대기). enforce 실험 환경과 일정 결정(CloudFront 함수 테스트 비용 사전검토 포함)
+
+## [Infra #26] EKS KMS 키 삭제 방지와 운영자 알림
+
+- **변경 전후** · EKS Secret 암호화 키에 삭제 방지·변경 알림 없음 → Terraform 삭제 방지 추가, 키 비활성화·삭제 예약·정책 변경·별칭 삭제 시도를 이메일과 비공개 Discord로 알림
+- **구현·작업 내용** · Codex가 PR 두 건을 올렸고 관리자가 병합·적용했다. 서울 리전에서 CloudTrail → EventBridge → SNS를 연결하고, Discord는 Lambda로 전달하도록 구성했다. 웹훅은 Secrets Manager에 등록했다. 감사 버킷의 강제 삭제(`force_destroy`)를 꺼 철거 시 보존할 수 있게 했다.
+
+| 검증 조건·환경 | 기대 결과 | 실제 관찰 결과 | 판정 |
+|---|---|---|---|
+| 규칙과 전달 코드 | 대상 이벤트만 매칭하고 허용된 정보만 전송 | EventBridge 가상 이벤트 16건, Discord 모의 시험 5건 통과 | 통과(Codex 확인) |
+| 준비·활성화 plan | 기존 자원 변경 없이 알림 자원 생성 | 준비 단계 15개, Discord 활성화 6개 생성. 두 plan 모두 변경·삭제 0개, 관리자 적용 완료 | 통과(Codex 확인) |
+| SNS → Lambda → Discord | 비공개 채널에 시험 메시지 전달 | Lambda 정상 처리, 관리자가 채널에서 시험 메시지 확인 | 통과(관리자 화면 확인) |
+| SNS 이메일 | 운영자 두 명의 구독 승인 및 수신 | 마지막 AWS 조회에서 두 건 모두 승인 대기 | 미완료 |
+| CloudTrail → EventBridge → Discord | 실제 KMS 관리 이벤트에서 알림까지 전달 | 전체 경로 시험 보류. 운영 키 변경은 실행하지 않음 | 미실행 |
+
+- **근거** · [삭제 방지 PR #31](https://github.com/clockout-tf/haejwo-infra/pull/31), [알림 PR #32](https://github.com/clockout-tf/haejwo-infra/pull/32), [운영 절차](https://github.com/clockout-tf/haejwo-infra/blob/main/docs/26-kms-alert.md)
+- **남은 작업** · 이메일 구독 승인과 수신, CloudTrail을 포함한 전체 경로 검증. 업무 S3 백업 키 생성 후 실제 키 ARN을 감시 대상에 추가
+
+## [S3 백업] 업무 파일 버킷 연속 백업 준비
+
+- **변경 전후** · 업무 파일 버킷 백업 없음 → AWS Backup 연속 백업, 백업 전용 KMS 키, 7일 보존 구성을 별도 브랜치에 준비(미적용)
+- **구현·작업 내용** · Codex가 업무 버킷의 EventBridge 알림, 백업 저장소·정책과 필요한 권한을 `feat/s3-continuous-backup` 브랜치에 구성해 중간 커밋 `0902d71`로 저장했다. 기능 스위치를 끈 기본값에서는 아무 자원도 바뀌지 않는다.
+
+| 검증 조건·환경 | 기대 결과 | 실제 관찰 결과 | 판정 |
+|---|---|---|---|
+| 기본값 전체 plan | 변경 0개 | 변경 0개 | 통과(Codex 확인) |
+| 기능 활성화 전체 plan | 업무 버킷 백업 구성만 추가 | 생성 8개, 변경·삭제 0개 | 통과(Codex 확인) |
+| 실제 백업과 복원 | 복구 지점 생성과 격리 복원 확인 | 적용·백업·복원 미실행 | 미실행 |
+
+- **근거** · 브랜치 `feat/s3-continuous-backup` `0902d71`, Terraform plan 출력
+- **남은 작업** · 병합 후 새 plan 확인, 실제 적용, 최초 복구 지점 생성과 격리 복원 검증
+
+## [운영] 관측 노드 분리와 주말 운영 결정
+
+- **변경 전후** · 서비스 종료 시 관측 스택도 함께 꺼짐, 주말 가동 여부 미정 → 관측 전용 노드를 분리해 24시간 유지하기로 결정, 12/19~20 주말은 가동 중인 AWS 자원을 계속 켜 두기로 결정
+- **구현·작업 내용** · 서비스 종료와 관측 유지를 분리하는 절차를 검토했다. WAF는 IPv6를 유지하고 로그의 민감 필드를 가리는 방향으로 검토했다.
+
+| 검증 조건·환경 | 기대 결과 | 실제 관찰 결과 | 판정 |
+|---|---|---|---|
+| 관측 노드 분리와 복구 | 서비스 중단 중 관측 유지, 격리 복원 확인 | 운영 결정·검토 단계 | 미실행 |
+| 12/19~20 주말 운영 | 주말 가동과 비용 기록 | 계속 가동하기로 결정. 실제 종료 시각과 청구 미확인 | 확인 대기 |
+| WAF Block 전환 | 제한 응답과 정상 요청 동작 검증 | 전환을 12/20 새벽까지 보류 | 미실행 |
+
+- **근거** · [WAF 이슈 #4](https://github.com/clockout-tf/haejwo-infra/issues/4), [WAF PR #28](https://github.com/clockout-tf/haejwo-infra/pull/28)
+- **남은 작업** · 관측 노드 분리 적용과 복구 검증, WAF Block 전환 검증, 주말 가동 비용 기록
 
 ## [회원 화면] 스테이징 사용 중 막힌 화면 피드백을 FE [#164](https://github.com/clockout-tf/haejwo-fe/issues/164)에 전달
 
