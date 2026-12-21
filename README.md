@@ -1,51 +1,55 @@
-# 해줘 — 설계 문서
+<div align="center">
 
-## 문서 정보
+<img src="mascot/칼추위_마스코트.png" width="124" alt="노트북 앞에 앉은 해줘 마스코트">
 
-| 항목 | 내용 |
-|---|---|
-| 현재 버전 | 3.15 |
-| 갱신일 | 2026-12-21 |
-| 책임 | 저장소 읽기 순서 및 기준 원본 안내 |
-| 기준 | [핵심 기능](core-features.md), [상세 기능](feature-specification.md), [시스템 구조](system-architecture.md), [개발 백로그](backlog.md) |
-| 상태 | 현행 설계 기준 |
+# 해줘
 
----
+**회의 녹음과 업무 자료로 보고서를 만들고, 승인부터 전달까지 한곳에서 관리합니다.**
 
-해줘는 반복적인 보고 업무를 자동화한다. 사용자는 녹음과 업무 자료로 지정한 양식의 보고서를 만든다. 검토자는 근거와 내용을 확인한다. 해줘는 승인된 보고서를 지정한 수신자에게 전달하고 수신 확인과 후속 업무를 관리한다.
+[서비스 기획안 ↗](requirements.pdf)　·　[핵심 기능](core-features.md)　·　[시스템 구조](system-architecture.md)　·　[검증 결과](requirements-traceability.md)
 
-## 기준 문서와 책임
+</div>
 
-| 순서 | 목적 | 읽을 문서 |
-|---:|---|---|
-| 1 | 제품 이해 | [요구사항 정의서(PDF)](requirements.pdf) · [핵심 기능](core-features.md) |
-| 2 | 기능과 정책 확인 | [상세 기능](feature-specification.md) · [유스케이스](use-cases.md) · [보고서·회사 소유권](reporting-ownership.md) · [양식 정의](templates/) |
-| 3 | 시스템 설계 파악 | [시스템 구조](system-architecture.md) · [기술 스택](tech-stack.md) · [ADR 목록](adr/README.md) |
-| 4 | 구현과 데이터 확인 | [API](api.md) · [OpenAPI](openapi.yaml) · [ERD](erd.md) · [상태 전이](state-machine.md) · [시퀀스](sequence-diagram.md) · [클래스](class-diagram.md) · [보고서 인터페이스](reporting-interfaces.md) |
-| 5 | 개발과 검증 | [개발 백로그](backlog.md) · [요구사항 추적](requirements-traceability.md) · [협업 규칙](AGENTS.md) · [Google OAuth 설정](google-oauth-setup.md) |
+## 보고서 한 편이 전달되기까지
 
-## 기준 원본
+| 01 자료 수집 | 02 초안 작성 | 03 검토와 승인 | 04 전달과 후속 업무 |
+| --- | --- | --- | --- |
+| 작성자가 녹음과 업무 자료를 양식에 연결합니다. | AI가 자료를 바탕으로 초안을 만들고 작성자가 내용을 다듬습니다. | 검토자가 근거를 확인하고 승인하거나 수정을 요청합니다. | 해줘가 승인본을 전달합니다. 작성자는 수신 여부와 후속 업무를 확인합니다. |
 
-| 확인할 내용 | 기준 문서 |
-|---|---|
-| 제품 정책과 인수 조건 | 상세 기능 명세서 |
-| 사용자 행동과 업무 흐름 | 유스케이스 명세서 |
-| 개인·회사 업무의 소유권과 접근 권한 | 보고서 소유권 정책서 |
-| 보고서 계산과 출력 | [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약) |
-| 데이터 구조와 제약 | ERD와 [회사 소유권 확장 §13](erd.md#13-회사-소유권구조화-보고서-추가-계약) |
-| 상태 변경과 복구 조건 | 상태 전이 명세서와 [보고서 전이 §12](state-machine.md#12-구조화-보고서회사-소유권-확장-전이) |
-| 호출 순서와 코드 책임 | 시퀀스 다이어그램과 클래스 다이어그램 |
-| 기술 선택과 대안 | ADR |
+전체 과정은 [유스케이스](use-cases.md)에서, 단계별 처리 순서는 [시퀀스 다이어그램](sequence-diagram.md)에서 확인할 수 있습니다.
 
-요구사항 정의서 PDF는 별도 산출물이다. 요구사항이 바뀌면 해당 정책을 관리하는 Markdown 문서에도 반영한다.
+## 문서 찾기
 
-### API 계약 관리
+| 궁금한 내용 | 기준 문서 |
+| --- | --- |
+| 어떤 기능을 제공하고 어떻게 검증하나요? | [상세 기능과 인수 조건](feature-specification.md) · [개발 백로그](backlog.md) · [요구사항 추적표](requirements-traceability.md) |
+| 개인과 회사의 자료는 누가 관리하나요? | [소유권과 접근 권한](reporting-ownership.md) · [회사 소유권 데이터 구조](erd.md#13-회사-소유권구조화-보고서-추가-계약) |
+| 보고서 양식과 계산은 어떻게 구성하나요? | [양식 정의](templates/) · [계산 및 출력 규칙](feature-specification.md#15-보고서회사-소유권-확장-계약) · [보고서 인터페이스](reporting-interfaces.md) |
+| 어떤 기술을 왜 선택했나요? | [기술 스택](tech-stack.md) · [아키텍처 결정 기록](adr/README.md) |
+| API와 데이터 구조는 어디서 확인하나요? | [API 계약](api.md) · [OpenAPI](openapi.yaml) · [ERD](erd.md) · [클래스 다이어그램](class-diagram.md) |
+| 업무 상태는 언제 바뀌고 어떻게 복구하나요? | [상태 전이와 복구 조건](state-machine.md) · [보고서 상태 전이](state-machine.md#12-구조화-보고서회사-소유권-확장-전이) |
+
+## 분야별 산출물
+
+| [풀스택](산출물/haejwo-fullstack.md) | [인프라](산출물/haejwo-infrastructure.md) | [보안](산출물/haejwo-security.md) |
+| :---: | :---: | :---: |
+| 서비스 구현과 API | 배포 환경과 운영 구조 | 보안 점검과 결과 |
+
+## 개발과 협업
+
+[Google OAuth 설정](google-oauth-setup.md) · [협업 규칙](AGENTS.md) · [마스코트 디자인 가이드](mascot/mascot-design-guide.md) · [날짜별 변경 기록](changelog/)
+
+<details>
+<summary><strong>API 계약과 클라이언트 생성 기준</strong></summary>
 
 Docs의 [API 1.38](api.md)과 [OpenAPI 1.24.0](openapi.yaml)은 HTTP 설계 계약을 정의한다. 실제 요청 처리와 응답은 [Backend 구현](https://github.com/clockout-tf/haejwo-be/tree/dev/app)에서 확인한다.
 
 사용자 앱과 운영자 앱은 같은 [Backend OpenAPI](https://github.com/clockout-tf/haejwo-be/blob/dev/docs/openapi.yaml)에서 필요한 API를 선택해 클라이언트를 생성한다. 계약이 다르면 경로와 요청·응답 스키마를 구현과 대조하고 차이를 추적한다.
 
-### 주요 설계 결정
+</details>
+
+<details>
+<summary><strong>주요 설계 결정 · ADR 031–040</strong></summary>
 
 | 영역 | 결정 | 근거 |
 |---|---|---|
@@ -60,20 +64,25 @@ Docs의 [API 1.38](api.md)과 [OpenAPI 1.24.0](openapi.yaml)은 HTTP 설계 계�
 | 음성 변환 | 전용 큐와 Worker에서 음성을 처리한다. | [ADR-039](adr/ADR-039.md) |
 | 앱 분리 | 사용자 앱과 운영자 앱의 인증 세션, OAuth 클라이언트, 배포 경로를 분리한다. | [ADR-040](adr/ADR-040.md) |
 
-### 검증 기준
+</details>
 
-설계 문서에서 기능과 제약을 확인한다. 구현 여부는 담당 저장소의 코드에서 확인한다. 테스트 결과는 해당 커밋의 PR과 CI 기록에서 확인한다. 외부 서비스 연동과 운영 배포는 해당 환경의 실행 기록으로 검증한다.
+<details>
+<summary><strong>문서 관리와 검증 기준</strong></summary>
 
-## 저장소 및 공개 범위
+- 요구사항 정의서 PDF는 별도 산출물입니다. 요구사항이 바뀌면 해당 정책을 관리하는 Markdown 문서도 갱신합니다.
+- 기능과 제약은 설계 문서에서, 구현은 담당 저장소의 코드에서 확인합니다. 테스트 결과는 해당 커밋의 PR과 CI 기록으로 확인합니다.
+- 외부 서비스 연동과 운영 배포는 해당 환경의 실행 기록으로 검증합니다.
+- GitHub Issues와 Projects에서 담당자, 일정, 진행 상황을 관리합니다. Jira는 보조 연동에, Figma는 디자인 협업에 사용합니다. 일일 작업은 [변경 기록 양식](changelog/TEMPLATE.md)에 따라 기록합니다.
+- 개인 PoC 계정, 비밀 정보, 내부 실행 원장, 취약점 상세와 중복 인계 파일은 공개하지 않습니다.
 
-GitHub Issues와 Projects에서 업무 상태, 담당자, 일정을 관리한다. [개발 백로그](backlog.md)는 요구사항과 작업을 연결한다. Jira는 보조 연동에, Figma는 디자인 협업에 사용한다. 일일 작업은 [변경 기록 양식](changelog/TEMPLATE.md)에 따라 날짜별 폴더에 기록한다.
+</details>
 
-공개 저장소에는 설계 계약과 결정 기록을 둔다. 개인 PoC 계정, 비밀 정보, 내부 실행 원장, 취약점 상세와 중복 인계 파일은 공개하지 않는다.
-
-## 버전 이력
+<details>
+<summary><strong>README 변경 이력 · v3.16</strong></summary>
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 3.16 | 2026-12-21 | 보고 업무 흐름, 질문별 기준 문서, 분야별 산출물 중심으로 첫 화면 개편 |
 | 3.15 | 2026-12-21 | 문서 탐색을 목적별로 정리하고 API 1.38, OpenAPI 1.24.0, ADR-031~040 및 검증 기준을 연결 |
 | 3.14 | 2026-12-19 | 회사별 개인 PC 출처·분류 기본값 계약과 API 1.37·OpenAPI 1.23.0 연결 |
 | 3.13 | 2026-12-18 | 민감 WARN 확인·전달 대기/재개 계약과 API 1.33·OpenAPI 1.21.0 연결 |
@@ -90,3 +99,5 @@ GitHub Issues와 Projects에서 업무 상태, 담당자, 일정을 관리한다
 | 3.2 | 2026-11-30 | PDF를 별도 산출물로 안내하고 현재 설계 문서 연결 갱신 |
 | 3.1 | 2026-11-30 | 고정 파일명·책임 정리·최소 운영 계약 및 PDF 후속본 |
 | 3.0 R1 | 2026-11-30 | 직전 기준선 유지 |
+
+</details>
