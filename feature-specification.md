@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 3.27 |
+| 현재 버전 | 3.28 |
 | 갱신일 | 2026-12-21 |
 | 책임 | 업무 정책, 제약, 기능 및 인수 조건 |
 | 기준 | [핵심 기능 정의](core-features.md), [유스케이스](use-cases.md), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [ADR 목록](adr/README.md), [API 계약 v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml) |
@@ -718,7 +718,7 @@ DOCX·Google Docs 내보내기·TXT·텍스트 PDF의 추출 결과에서 문단
 
 파일명 일치로 동일성을 판단하지 않으며 바이트 동일성이 문서 ID·버전·소유권·접근 권한의 동일성을 뜻하지 않는다. 바이트 변경은 의미 변경을 보장하지 않는다. 두 버전 모두 존재하고 조회 권한이 있을 때만 비교한다. 복원용 원본 바이트 또는 구조화 백업이 없으면 복원 불가를 표시한다.
 
-AT-27에서 추가·삭제·순서 이동·숫자 변경·표·추출 실패 및 권한 경계를 검증한다.
+비교 기능의 검증 대상은 추가·삭제·순서 이동·숫자 변경·표·추출 실패와 권한 경계다. 확인한 결과는 AT-27에 기록한다.
 
 ### 9.2 90일 보존과 삭제
 
@@ -831,46 +831,116 @@ Google 연동 해제 시 토큰을 폐기하고 해당 연결의 신규 읽기·
 
 ## 13. 인수 기준 및 검증 계획
 
-아래는 1차 구현 이후 실제 결과를 검증할 조건이다. 모두 검증 대기이며 시안/기획 확정을 구현 완료로 표시하지 않는다. 추가 PoC를 구현 선행 조건으로 두지 않는다.
+2026-12-21까지 성공 기록을 확인한 63개 항목을 정리했다. 각 행의 판정은 해당 시험 환경과 확인한 동작에만 적용한다. AT-28, AT-32, AT-41, AT-42는 직접적인 성공 증빙이 부족해 결과표에서 제외했다. 기존 번호와 [원래 인수 조건](https://github.com/clockout-tf/haejwo-docs/blob/6a4cbcd3431649262d504813f2983f1e9dacf962/feature-specification.md#13-인수-기준-및-검증-계획)은 보존한다.
 
-| ID | 테스트 시나리오 | 통과 조건 |
-|---|---|---|
-| AT-01 | 입력 조합·지원 형식 | - Drive·PC·직접 입력·녹음 단독 또는 병행 및 선택 종료를 검증한다. 역할이 정의된 양식은 모든 필수 역할의 유효 입력과 최소 유효 입력 1개를 요구하며 선택 역할의 누락은 표시 후 진행한다. 역할이 없는 기존 양식은 비제외 전체 입력 확보·추출·전사 완료 규칙을 유지한다.<br>- 사용하지 않는 권한을 요구하지 않는다.<br>- 지원 형식을 검증하고 스캔 PDF OCR은 후속 확장으로 표시한다.<br>- 자동 탐색 및 실제 선택 목록 확정, 선택한 필수 역할의 0건 해결 후 준비 상태를 검사한다. |
-| AT-02 | PC 복수 폴더·하위 5단계 탐색·재승인·다른 기기·종료 | - 하위 5단계 제한을 적용하고 접근할 수 없는 이유를 표시한다.<br>- 서버는 PC를 직접 탐색하지 않으며 승인된 사본만 사용한다. |
-| AT-03 | 원본 관리·파일 동일성 | - 같은 제목·중복 내용·원본 변경·권한 회수를 구분한다.<br>- 해시·출처·버전·검색 범위·권한을 검사한다.<br>- SHA-256으로 바이트를 비교하며 문서·소유권·권한까지 같다고 판단하지 않는다. |
-| AT-04 | 지정 원본 변경 감지 | - Drive는 60초, 활성 PC 브라우저는 30초마다 검사하는 것을 목표로 한다. 감지할 수 없는 상태를 표시하며 보고서를 자동 재생성하지 않는다.<br>- 첫 검사 전에는 ‘원문 확인 기록 없음’이 보인다. 10:00에 검사에 성공하고 10:05에 PC가 끊기면 ‘추적 제한 · PC 연결 필요 · 마지막 원문 확인 10:00’이 보인다.<br>- 실패·결과 미확정 시 이전 성공 시각을 유지한다. 같은 내용을 다시 확인하면 새 버전 없이 성공 시각만 갱신한다. 공유받은 문서에서 소유자의 제한 사유와 성공 시각이 보이지 않는다. |
-| AT-05 | 사용자 시간대·예약 회차 도래 중 다른 업무 활성 | - 시간대·회차 설정·UTC 시각을 검증한다.<br>- 중복 등록을 막고 예약은 대기시킨다.<br>- 승인·명시 종료 후 다음 업무를 실행한다.<br>- 발송 실패는 다음 업무를 막지 않는다.<br>- 공통 대기 순서·즉시 업무 추월 금지·DST 중복/없는 시각을 확인한다. |
-| AT-06 | 실제 확보 실패·복구 | - 최대 3회 시도한다.<br>- 확정된 권한·입력 오류는 즉시 알린다.<br>- 자료 확보 실패 대상·원인을 표시한다.<br>- 필수 역할 실패/전사 진행 중에는 같은 Run을 보완 대기시키고 재확보 후 재개한다. 선택 역할 실패는 누락을 표시하고 진행할 수 있다. 역할이 없는 기존 양식은 기존 전체 선택 자료 준비 규칙을 유지한다. 모두 제외되거나 유효 입력이 없으면 생성하지 않는다.<br>- 양식 작성자만 필수 여부를 정하며 계산 필수 의존성을 선택으로 바꾸지 않는다. |
-| AT-07 | 녹음 복구·전사 근거 | - 저장된 녹음 복구·미전송 재개·누락 안내를 확인한다.<br>- 전사 원문·자동 보정·발화 시간은 조회만 가능하다.<br>- 화자 구분·식별은 없다.<br>- 작성자는 전사 오류로 잘못 작성된 보고서 내용을 직접 수정한다.<br>- 무손실 압축·복구·저장량을 검증한다. |
-| AT-08 | AI 오류·자료 부족 추정 | - 형식·근거·권한을 검사하고 근거 없는 사실 확정·문서 지시문 우회를 막는다.<br>- 검색 0건이나 AI 추정만으로 누락 확정·승인/발송 차단을 하지 않는다.<br>- 검수 후보와 확보 실패를 구분한다.<br>- 검색 0건 방식의 실제 입력 준비 해결은 AI 추정으로 승인/발송 차단하는 것과 구분한다.<br>- 종료된 업무의 불명확 작업과 비용 예약을 보존하면서 별도 업무의 생성·최초 검수를 확인한다. 기존 작업 중복 실행과 동시 실행권 중복을 막는다.<br>- 실행권 잠금 대기 이후의 시각을 사용하고, 업무 종료 뒤 늦은 실패가 종료 상태를 되돌리지 않는지 확인한다. |
-| AT-09 | 편집·복원·표시 | - 5초 임시 저장과 정식 JSON을 구분한다.<br>- 수정·반려·복원 이력을 조회·비교하며 외부 원본은 유지한다.<br>- 표시 변경은 버전·고유 ID·제목·내용·승인·권한을 바꾸지 않는다.<br>- 실제 제목 변경은 새 버전·재승인 대상이다.<br>- 숫자형 기본값·문자형 최 반복/최 x N 축약·기존 고정 출력 바이트 불변. |
-| AT-10 | 작성 중 검토자 열람 및 승인 경합 | - 수정 시작을 검토자에게 알린다.<br>- 서버가 미확정 변경을 확인했을 때의 신규 승인, 이전 버전의 신규 승인, 자기 승인을 막는다.<br>- 승인이 먼저 확정되면 작성자에게 알리고 수정·관련 AI 처리를 일시 중단한다.<br>- 계속 작성을 선택하면 활성 업무 슬롯을 확보한 뒤 재개하고 다른 업무가 진행 중이면 대기한다.<br>- 중단을 선택하면 해당 수정만 종료한다.<br>- AI 재생성은 제외한다. |
-| AT-11 | 공유 권한 | - 권한 없는 업무·버전과 외부 폴더 접근을 막고 검토자 변경·회수를 반영한다.<br>- 원본 권한만 회수해도 유효 승인 보고서는 열람 가능하다.<br>- 첨부 권한·삭제 정책을 별도 검사하고 원본 우회 조회를 막는다.<br>- 가입 역할의 배정 조건과 공개 개인정보처리방침을 확인한다. |
-| AT-12 | 승인 무결성 | - 승인만으로 새 버전을 만들지 않는다.<br>- 본문·수신자·형식·첨부 바이트/버전/해시를 고정한다.<br>- 첨부 미확보·검증 실패 시 승인·발송을 제한한다.<br>- 변경본 재검토·재승인, PDF 미리보기·출력과 형식 분리, 미승인 발송 차단을 검증한다.<br>- 생성 후보와 확정 필수 데이터 구분, 검토 시 고정 PDF·출력 ID·구성 해시를 승인/발송까지 재사용한다. |
-| AT-13 | 실제 Gmail 발송·응답 유실·첨부 열기 | - 접수·실패·불명확을 구분하고 자동 중복 발송을 막는다.<br>- 실제 첨부를 검증한다.<br>- 새 버전 수정·저장·검토 요청으로 기존 발송을 취소하지 않는다.<br>- 권한 회수·삭제·만료 시 차단한다. |
-| AT-14 | 외부 저장 | - 별도 쓰기 승인 폴더에 승인 보고서만 저장한다.<br>- 전달과 독립 처리하며 성공 작업을 반복하지 않는다.<br>- PDF 존재·파일 동일성·JSON/서명 목록 존재·복원 가능 여부를 구분한다. |
-| AT-15 | 보존 만료 | - 최신본 부재와 미확인을 구분한다.<br>- 사전·임박 경고와 사용자 선택을 제공한다.<br>- 무응답에도 90일에 삭제하고 최소 감사 기록을 남긴다.<br>- 최신 정식 버전 만료 후 이전 버전을 자동 최신본으로 지정하지 않으며 PDF 일치만으로 복원 가능 여부를 판정하지 않는다.<br>- PDF/복구 경고 분리, 버전별 PDF 단독 보존 선택 및 복구 제한 안내, 90일 기한 유지. |
-| AT-16 | 외부 복구·복원 | - PDF·JSON·서명 목록의 권한·서명·해시를 검증한다.<br>- 문서 관계·번호를 유지하며 없는 이력·승인·권한을 만들지 않는다.<br>- 최신본 만료 후 복원은 새 버전·별도 검토·승인 대상이다. |
-| AT-17 | 삭제된 근거 | - 근거가 필요한 검토에만 재확보를 요청한다.<br>- 무관한 업무는 중단하지 않는다.<br>- 원본만 삭제한 경우 유효한 승인 보고서를 열람할 수 있다.<br>- 첨부·링크를 통한 우회 조회를 막고 상위 삭제 정책을 우선한다.<br>- 외부 사본은 회수하지 않는다. |
-| AT-18 | 증빙 판정 | - 업무 ID·승인 버전·제출자·필수 정보·조건을 검사한다. 증빙 원본 파일의 업로드·다운로드·보존은 제공하지 않는다.<br>- 인증된 시스템 기록 또는 명시된 규칙으로 객관적 충족을 확인할 수 있을 때만 자동 완료한다.<br>- 진위·주관 판단은 지정된 독립 검토자가 한다.<br>- 자기 판정과 단순 제출만으로 완료하는 것을 금지한다.<br>- AI 증빙 분석·AI 기반 판정·증빙용 AI 모델 호출은 제공하지 않는다.<br>- 상태·근거·판정자·시각을 기록한다.<br>- BR-10 핵심 대상 접수, 참조 실패 독립, 불명확 대기, BR-11 규칙 A/B/C와 시스템 이벤트만의 판정, 독립 검토 및 자기 판정 차단. |
-| AT-19 | 웹 알림 | - 닫기·음소거 후 요청은 남는다.<br>- 기본/업무별 간격 및 활성 웹앱 마감 10분 전 간격 단축을 검증한다.<br>- 종료 시 소리·예약을 취소한다.<br>- 재접속 최신 상태·다중 탭 중복 방지를 확인한다.<br>- 백그라운드·종료 시 정확한 시간 보장이나 제한 우회는 하지 않는다.<br>- 일반 명시 확인은 도메인 완료 전까지 반복; 수신자 본인 간격; 마스코트 이미지 실패에도 안내 유지.<br>- 첫 확인과 재확인 시각 유지, 미확인 종료 후 409, 확인·종료 경합의 선확정 결과와 성공 요청 재전송, 삭제·권한 차단을 검증한다. |
-| AT-20 | 연동 해제·선택 삭제·탈퇴·공유 삭제 | - 신규 접근을 막고 삭제 동의에 따른 자료·공유 권한을 삭제한다.<br>- 외부 사본은 유지한다.<br>- 탈퇴자 개인 소유 업무·계정·인증·연동·관련 사본을 기존 정책으로 정리하고 타인 소유 업무는 유지한다.<br>- 마지막 관리자는 탈퇴할 수 있으며 팀별 백업 건너뛰기·즉시 삭제·90일 이내 보존 선택을 제공한다.<br>- 다른 팀원의 개인 소유 데이터는 팀 삭제에서 제외하고 자동 이관하지 않는다. |
-| AT-21 | 신규 사용자 튜토리얼 및 다시 보기 | - 최초 접속 시 자동 안내하고 즉시 건너뛰거나 다시 볼 수 있게 한다.<br>- 실제 업무 데이터와 외부 작업에 영향을 주지 않는다. |
-| AT-22 | 실제 역할별 테스트 및 새 환경 실행 | - README·API·상태 확인 및 보안·인프라 인수 테스트를 재현한다.<br>- 작업 장애·재시작·복구·중복 실행·재시도와 상태 반영 부하를 검증한다. |
-| AT-23 | 결재자·참조자 역할 및 수동 필터 | - 참조자 승인을 막는다.<br>- 권한별 본문·첨부 미리보기와 승인을 확인한다.<br>- 공개 범위가 다르면 별도 메시지로 보내고 권한 우회를 막는다.<br>- 참조별 후속 업무·담당자·기한·근거·수신자 목록·검색/캐시 비공개 제거. 명시 확인 전후에 최초 열람 시각이 유지되는지 확인한다. |
-| AT-24 | PDF 워터마크 | 승인·참조 PDF 모든 페이지 우측 하단에 정확한 작성자 이름을 본문과 겹치지 않게 표시한다. Gmail 수신자 표시와 다운로드 사용자·시각 표시를 구분한다. 사본 생성 후 승인 원본의 해시가 유지되는지 확인한다. |
-| AT-25 | 웹앱·외부 메시지 API(Slack·Discord 등) 동시 발행 및 일부 실패 | 새 채널 연결을 검증한다. 승인 채널에 독립 전송하고 성공한 작업은 반복하지 않는다. 종료 시 예약을 취소한다.<br>- 외부 인증 링크 확인, 외부 열람/콜백 제외, 마스코트 이미지 실패 시 본문·링크 유지. |
-| AT-26 | 관리자 알림 확인 대시보드 | - 관리자 외 접근을 막는다.<br>- 확인·전송 실패·미확인·평가 제외를 구분한다.<br>- 요청 ID와 대상 사용자별로 한 번 집계한다.<br>- 검토 필요 알림을 분류하되 자동 감점하지 않는다. |
-| AT-27 | 보고서 항목·문장 및 원본 비교 | - 추가·삭제·수정·순서·숫자 변경을 표시한다.<br>- 본문 추출이 불가능하면 파일 정보만 표시하고 이유를 알린다.<br>- 권한 없는 버전 비교를 막는다. |
-| AT-28 | 임원 등 전체 알림 제외 설정·해제 | - 모든 채널의 신규·예약 알림을 차단하고 평가에서 제외한다.<br>- 업무 상태와 90일 기한은 유지한다.<br>- 알림 제외를 해제하면 새 확인 기회를 제공한다. |
-| AT-29 | 휴가·연차·월차·반차 및 소급 정정 | - 부재 시작·종료·반차 시간을 적용한다.<br>- 해당 기간 미확인은 평가에서 제외하고 복귀 후 재안내·새 기회를 제공한다.<br>- 이력을 정정하고 다시 집계한다. |
-| AT-30 | 승인 후 발송 실패와 새 업무 | - 승인 확정과 후속 작업 등록·슬롯 해제를 함께 처리하고 다음 대기 업무를 실행한다.<br>- 발송 재시도는 별도로 처리한다.<br>- 승인이 먼저 끝난 경우 계속 작성은 활성 업무 슬롯을 다시 확보한 뒤 진행하거나 대기한다.<br>- 중단하면 해당 수정만 끝낸다. 수동 업무 두 건을 시작한다. 한 건을 종료한 뒤 다른 실행이 유지되는지 확인한다. 전사·생성·검수 대기 중 또는 실행 중 종료 요청은 409여야 한다. |
-| AT-31 | 삭제 영향 선택 기억·변경 | - 원본만 삭제하거나 파생 보고서까지 삭제하는 기본값을 재사용하고 매번 영향 범위·최종 확인을 제공한다.<br>- 삭제 대상 공유 접근을 막는다.<br>- 원본만 삭제하면 유효한 승인 보고서는 유지한다.<br>- 파생 보고서까지 삭제하면 해당 접근을 차단한다.<br>- 외부 원본·자동 만료·탈퇴 정책은 유지한다. |
-| AT-32 | 관리자 사실 검토 | - 확인 기회가 불명확하거나 부재·알림 제외·전송 실패에 해당하면 평가에서 제외한다.<br>- 전송·표시·소리·확인을 구분하고 태만·업무 미수행을 추정하지 않는다.<br>- 정정·팀 범위 및 자동 감점 금지를 검증한다. |
-| AT-33 | 보존·감사·백업 재해 복구 | - UTC 기준 업무 데이터 90일, 임시 저장 24시간, 개인을 식별할 수 없는 최소 감사 기록 180일을 확인한다.<br>- 삭제 후 자료 재노출을 막고 서명·해시·권한·버전 충돌을 검증한다.<br>- 유효 하위 데이터의 독립 만료 및 최소 관계 행, 실제 만료·탈퇴·복구 재노출 방지.<br>- 팀 보존 선택은 최대 90일이며 기존 데이터 만료를 연장하지 않는다.<br>- 팀 삭제 작업은 탈퇴 계정 제거 뒤에도 실행·재시도되고, 다른 사용자의 개인 저장량을 유지한다. |
-| AT-34 | 팀 단어집 관리 및 전사 적용 | - 관리자만 용어를 관리한다.<br>- 팀 범위·단어집 버전·전사 작업 연결을 검증한다.<br>- 기존 전사·승인본은 자동 수정하지 않는다.<br>- 용어 인식 개선 효과는 후속 검증한다. |
-| AT-35 | 역할 겸임·통합 메인 | - 모두 새 업무·체크리스트·검토 대기·기본값을 사용한다.<br>- 배정 업무만 표시하고 0건은 빈 목록으로 표시한다.<br>- 상세 진입, 승인·반려 제외, 재요청 재표시를 확인한다.<br>- 자신의 업무는 타인 검토를 막지 않는다.<br>- 자기 승인·무권한 접근 차단, 소유권·이력 유지를 검증한다. |
-| AT-36 | 미가입 수신자의 이후 가입 | - 미가입 당시 전달은 이메일만 허용한다.<br>- 추후 가입해도 과거 전달본 접근 권한·수신 확인 요청을 만들지 않는다.<br>- 가입 이후 전달본부터 열람·명시 확인을 제공한다. |
+**시험 근거**는 실행 기록과 해당 버전의 시험 코드로 구분한다. 파일명 링크는 시험 범위를 보여 준다. 실행 결과는 다음 CI 기록과 각 행의 PR·이슈에서 확인한다.
+
+- [BE 격리 회귀](https://github.com/clockout-tf/haejwo-be/actions/runs/50597184192/job/156123831574)에서 `89a394d4` 기준 1,098건과 검색 시험 1건이 통과했다.
+- FE `2d7d5393`에서 [사용자 CI](https://github.com/clockout-tf/haejwo-fe/actions/runs/50724527830/job/156524168556) 364건과 [운영자 CI](https://github.com/clockout-tf/haejwo-fe/actions/runs/50724527830/job/156524168648) 59건이 통과했다.
+- 외부 연동은 실제 서비스에서 확인한 단계를 명시했다. 격리 시험과 대역을 사용한 결과는 해당 환경에 한정한다.
+
+### 자료 수집과 생성
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-01 | 입력 조합 | 개인 업무에서 음성과 자료를 따로 또는 함께 선택했다. 구조화 파일의 내용을 추출하고 실제 Drive 폴더에서 자료를 수집했다. | [workflow_input_modes](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_workflow_input_modes.py) · [document_extraction](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_document_extraction.py) · [Drive·Gmail](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) |
+| AT-02 | PC 폴더 탐색 | 선택한 경로 아래 최대 5단계까지 탐색했다. 상위 경로 이탈을 거부하고 숨김·시스템 폴더를 제외했다. | [pc-browser](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/pc-browser.test.ts) |
+| AT-03 | 원본 식별 | 회사 원본과 개인 참조를 구분했다. 검색 결과에서 권한이 없거나 만료된 문서를 제외했다. 계산 근거에 원본 해시를 보존했다. | [source_reference_ownership](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_source_reference_ownership.py) · [document_search_regression](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_document_search_regression.py) · [multifile_role_calculation](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_multifile_role_calculation.py) |
+| AT-04 | 원본 변경 영향 | 화면에 원본 버전과 영향 건수를 표시했다. 같은 보고서에서 참조한 과거 원본을 비교 대상으로 반환했다. | [document-impact-summary](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/document-impact-summary.test.ts) |
+| AT-05 | 시간대와 예약 | 예약 회차에 발생 시점의 시간대를 고정했다. 두 Worker가 동시에 처리해도 회차를 한 번만 생성했다. | [settings_snapshots](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_settings_snapshots.py) · [schedule_occurrences](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_schedule_occurrences.py) |
+| AT-06 | 입력 실패 복구 | 실패한 입력을 제외한 뒤 유효한 입력으로 생성 준비를 마쳤다. | [input_readiness](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_input_readiness.py) |
+| AT-07 | 녹음 복구와 전사 | 격리 브라우저에서 녹음 복구를 확인했다. 별도 로컬 Docker에서 합성 한국어 음성 2건을 FasterWhisper로 전사하고 회사 소유 전사본을 저장했다. | [FE #70](https://github.com/clockout-tf/haejwo-fe/pull/70) · [BE #337](https://github.com/clockout-tf/haejwo-be/pull/337) |
+| AT-08 | AI 보고서 생성 | 실제 계정으로 AI 보고서를 생성했다. 격리 시험에서 비용 초과를 거부하고 필수 자료 누락을 표시했다. | [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) · [ai_budget_boundaries](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_ai_budget_boundaries.py) · [input-role-assignments](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/input-role-assignments.test.ts) |
+| AT-09 | 보고서 편집 | 브라우저에서 입력을 수정한 뒤 저장하고 다시 조회했다. 편집 요청에서 사실값과 계산 근거를 제외했다. | [브라우저 재시험](https://github.com/clockout-tf/haejwo-fe/pull/124#issuecomment-7821147885) · [flow-document-edit](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/flow-document-edit.test.ts) |
+| AT-10 | 편집과 독립 검토 | 편집 충돌을 감지했다. 닉네임으로 독립 검토자를 지정하고 검토를 마쳤다. | [report_edit_conflicts](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_report_edit_conflicts.py) · [api_review_contract](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_api_review_contract.py) |
+
+### 승인·전달·복원
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-11 | 공유 권한 | 보고서 이력과 검토 접근 권한을 구분했다. 승인 후 변경된 검토자 권한을 조회 결과에 반영했다. | [history_access](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_history_access.py) · [api_review_contract](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_api_review_contract.py) |
+| AT-12 | 승인 무결성 | 사용자가 각자 사본을 내려받은 뒤에도 저장 원본의 해시와 승인 당시 파일이 일치했다. | [BE #341](https://github.com/clockout-tf/haejwo-be/pull/341) |
+| AT-13 | Gmail 전달 | 실제 Gmail 발송 요청이 접수됐다. 별도 수신 시험에서 첨부 PDF를 열었다. | [Drive·Gmail](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) · [외부 수신](https://github.com/clockout-tf/haejwo-be/issues/251#issuecomment-7859305694) |
+| AT-14 | Drive 저장 | 승인본 PDF, JSON, 서명 목록을 실제 Drive에 저장했다. 재조회한 PDF가 원본과 일치했고 서명과 해시가 유효했다. | [Drive·Gmail](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) · [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) |
+| AT-15 | 보존 만료 | 만료된 참조만 차단했다. 삭제가 일부 실패하면 재시작 후 남은 파일만 삭제했다. | [retention_recovery](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_retention_recovery.py) |
+| AT-16 | 백업 복원 | 격리 환경에서 합성 백업의 서명 변조를 거부했다. 전체 삭제 후 복원하고 기존 수신자가 승계되지 않음을 확인했다. | [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) |
+| AT-17 | 만료된 근거 | 원문 일부가 만료된 승인 보고서의 검토 상세를 조회했다. | [api_review_contract](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_api_review_contract.py) |
+| AT-18 | 증빙 판정 | 격리 시험에서 전달 후 증빙 업무를 활성화했다. 담당자가 제출하고 독립 판정자가 최종 판정을 내렸다. | [FE #43](https://github.com/clockout-tf/haejwo-fe/pull/43) |
+| AT-19 | 웹 알림 | 마감까지 남은 시간에 따라 반복 간격을 조정했다. 같은 예약 시각의 알림을 한 번만 표시했다. | [reminder-policy](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/reminder-policy.test.ts) |
+| AT-20 | 탈퇴와 자료 보호 | 탈퇴 대상과 팀별 처리 선택을 확인했다. 탈퇴 확정과 자료 만료가 겹쳐도 다른 사용자의 자료를 보존했다. | [team_withdrawal](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_team_withdrawal.py) · [team-disposition](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/team-disposition.test.ts) |
+
+### 사용자 안내와 알림
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-21 | 첫 사용 안내 | 신규 계정에서 안내가 자동으로 열렸다. 건너뛰기, 다시 보기, 단계 이동과 완료 상태 저장을 확인했다. 안내 중 실제 업무 변경 요청은 발생하지 않았다. | [FE #68](https://github.com/clockout-tf/haejwo-fe/pull/68) · [FE #48](https://github.com/clockout-tf/haejwo-fe/pull/48) |
+| AT-22 | 앱별 실행 | CI에서 사용자 앱과 운영자 앱을 각각 빌드하고 실행했다. 두 앱의 실행 이미지에 상대 앱의 산출물이 없는지 검사했다. | [사용자 CI](https://github.com/clockout-tf/haejwo-fe/actions/runs/50724527830/job/156524168556) · [운영자 CI](https://github.com/clockout-tf/haejwo-fe/actions/runs/50724527830/job/156524168648) |
+| AT-23 | 참조자 공개 범위 | 격리 시험에서 참조자가 허용된 승인본에 접근했다. 전체 보고서 접근은 차단됐다. 수신자 PDF에는 선택한 그룹만 포함됐다. | [FE #43](https://github.com/clockout-tf/haejwo-fe/pull/43) · [d11_recipient_disclosure_groups](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_d11_recipient_disclosure_groups.py) |
+| AT-24 | 다운로드 워터마크 | 다운로드 사본에 요청자와 시각을 표시했다. 사용자별 사본을 생성해도 승인 원본은 유지됐다. | [BE #341](https://github.com/clockout-tf/haejwo-be/pull/341) · [pdf_download_watermark](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_pdf_download_watermark.py) |
+| AT-25 | 외부 알림 | 실제 검토 요청의 Slack 및 Discord 알림을 수신자가 두 채널에서 확인했다. | [Drive·Gmail](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) |
+| AT-26 | 관리자 확인 기록 | 팀 관리자가 해당 팀 구성원의 확인 기록을 조회했다. 모의 API를 사용한 화면 시험에서 업무 요청 ID를 확인했다. | [FE #53](https://github.com/clockout-tf/haejwo-fe/pull/53) · [FE #131](https://github.com/clockout-tf/haejwo-fe/pull/131) |
+| AT-27 | 원본 비교 | 격리 브라우저에서 원본 변경 영향 비교 시험 3건을 별도로 재실행해 통과했다. | [FE #76](https://github.com/clockout-tf/haejwo-fe/pull/76) · [document-impact-summary](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/document-impact-summary.test.ts) |
+| AT-29 | 부재 관리 | 팀 관리자가 부재를 등록하고 정정한 뒤 삭제했다. 격리 DB에서 부재 시작과 복귀 정책을 확인했다. | [FE #53](https://github.com/clockout-tf/haejwo-fe/pull/53) · [BE #125](https://github.com/clockout-tf/haejwo-be/pull/125) |
+| AT-30 | 업무와 전달 작업 | 두 수동 업무의 종료 권한을 구분했다. 별도 시험에서 승인 후 고정 PDF를 한 번만 전달했다. | [concurrent_workflows](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_concurrent_workflows.py) · [report_edit_conflicts](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_report_edit_conflicts.py) |
+
+### 자료 관리와 운영 권한
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-31 | 삭제 미리보기 | 미리보기와 요청 당시의 입력을 연결했다. 조회 대상을 바꾸면 이전 대상의 늦은 응답을 폐기했다. | [delete-preview](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/delete-preview.test.ts) |
+| AT-33 | 복구와 데이터 보존 | 격리 환경에서 합성 백업을 복원했다. 별도 클러스터 시험에서 워커를 1대에서 0대로 줄였다가 복구한 후 Elasticsearch 영구 볼륨 보존을 확인했다. | [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) · [클러스터 기록](https://github.com/clockout-tf/haejwo-infra/issues/6#issuecomment-7826765536) |
+| AT-34 | 팀 단어집 | 전사 시 명시한 팀의 단어집을 선택했다. 개인 업무에는 소속 팀의 단어집을 자동 적용하지 않았다. | [transcription_dictionary_scope](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_transcription_dictionary_scope.py) |
+| AT-35 | 통합 메인 | 대시보드에서 회사 업무 맥락이 없는 응답을 허용하고 잘못된 맥락을 거부했다. 업무 목록과 종료 권한을 검사했다. | [dashboard-contract-regression](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/dashboard-contract-regression.test.ts) · [concurrent_workflows](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_concurrent_workflows.py) |
+| AT-36 | 가입 전후 수신 권한 | OAuth와 메일 대역을 사용했다. 미가입 주소에는 이메일로 전달했다. 가입 후에도 이전 전달본과 PDF에 접근하거나 수신을 확인할 수 없었다. 가입 이후 새 전달본은 조회하고 수신을 확인했다. | [BE #194](https://github.com/clockout-tf/haejwo-be/pull/194) · [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) |
+| AT-37 | 운영자 접근 | 운영 권한을 회수하면 진행 중인 조회를 취소하고 운영 캐시를 비웠다. | [ops-access-denial](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-access-denial.test.ts) · [ops-access-cache](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-access-cache.test.ts) |
+| AT-38 | 팀과 구성원 조회 | 운영 앱에서 페이지와 무관한 전체 팀 수와 가입자 조회 응답을 처리했다. 사용자 앱은 팀원 등록 요청에 회사와 팀의 버전 정보를 포함했다. | [BE #166](https://github.com/clockout-tf/haejwo-be/pull/166) · [ops-contract](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-contract.test.ts) · [company-team-membership](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/company-team-membership.test.ts) |
+| AT-39 | 팀 소속과 탈퇴 | 마지막 관리자에게 팀별 처리 선택을 요구했다. 동시 탈퇴로 선택 절차를 우회할 수 없었다. | [team_withdrawal](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_team_withdrawal.py) |
+| AT-40 | AI 비용과 저장량 | 개인 예산과 회사 예약액을 구분했다. 운영 화면에서 물리·논리·예약 저장량을 따로 표시하고 조회할 수 없는 값은 미확인으로 표시했다. | [company_ai_budget](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_ai_budget.py) · [ops-display](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-display.test.ts) |
+
+### 고객 지원과 사용자 설정
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-43 | 고객 문의 | 팀 생성 신청과 일반 문의를 구분했다. 문의 답변을 등록한 뒤 Worker가 발송한 메일을 실제 Gmail API가 접수했다. | [team-creation-request](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/team-creation-request.test.ts) · [BE #143](https://github.com/clockout-tf/haejwo-be/pull/143) |
+| AT-44 | 닉네임 검색 | 회사 내부 부분 검색과 미소속 사용자 정확 검색을 구분했다. 같은 팀을 우선 표시했다. 닉네임 변경 후에도 기존 검토 배정의 사용자 ID를 유지했다. | [nickname_api](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_nickname_api.py) |
+| AT-45 | 개인 양식 | 격리 시험에서 개인 양식 원본에 대한 검토자와 수신자의 접근을 차단했다. 개인 양식의 사용 가능 상태를 응답에서 읽었다. 예약 회차에서 양식 버전을 다시 선택할 때 필요한 동의 정보를 처리했다. | [BE #139](https://github.com/clockout-tf/haejwo-be/pull/139) · [personal-template-contract](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/personal-template-contract.test.ts) |
+| AT-46 | 화면 개인화 | 10종 테마와 마스코트 8종을 확인했다. 카드 크기를 허용 범위로 조정하고 PC와 모바일의 배치 설정을 분리해 읽었다. | [personalization](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/personalization.test.ts) |
+| AT-47 | 팀원 부재 조회 | 팀 관리자에게 활성 구성원의 연락처만 제공했다. 팀 범위에서 부재를 조회하고 등록·정정·삭제했다. | [admin_team_contacts](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_admin_team_contacts.py) · [FE #53](https://github.com/clockout-tf/haejwo-fe/pull/53) |
+
+### 기밀 정책과 감사
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-48 | 최초 등급과 기본값 | 문서와 출처의 최초 응답에 분류 정보를 포함했다. 출처 기본 등급을 변경할 때 오래된 버전의 요청을 거부했다. | [classification_api](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_api.py) · [direct_upload_classification](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_direct_upload_classification.py) |
+| AT-49 | 외부 AI 호출 제한 | 격리 시험에서 등급 미확정 자료, 증빙이 없는 L2 자료, L3 자료의 외부 AI 호출을 거부했다. | [ai_classification_policy](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_ai_classification_policy.py) |
+| AT-50 | 기밀 등급 상속 | 전사본의 변경 요청을 반려해도 녹음의 제한을 유지했다. 보고서는 원본의 단일 열람자 제한을 상속했다. | [classification_change_modes](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_change_modes.py) · [review_classification_visibility](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_review_classification_visibility.py) |
+| AT-51 | 등급 변경 승인 | 자기 승인을 거부했다. 회사 관리자가 독립적으로 결정하기 전까지 하향 등급을 적용하지 않았다. | [classification_api](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_api.py) |
+| AT-52 | 단일 열람 | 본인 확인으로 단독 열람 제한을 해제할 수 없었다. 단독 열람 L3 문서의 추적 갱신과 PC 캐시 읽기를 차단했다. | [personal_classification_changes](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_personal_classification_changes.py) · [input_classification](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_input_classification.py) |
+| AT-53 | 정책 재평가 | 격리 시험에서 원본 등급을 올리자 파생물 처리가 보류됐다. 최신 재평가 작업이 보류를 해제했다. 이전 작업은 최신 보류를 해제하지 못했다. | [classification_reassessment](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_reassessment.py) |
+| AT-54 | 출력과 전달 제한 | L2 자료의 내부·외부 수신자가 섞이면 전체 메일 전송을 차단했다. L3 백업을 거부할 때 외부 저장을 호출하지 않았다. | [output_classification](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_output_classification.py) · [backup_classification_commit](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_backup_classification_commit.py) |
+| AT-55 | 감사와 동시 변경 | 변경 전후 정책, 요청자, 승인자, 사유와 정책 버전을 기록하고 본문은 제외했다. 시험 시각을 기준으로 180일 이전 삭제를 막고 이후 삭제를 허용했다. 같은 버전의 동시 요청은 한 건만 반영했다. | [classification_audit_flow](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_audit_flow.py) · [classification_audit_retention](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_audit_retention.py) · [classification_request_race](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_request_race.py) |
+| AT-56 | 조직 경계 | 개인 자료 소유자가 팀에 가입해도 자료가 공유되지 않았다. 다른 회사의 공용 문서 선택을 거부했다. | [classification_team_context](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_team_context.py) · [company_library_role_selection_api](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_library_role_selection_api.py) |
+| AT-57 | 기존 기능 회귀 | 격리 시험에서 회사 보고서 생성·검수와 전달, 회사 녹음 전사, 만료 파일 정리 경로를 확인했다. | [company_generation](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_generation.py) · [company_report_recheck_authorization](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_report_recheck_authorization.py) · [company_delivery](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_delivery.py) · [company_transcription](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_transcription.py) · [retention_recovery](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_retention_recovery.py) |
+
+### 개인 자료·AI 예산·전달 제어
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-58 | 개인 자료 본인 확인 | 본인 확인 모드에서 명시적 동의를 요구했다. 독립 승인과 본인 확인을 구분했고 기존 단독 열람 제한을 유지했다. | [classification_change_modes](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_change_modes.py) · [personal_classification_changes](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_personal_classification_changes.py) |
+| AT-59 | 회사 AI 예산 | 개인 작업은 회사 한도에 포함하지 않았다. 같은 회사의 서로 다른 팀이 동시에 예약한 비용을 회사에 귀속하고 중복 정산을 막았다. | [company_ai_budget](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_ai_budget.py) · [company_team_ai_budget_reservation_concurrency](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_team_ai_budget_reservation_concurrency.py) |
+| AT-60 | 최초 AI 초안 | 최초 생성 대상에 편집 가능한 작성 필드만 포함했다. 화면에서 본문 숫자를 수정해도 사실값과 계산 근거를 저장 요청에 포함하지 않았다. | [flow_initial_draft](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_flow_initial_draft.py) · [flow-document-edit](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/flow-document-edit.test.ts) |
+| AT-61 | 등급 결정 권한 | 요청 목록과 재조회에 현재 결정 권한을 적용했다. 정책이 충돌하면 요청을 표시하되 서버가 결정 가능 여부를 거짓으로 반환했다. | [classification_change_modes](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_classification_change_modes.py) |
+| AT-62 | 백업 중 권한 변경 | 백업 준비 중 접근 권한을 회수하거나 상속 원본의 등급을 올리면 최종 참조를 만들지 않았다. 임시 객체 삭제가 실패하면 다시 처리했다. | [backup_classification_commit](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_backup_classification_commit.py) |
+| AT-63 | 민감 정보 경고 | 중복 확인 요청을 한 번만 반영했다. 확인 자체는 전달을 실행하지 않았다. 다음 처리 주기에 같은 대기 작업을 재개하고 재검사 실패 시 메일을 차단했다. | [warning_acknowledgement](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_warning_acknowledgement.py) |
+
+### 입력 역할과 예약 실행
+
+| ID | 항목 | 확인한 결과 | 근거 |
+|---|---|---|---|
+| AT-64 | 입력 역할 | 등록된 입력 역할을 조회했다. 후보가 하나일 때만 자동 연결했고 필수 역할이 비어 있으면 생성을 차단했다. | [company_library_role_selection_api](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_library_role_selection_api.py) · [company_flow_role_collection](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_flow_role_collection.py) · [input-role-assignments](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/input-role-assignments.test.ts) |
+| AT-65 | 예약 회차 | 회사 일정의 양식과 범위를 고정했다. 발생 시점의 시간대를 보존하고 두 Worker가 같은 회차를 중복 생성하지 않도록 처리했다. | [company_flow_schedules](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_flow_schedules.py) · [settings_snapshots](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_settings_snapshots.py) · [schedule_occurrences](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_schedule_occurrences.py) |
+| AT-66 | 입력 역할 선택 | 역할별로 파일 한 개를 연결하고 선택 해제 요청을 빈 목록으로 보냈다. 필수 열 누락과 권한 또는 상태 버전 충돌 시 변경을 거부했다. | [input-role-assignments](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/input-role-assignments.test.ts) · [multifile_role_calculation](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_multifile_role_calculation.py) · [workflow_mixed_company_modes](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_workflow_mixed_company_modes.py) |
+| AT-67 | 회사 PC 자료 | 소유자만 회사 PC 출처를 지정했다. 응답에서 원본 식별 정보를 숨겼다. 관리자만 기본 등급을 변경할 수 있었고 버전 충돌을 차단했다. | [company_pc_collection_api](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_pc_collection_api.py) |
 
 ### 13.1 실제 Google 테스트 및 운영 전환
 
@@ -880,55 +950,9 @@ Google 연동 해제 시 토큰을 폐기하고 해당 연결의 신규 읽기·
 
 테스트는 실제 승인 테스트 계정, 가상·비식별 파일, 팀 내부 수신자 및 검토자를 사용한다. Gmail 수신만 하는 외부 사람과 OAuth에 동의해야 하는 서비스 이용자를 구분한다. Drive 읽기/저장 권한, Gmail 발송 권한, PC 권한 및 연동 해제 시 제공자 데이터 정책을 확인한다. 기술 선택과 실측 결과는 별도 기술 스택·ADR에서 관리한다.
 
-### 운영 관리 인수 조건 (AT-37~42)
+### 13.2 검증 범위와 제한
 
-| ID | 요구 | 통과 조건 |
-|---|---|---|
-| AT-37 | OPS-01 | 운영자·팀 관리자·일반 사용자·미인증의 접근 권한을 분리한다. 운영 권한 회수 후 조회와 변경을 차단하고 운영 캐시를 제거한다. |
-| AT-38 | OPS-02/03 | 전체 팀 수가 활성·삭제 대기 팀을 포함하고 영구 삭제 팀을 제외하는지, 0건과 여러 페이지에서 `total_count`를 표시하는지 검증한다. 팀 목록·소속 목록·정확한 이메일 가입자 조회·팀 등록·구성원 변경·제거를 검증한다. 사이트 가입 상태와 팀 소속 상태를 구분한다. 이메일 대소문자를 구분하지 않고, 동일 이메일의 여러 계정은 검색을 차단한다. 부분 검색·전역 사용자 목록·조회 본문의 로그 기록을 막는다. 초기/마지막 관리자 조건, 기대 revision, 멱등 키, 비인가와 경합을 검증한다. |
-| AT-39 | OPS-03 | 팀 제거 및 소속 변경이 개인 소유·승인·기존 독립 업무 역할을 변경하지 않는다. 팀 전용 접근·단어집 설정을 차단하고 기존 고정 버전은 보존한다. 마지막 관리자 탈퇴에서 팀 접근 해제와 삭제 작업 등록이 같은 TX로 확정되고, 타인의 개인 자료는 유지된다. |
-| AT-40 | OPS-04/05 | 개인별 기간 AI 입력/출력·USD 확인 비용·예약·unknown과 서비스·개인 저장량 및 팀 필터를 검증한다. 다중 소속·팀 이동/삭제와 부모 Job의 선행 만료가 유효한 개인 AI 사용량을 바꾸지 않고 팀별 AI 합계를 제공하지 않는지 확인한다. 기존 시도의 소유자 복구 가능·불가능을 구분해 `coverage`를 검사한다. 최초 진입·화면 새로고침·브라우저 새로고침에서 조회하고 주기적으로 자동 조회하지 않는지 확인한다. 저장량의 단일·다중 소속 구분, 팀 이동·삭제, 논리 참조 중복 및 물리 용량과의 차이, 미확인 및 만료 경계도 검사한다. |
-| AT-41 | OPS-06 | 운영 조회·변경·거부 감사 및 권한 부여·회수, 감사 실패 원자성·90일/180일 보존·개인 삭제 우선, 민감정보 비노출을 검증한다. |
-| AT-42 | OPS-07 | 비로그인 정책·약관 접근, 승인된 내용 및 내부 정보 비노출을 검증한다. |
-| AT-43 | 고객 문의 | 팀 생성 신청의 팀 이름·초기 관리자 계정 확인, 중복·미가입 보류, 팀 등록 결과와 문의 답변을 검증한다.  로그인 사용자의 본인 문의 등록·조회, 운영자 답변과 Gmail 발송을 검증한다. 비로그인 사용자에게 이메일만 안내하고 문의 원문·자격증명 노출과 불명확한 결과의 중복 발송을 차단한다. 문의 만료 직전 답변 등록·발송 경합과 탈퇴 시 답변·수신 주소·발송 작업 정리, 만료 목록 제외 및 상세 404를 검증한다. |
-| AT-44 | 검토자 닉네임 | 고유 닉네임의 동시 중복 등록, 정확 검색, 기존 계정의 설정, 변경 후 UUID·검토 이력 유지 및 자기 승인 차단을 검증한다. 회사 내 부분 검색, 미소속자의 정확 검색, 팀 우선순위, 작성 참여자 제외와 후속 업무 본인 지정을 확인한다. |
-| AT-45 | 개인 양식 | 본인만 원본을 등록·조회·선택할 수 있고 항목·MD·DOCX와 해시·매핑을 검증한다. 목록과 등록·변경 결과의 enabled를 확인한다. 원본 만료 회차에 재선택을 안내하고 미실행 회차 적용 선택·시작 경합을 검증한다. 동일 blob의 다른 소유자 참조는 보존한다. 사용 중지와 새 버전이 기존 실행·승인본을 변경하지 않으며 소유자 용량·삭제 정책을 따르는지 확인한다. |
-| AT-46 | 화면 개인화 | PC·모바일에서 카드 크기, 10종 테마, 달력 스티커·낙서와 8종 마스코트를 확인한다. 새로고침 복원, 계정 간 격리, 마스코트 끄기와 동작 줄이기를 검증한다. |
-| AT-47 | 팀원 부재 조회 | 팀 관리자의 정확한 이메일 조회와 본인 팀 일반 멤버 등록, 타 팀·권한 회수·중복 이메일·미가입·동시 등록·관리자 강등 차단을 검증한다.  담당 팀 관리자는 활성 구성원·알림 제외·부재 기간을 확인하고 정정한다. 다른 팀·일반 사용자·비인증 및 권한 회수 이후 조회를 차단한다. 관리 대상 활성 구성원의 이메일만 표시하는지 확인한다. |
-| AT-48 | 최초 등급·기본값·기존 자료 | 직접 업로드·녹음 시작 때 지정한 등급의 즉시 적용, 전사의 녹음 등급 상속, 출처별 기본값, 기본값 미설정·기존 자료의 L2 미확정 표시 및 외부 처리 보류를 확인한다. |
-| AT-49 | 외부 AI·VUL-01 | L1 보호 값 차단, L2 미보존 증빙 만료·누락 시 차단, L3 외부 생성·검수 금지, L3 내부 STT와 직접 작성 허용을 확인한다. |
-| AT-50 | 등급 상속 | 실제 입력 중 최고 등급·제한이 보고서와 파생물에 상속되는지, 단일 열람자 불일치 입력 결합과 낮은 등급 저장을 차단하는지 확인한다. |
-| AT-51 | 상향·하향 승인 | 개인 전용 owner 확인의 즉시 적용, 다른 범위의 상향 즉시 강화·24시간 사후 승인·반려 복원·기한 경과 재알림, 하향 사전 독립 승인, 독립 승인 요청의 자기 승인 및 승인자 부재 차단을 확인한다. |
-| AT-52 | 단일 열람 정책 | 개인 owner, 회사·조직 지정자, 기존 grant 우회, 옵션 해제 승인, 서비스 운영자 본문 접근 금지를 확인한다. |
-| AT-53 | 최신 정책 재평가 | 큐 등록 후 실행 전 상향 시 외부 호출·송신을 막고 검색·캐시·링크·복원에서 현재 정책을 확인한다. |
-| AT-54 | 보고서 출력·전달 | L2의 동일 경계 권한 수신자 및 전체 보류, L3 다운로드·출력·이메일·외부 저장 차단, 이미 전달된 외부 사본의 이력 유지를 확인한다. |
-| AT-55 | 감사·동시 변경 | 전후 정책·요청자·승인자·사유·정책 버전 기록, 본문 미포함, 180일 보존·파기 및 stale/중복 요청 충돌을 확인한다. |
-| AT-56 | 경계·운영 권한 | 회사·organizations·개인 경계 판정, 미확인 경계 차단, 서비스 운영자의 메타데이터 한정 접근을 확인한다. |
-| AT-57 | 기존 기능 회귀 | L1 정상 생성·검수·전달, 허용된 내부 STT, 기존 소유권·승인·보존·삭제 계약 유지와 VUL-01 과차단 대조군을 확인한다. |
-| AT-58 | 개인 전용 판정·본인 확인 | Preview가 서버 판정 `change_mode`를 반환한다. `owner_confirmation` mode에서는 owner의 `owner_confirmation=true` 요청만 즉시 처리하고 감사·재평가를 원자 확정한다. 팀 가입만으로 개인 전용 권한을 확대하지 않는다. 공유 개인 자료는 자료 자체에 고정된 기존 독립 검토 배정만 재사용하고 요청·결정 시점 모두 활성 계정·열람 권한·독립성을 확인한다. 연결 보고서 검토자는 원본 자료 승인자로 승격하지 않는다. 배정 변경·권한 회수·맥락 불명확은 `unavailable`이며 하향을 차단한다. 보고서 완료·승인본·외부 전달 상태, 상속 제한, 기존 grant와 보안 검사는 변경하지 않는다. |
-| AT-59 | 회사 공용 AI 예산·오류 구분 | 개인 owner 비용은 개인 예산에, 회사 및 회사 소속 팀 owner 비용은 해당 회사 공용 예산에 한 번만 귀속한다. 각 생성·최초 검수·재검수 호출은 확인된 실비와 미정산 예약·unknown을 포함해 일·월 잔액을 원자 검사·예약하고 실제 토큰·검증 단가로 한 번 정산한다. 동시 실행·재시도·unknown·소속 변경에서 초과 허용 또는 이중 차감이 없어야 한다. 예산 초과·예산 설정 누락·provider 설정 누락·정책 차단은 서로 다른 오류로 보고 회사 전체 조회에서 실비·예약·unknown을 확인한다. 팀/직원별 비용 집계는 하지 않는다. |
-| AT-60 | flow_v2 최초 AI 초안 범위 | 활성화된 공용/자사 flow_v2 양식의 모든 편집 가능 작성 영역에 최초 초안 후보를 제공한다. 사용자 작성 전용 본문, 표·반복 행·사용자 정의 영역, 분석·계획을 포함한다. `declarative`/`domain` 계산은 서버에서 한 번 수행해 read-only facts/근거로 제공하고 AI가 계산 결과·수식·고정 원본·승인·서명·검토 이력을 변경하지 않는다. 근거 부족 사실은 확인 표시한다. 직접 수정은 사용자가 수행하고 검수·재검수는 본문을 덮어쓰지 않는다. |
-| AT-61 | 등급 요청 결정 가능 여부 | 모든 `ClassificationRequest` 응답에 서버 판정 `can_decide: boolean`을 필수 반환한다. `true`는 pending 독립 승인 요청에서 활성 독립 승인자·현재 관리 범위·열람 권한·독립성·요청자와 호출자 분리를 모두 만족하거나, 회사 PC 미확정 문서 요청에서 해당 회사의 활성 관리자 또는 기존 등급 관리 권한자이며 요청자와 다른 경우에만 허용한다. 나머지는 `false`다. 이 값은 UI 표시용이며 결정 API는 실행 시 권한·상태·자기 승인 금지·기존 독립 승인 정책을 다시 확인한다. |
-| AT-62 | 백업 준비 중 기밀 정책·권한 경합 | 내부 S3 임시 저장과 외부 저장을 구분하고 비공개·암호화, 사용자 접근·다운로드·공유 URL 금지, 원본 등급·제한 상속을 확인한다. 백업 중 L1→L3 상향, 권한 회수, 상속 원본 정책 변경, 정책 변경과 최종 확정 동시 실행을 각각 검증한다. 재검증 실패는 최종 `backup_packages`·`file_refs`를 만들지 않고 모든 임시 객체 삭제를 예약하며, 삭제 실패 후 재처리 성공을 확인한다. 외부 저장 차단에서는 외부 호출 0건, 모든 거부 사례에서는 패키지와 사용자 접근 가능한 참조 0건을 확인한다. 허용된 내부 S3 임시 저장을 이유로 백업을 거부하거나 실패 처리하지 않는다. |
-| AT-63 | 보고서 민감 WARN 확인과 전달 경합 | 검토 상세의 서버 계산 안전 요약·확인 상태·`can_acknowledge`를 확인하고, 현재 배정 검토자만 예상 Revision·Digest·멱등 키로 전체 Revision을 확인할 수 있어야 한다. 승인 전·승인 후 확인, 확인 중복·다른 멱등 payload, stale Revision/Digest, 새 Revision·경고·규칙 버전, 재배정·권한 회수에 따른 무효화를 검증한다. 확인 기록·응답에는 종류·건수·규칙 버전 외 원문 값·발췌·메시지·source reference·민감 문맥이 없어야 한다. 승인 뒤 미확인 WARN 이메일/Drive Job은 409 `SENSITIVE_WARNING_ACK_REQUIRED`와 `blocked` 상태로 남고 외부 호출 0건이며, 실패/unknown으로 종결되지 않는다. 확인 POST 자체의 외부 효과 0건과 일반 Dispatcher의 동일 Job 재개·직전 재인가를 확인한다. BLOCK·MASK·L3 제한과 503 fail-closed 회귀를 함께 검증한다. |
-| AT-64 | 입력 역할·출처·준비 게이트 | 일반 및 flow_v2의 양식 작성자만 버전별 역할 ID·허용 형식/열·필수 여부를 정한다. 표시명·안내는 선택이며 표시명 생략 시 role ID를 표시하고 안내 생략 시 안내 UI를 숨긴다. 계산 필수 역할은 선택화되지 않는다. 직접/라이브러리 입력은 사용자가 role_id에 연결하고 자동 수집은 역할별 최초 출처·검색 조건으로 찾는다. 정확히 하나의 유효 후보만 자동 연결하며 모호하면 선택 요청, AI 임의 배정은 0건이어야 한다. SHA-256 동일 바이트는 실행 계산에서 1회만 집계하면서 출처·소유자·접근 권한을 각각 보존한다. 다른 바이트와 중복 업무 레코드는 버전·업무 키 기준으로 구분하고 불명확하면 계산을 보류한다. 필수 누락은 같은 실행에서 알림·보완·재개, 선택 누락은 표시 후 진행한다. 녹음은 필수 계산 입력을 대체하지 않으며 PC 오프라인은 필수 PC 역할만 대기시킨다. 회사 업무의 개인 연결은 명시 선택·회사 사본·현재 권한을 확인하고 퇴사/회수 뒤 중단하며 후임 승계를 금지한다. 일반·개인 양식의 신규 역할 등록 제한은 [13.2절](#132-현재-코드-기준-검증-가능-여부)을 참조한다. |
-| AT-65 | 예약 회차 snapshot·계산·변경 재검토 | 권한 있는 활성 공용/개인/독립 팀/회사/회사 소속 팀 일반 및 계산형 양식 선택과 최신 시간대·기간 규칙을 확인한다. 회차별 일정 버전·양식 digest·범위·source·역할 매핑/검색 조건이 고정되고 설정 변경이 기존 회차에 무단 전파되지 않아야 한다. 자동 수집→서버 계산→최초 AI 초안/검수→사용자 수정/기존 완료·승인→조건 충족 전달 순서를 검증하고 예약 자동 녹음은 0건이어야 한다. 원본/계산값 변경은 알림 후 사용자 선택으로 별도 버전·재검토를 만들고 작성본을 덮어쓰지 않는다. 기존 Q4 경고 확인·기밀·독립 승인·수신자·현재 권한, 개인 완료 무발송, owner별 예산, 확정 실패 재시도 및 unknown 재시도 금지를 회귀 확인한다. 이 인수 조건은 구현·CI 통과를 주장하지 않는다. 비활성 일정의 회차 시작 차단과 재배정 시 개인 PC 연결 해제를 확인한다. |
-| AT-66 | 기존 후보 역할 선택·원자 교체 | 같은 Run에 이미 저장된 input ID만 선택하고 새 InputItem을 만들지 않는다. `[A] → [B]`는 A의 `role_id`만 해제하고 자료·원본·근거·출처를 보존한다. 한 역할에 두 개 이상을 요청하면 거절한다. 빈 목록은 역할 연결만 해제한다. 다른 Run·누락·제외·접근 불가 후보, 고정 양식에 없는 역할, schema/key 불일치는 거부한다. `expected_state_version` 경합은 전부 적용 또는 전부 거절하고 실제 변경에서 `state_version`을 한 번만 올린다. 정확한 no-op은 버전을 올리지 않는다. 개인/독립 팀 owner 및 회사의 현재 활성 assignee·source 권한을 선택·완료·수집 후·snapshot 직전에 재검사한다. 모호한 후보와 필수 역할 누락은 snapshot·Job·계산·AI 없이 `blocked/input_collection`으로 유지하고 보완 뒤 저장된 후보를 재사용한다. 역할당 단일 파일과 schema/key 검증, optional 부재·실패·제외, run-wide SHA-256 계산 1회와 개별 provenance 보존, 공통 역할 준비 게이트를 회귀 확인한다. |
-| AT-67 | 회사별 개인 PC 입력 출처·기밀 기본값·기존 문서 확정 | owner가 활성 `pc/input` 출처만 특정 활성 회사에 지정·철회할 수 있고, source owner·회사·팀 멤버십 회수 후 목록/claim/result commit이 거부되는지 확인한다. 회사 목록은 활성 회사 관리자, 해당 업무에 배정되고 기존 자원 권한이 있는 활성 구성원, 해당 지정 owner만 조회하며 별칭·불투명 지정 ID·가용 여부·기본값·버전 외 source/device/user ID·경로·파일명·자격 증명을 반환하지 않는다. owner는 기본값을 읽을 수만 있고, 활성 회사 관리자 또는 기존 회사 등급 관리 권한자만 `expected_policy_version`으로 변경한다. stale 버전은 409, 기본값 변경 감사는 정책 갱신과 원자적이며 새 수집에만 적용되고 기존 문서 등급을 바꾸지 않는다. 미설정은 L2 미확정이며 외부 AI·전달 0건이다. 이미 수집된 문서의 owner/쓰기 권한자는 기존 ClassificationRequest 경로로 요청하고 요청자와 다른 활성 회사 관리자 또는 기존 회사 등급 관리 권한자가 승인해야 확인되며, 승인 전·반려·만료·권한 회수 뒤에도 L2 미확정 차단을 유지한다. designation/default/membership 변경과 claim·result commit을 경합시켜 stale 결과의 사용자 접근 가능 문서·입력·파일 참조 0건을 검증한다. 기존 company default 이전 및 claim 이후 권한 변경의 command 종료·정리 방식은 결정 전 자동 이관·재시도 없이 fail-closed 상태여야 한다. |
-
-### 13.2 현재 코드 기준 검증 가능 여부
-
-2026-12-21 기준으로 BE `89a394d4`, FE `c200d937`, Docs `8aeb7ece`의 [OpenAPI 1.24.0](openapi.yaml)을 대조했다. 프로젝트 담당자가 실연동 검증 완료를 확인했다. 아래 표는 코드에서 확인한 기능 범위다. 개별 시험의 통과 여부는 해당 실행 기록을 따른다.
-
-| ID | 현행 구현 | 검증 범위와 제한 |
-|---|---|---|
-| AT-43 | 운영 콘솔에 팀 생성 신청 처리 화면이 있다. | `getOpsSupportTicket`의 `purpose=team_creation` 조회와 일반 문의의 정보 노출 범위를 구분한다. |
-| AT-46 | 테마 10종을 제공한다. | 계정별 저장과 복원을 확인한다. |
-| AT-63 | 검토 상세 화면에서 민감 정보 경고를 확인할 수 있다. | `acknowledgeSensitiveWarnings` 호출과 독립 승인을 구분한다. |
-| AT-64 | 역할 조회와 역할별 출처·검색 조건 설정을 지원한다. | 이미 정의된 역할로 자동 수집을 검증한다. 일반·개인 MD+DOCX 양식의 신규 역할 등록은 지원하지 않는다. |
-| AT-65 | 일정의 `role_mappings`를 회차에 고정한다. | 일정 변경 전후의 역할·출처·검색 조건과 보고 기간을 비교한다. |
-| AT-66 | 화면과 서버가 `replaceInputRoleSelection`을 지원한다. | 역할당 파일 한 개, 교체, 연결 해제, 권한 및 버전 충돌을 확인한다. |
-| AT-67 | 회사 PC 출처 지정·철회와 기밀 기본값 관리를 지원한다. | 본인 지정 목록, 권한 회수 및 버전 변경 후 결과 저장 차단을 확인한다. |
+일반 양식과 개인 MD·DOCX 양식에 새 입력 역할을 등록하는 기능은 검증 범위에서 제외한다. 역할 시험은 이미 역할이 정의된 양식을 사용했다. 회사 PC 시험은 서버의 지정 및 권한 처리 범위에 한정한다.
 
 운영 앱의 생성 계약에는 BE의 `getOpsCompanyUsage`와 `setOpsCompanyMembership`이 없다. 운영 콘솔에서 이 두 API를 사용하는 기능은 지원 범위에 포함하지 않는다.
 
@@ -1073,6 +1097,7 @@ D04-01의 8번 블록과 D04-02의 10번 블록은 계산 결과에 단위 ‘�
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 3.28 | 2026-12-21 | 성공 증빙을 확인한 인수 항목 63개에 시험 범위와 근거를 연결하고 기존 번호 유지 |
 | 3.27 | 2026-12-21 | 업무 동시 실행, 역할별 수집·예약, 검색 권한, PDF 표시, 후속 처리와 인수 조건을 현행 구현에 맞게 갱신 |
 | 3.26 | 2026-12-19 | 회사별 개인 PC 입력 출처 지정·최소 목록·등급 기본값 권한·미확정 문서 요청/확정과 AT-67 추가; legacy/in-flight 미결정 경계 fail-closed 명시 |
 | 3.25 | 2026-12-18 | 현재 dev 기준 검증 불가 인수 조건(AT-43·64·65·66) 판정 13.2 추가, AT-63 구현됨·통합 미검증 구분, AT-46·화면 개인화 테마 수 18종→10종 정정 |
