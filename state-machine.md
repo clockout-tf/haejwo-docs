@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.23 |
-| 갱신일 | 2026-12-19 |
+| 현재 버전 | 1.24 |
+| 갱신일 | 2026-12-21 |
 | 책임 | 상태·전이·경합·실행권·복구 규칙 |
-| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [ERD v1.24](erd.md), [API v1.37](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
+| 기준 | [상세 기능 명세 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [ERD v1.25](erd.md), [API v1.38](api.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -48,7 +48,7 @@
 |---|---|---|---|
 | 정기 보고의 개별 예약 회차 | workflow | `schedule_occurrences` | `status`: 회차 상태 |
 | 승인 전 보고서 작성 실행(최초·새 버전·복원) | workflow | `workflow_runs` | - `status`: 작성 실행 상태<br>- `blocked_stage`: 해결이 필요한 단계<br>- `input_selection_closed_at`, `selection_finalized_at`: 입력 선택 종료·탐색 확정<br>- `generation_input_snapshot`: 생성 입력 고정 기록 |
-| 활성 업무 슬롯 | workflow | `active_slots` | - `owner_id`: 해당 소유자의 행 존재 여부<br>- `run_id`: 슬롯을 사용하는 작성 실행 |
+| 활성 업무 슬롯 | workflow | `active_slots` | `owner_id`는 실행 사용자, `run_id`는 슬롯을 보유한 실행을 식별한다. |
 | 선택된 개별 입력 자료 | document | `input_items` | `status`: 자료 확보 상태<br>- `error_info`: 실패 계약<br>- `excluded_at`, `excluded_by`: 사용자 제외 기록 |
 | 녹음 1회 | transcription | `recordings` | `status`: 녹음·전송·복구 상태 |
 | 개별 전사 작업 | transcription | `transcripts` | `status`: 전사 처리 상태 |
@@ -78,7 +78,7 @@
 
 **별도 상태 코드가 없는 관리 기준**
 
-- 활성 업무 슬롯(`active_slots`): 소유자의 행이 있으면 사용 중이고, 없으면 미사용이다. `run_id`는 해당 슬롯을 사용하는 작성 실행이다. 별도 `status`를 두지 않는다.
+- `active_slots`의 기본 키는 `(owner_id, run_id)`다. 한 실행은 슬롯을 최대 하나 보유한다. 사용자는 여러 수동 업무를 동시에 진행할 수 있다. 사용자당 LLM 동시 실행은 1개로 제한한다.
 - 최신 정식 버전(`reports`): `latest_revision_id`가 비어 있으면 최신본 없음이다. 이전 버전을 자동으로 지정하지 않는다.
 - 수신 확인(`receipts`): `confirmed_at`이 비어 있으면 미확인, 기록되어 있으면 명시 확인 완료다. `viewed_at`에 열람 시각이 기록되어도 명시 확인으로 처리하지 않는다. 전달 당시 가입 및 현재 접근 권한을 별도로 검사한다.
 - 개별 실행 시도와 외부 백업 확인은 각각 `outcome`과 여섯 확인 컬럼을 사용한다. 실행 중인 시도의 `outcome`은 비어 있을 수 있으며, 백업의 PDF 존재·바이트 일치·복원 가능 여부는 각각 판단한다.
@@ -120,8 +120,8 @@ stateDiagram-v2
 - 일정 ID와 예정 UTC 시각의 조합으로 회차 중복을 막는다. 예약은 예정 시각순, 동률은 등록순으로 대기한다.
 - 회차가 생성될 때 schedule version, template ID·definition digest, 범위, 입력 출처와 역할별 검색 매핑을 `settings_snapshot`으로 고정한다. 이 snapshot은 권한을 부여하지 않으며, 회차 시작·각 수집·계산·외부 효과 시 현재 권한·기밀 정책을 검사한다.
 - 회차 시작 시 예약 회차와 업무·작성 실행의 연결, 고정 설정 복사, 자료 확보 Job 등록을 함께 저장한다. 원래 보고 기간은 유지한다. Beat 자체가 업무를 확정하지 않는다. 필수 자료가 준비되지 않으면 같은 회차의 Run을 해결 대기시켜 보완·재접속 후 이어서 실행한다.
-- 즉시 실행은 동일 실행 키로 중복 생성하지 않는다. 슬롯 사용 중이거나 기존 대기 업무가 먼저 실행되어야 하면 `ACTIVE_SLOT_BUSY`로 실제 대기 사유 및 조회가 허용된 현재 업무를 안내하며 자동 예약하지 않는다.
-- 예약은 예정 시각, 승인 선행 후 수정 재개는 대기 등록 시각으로 공통 정렬하고 동률은 등록순이다. 즉시 업무는 기존 대기를 추월할 수 없고 실행 불가 시 안내만 하며 자동 대기 등록하지 않는다. 슬롯 해제 후 다음 대기를 실행한다. 슬롯 획득과 대기열 선택은 사용자별 잠금 아래 처리한다.
+- 같은 실행 키로 수동 업무를 중복 생성하지 않는다. 다른 업무가 슬롯을 보유해도 새 수동 업무를 시작할 수 있다. 단, 대기 실행이나 실행 가능한 예약 회차가 있으면 `ACTIVE_SLOT_BUSY`를 반환한다. 거절된 요청은 대기열에 추가하지 않는다.
+- 사용 중인 슬롯이 하나라도 있으면 예약 회차는 `queued`를 유지한다. 슬롯이 모두 해제되면 예약 예정 시각과 수정 재개 대기 시각을 비교한다. 시각이 같으면 등록 순서를 따른다. 서버는 사용자 행을 잠근 뒤 대기 대상을 선택하고 슬롯을 확보한다.
 - 사용자가 일정 양식 변경 시 미실행 회차에도 적용할지 선택한다. 동의하면 일정과 대상 회차를 잠그고 scheduled·queued인 회차의 양식 override만 갱신한다. 시작과 경합하면 같은 잠금에서 상태를 재검사하며 이미 started인 회차는 갱신하지 않는다. 새 양식의 활성 상태·소유권·원본 접근과 고정된 역할 매핑 호환성을 확정 직전에 재검사한다. 예약 양식과 회차 변경은 같은 트랜잭션에서 확정한다. 기존 기간·순서·일정 버전과 나머지 설정은 보존한다. 매핑이 호환되지 않으면 해당 회차를 재선택 대기로 둔다.
 - 일정 행 잠금 아래 실행 설정을 확정한다. 이미 시작된 업무의 설정은 바꾸지 않는다. DST 중복 현지 시각은 첫 시각에 1회, 누락 시각은 이후 최초 유효 시각에 실행한다. IANA/UTC·말일·공휴일·원래 회차 기간을 유지한다.
 
@@ -131,27 +131,35 @@ stateDiagram-v2
 
 `workflow_runs`는 승인 전 작성 실행 한 번을 관리한다. 최초 작성과 새 버전 작성·복원은 같은 업무 안에서도 별개의 실행이다.
 
+그림의 시작과 종료는 각 절에서 설명하는 구간의 경계다. 업무를 명시적으로 종료한 상태는 `ended`다.
+
 ### 3.1 초안 생성과 최초 검수
 
 ```mermaid
 stateDiagram-v2
-    state "활성 업무 슬롯 대기" as waiting_slot
+    direction TB
+
+    state "시작" as start
     state "입력 자료 확보 중" as collecting
-    state "입력 보완 해결 대기" as blocked
+    state "입력 보완 대기" as blocked
     state "AI 초안 생성 중" as generating
     state "최초 AI 검수 중" as checking
-    [*] --> waiting_slot
-    waiting_slot --> collecting: 최초 실행 슬롯 확보
-    collecting --> blocked: 필수 역할 누락·모호 후보 (blocked_stage=input_collection)
-    blocked --> collecting: role-selection PATCH로 보완, 기존 후보 유지
-    collecting --> generating: completeInputSelection의 공통 준비 게이트 통과
+    state "종료" as finish
+
+    [*] --> start
+    start --> collecting
+    collecting --> blocked: 필수 자료 부족
+    blocked --> collecting: 자료 보완
+    collecting --> generating: 입력 검증 완료
     generating --> checking: 초안 저장
+    checking --> finish: 최초 검수 완료
+    finish --> [*]
 ```
 
 | 현재 상태 | 다음 상태 | 전이 조건 |
 |---|---|---|
-| 없음 | 활성 업무 슬롯 대기<br>`waiting_slot` | 최초 작성 실행 등록 |
-| 활성 업무 슬롯 대기<br>`waiting_slot` | 입력 자료 확보 중<br>`collecting` | 소유자의 활성 슬롯 확보 |
+| 없음 | 입력 자료 확보 중<br>`collecting` | 수동 업무 시작 시 실행 생성과 슬롯 확보를 함께 처리한다. `waiting_slot`을 거치지 않는다. |
+| 없음 | 입력 자료 확보 중<br>`collecting` | 예약 회차가 실행 순서에 도달하고 슬롯을 확보하면 첫 실행을 생성한다. |
 | 입력 자료 확보 중<br>`collecting` | 해결 대기<br>`blocked` | 자동 탐색 후 필수 역할 누락·모호 후보 또는 미검증 데이터셋. `blocked_stage=input_collection`; snapshot·생성 Job·계산·AI 호출 없음 |
 | 해결 대기<br>`blocked` | 입력 자료 확보 중<br>`collecting` | 현재 쓰기 권한자의 PATCH 역할 집합 교체. 기존 후보 행을 유지하고 선택 종료·확정 시각만 초기화. `completeInputSelection`을 명시 호출해야 함 |
 | 입력 자료 확보 중<br>`collecting` | AI 초안 생성 중<br>`generating` | `completeInputSelection`의 공통 준비 게이트 통과: 모든 필수 역할, 유효 입력 1개 이상, 현재 권한. 역할 없는 기존 양식은 기존 전체 입력 준비 |
@@ -159,7 +167,7 @@ stateDiagram-v2
 
 **처리 기준**
 
-- `active_slots`에서 소유자당 한 행을 확보하고 양식·기간·입력 방식과 실행 설정을 고정한다.
+- `active_slots`에서 실행당 한 행을 확보하고 양식·기간·입력 방식과 실행 설정을 고정한다.
 - 입력 선택 종료와 자동 탐색·실제 수집 목록을 확정한다. 역할이 정의된 양식은 모든 필수 역할의 허용 형식·schema·열·key 검증을 통과한 유효 자료와 Run 전체 유효 입력 1개 이상을 요구한다. declarative·domain 모두 같은 역할에는 파일을 최대 하나 연결하고 고정 데이터셋 검증을 통과해야 한다. 선택 역할의 부재·실패·제외는 필수 역할이 준비된 경우 `input_ready`를 false로 만들지 않는다. 역할이 없는 기존 양식은 비제외 전체 선택 입력 확보·추출·전사 완료 규칙을 유지한다.
 - 자동 후보가 모호하거나 필수 역할이 누락된 예약/수동/자동 실행은 `status=blocked`, `blocked_stage=input_collection`, `input_ready=false`로 지속 보관한다. 이때 생성 snapshot·Job·계산·AI 호출은 없다. 역할 없는 legacy 양식은 기존 준비 규칙을 사용한다. AI 추정만으로 승인·발송을 차단하지 않는다.
 - `PATCH /runs/{run_id}/inputs/role-selection`은 동일 Run의 기존 InputItem 집합만 원자 교체한다. 빠진 ID는 `role_id`만 해제하고 행·근거·source 관계를 보존한다. 비종료 수집/`input_collection` 대기에서 생성 snapshot 전에만 허용하며, 실제 변경은 `state_version`을 한 번 올린다. 선택 종료·확정 시각을 초기화하되 후보를 삭제하거나 새 탐색을 예약하지 않는다.
@@ -171,18 +179,24 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    state "최초 AI 검수 중" as checking
-    state "활성 업무 슬롯 대기" as waiting_slot
-    state "작성자 수정 단계" as editing
+    direction TB
+
+    state "시작" as start
+    state "보고서 수정 중" as editing
     state "독립 검토 대기" as review_pending
+    state "개인 완료" as finalized
     state "승인 확정" as approved
-    checking --> editing: 최초 검수 완료
-    waiting_slot --> editing: 새 버전 슬롯 확보
-    checking --> review_pending: 예약 자동 검토 요청
+    state "종료" as finish
+
+    [*] --> start
+    start --> editing
+    editing --> finalized: 개인 완료
     editing --> review_pending: 검토 요청
-    review_pending --> editing: 반려 또는 새 정식 버전 확정
-    review_pending --> approved: 승인 확정
-    approved --> [*]
+    review_pending --> editing: 반려
+    review_pending --> approved: 승인
+    finalized --> finish
+    approved --> finish
+    finish --> [*]
 ```
 
 | 현재 상태 | 다음 상태 | 전이 조건 |
@@ -190,6 +204,7 @@ stateDiagram-v2
 | 최초 AI 검수 중 | 작성자 수정 단계<br>`editing` | 최초 검수 완료 |
 | 최초 AI 검수 중 | 독립 검토 대기<br>`review_pending` | 예약 검수 완료 및 자동 검토 요청 |
 | 활성 업무 슬롯 대기 | 작성자 수정 단계<br>`editing` | 새 버전 작성·복원 슬롯 확보 |
+| 작성자 수정 단계<br>`editing` | 개인 완료<br>`finalized` | `private_finalize`인 개인 업무에서 작성자가 최신 버전을 확정한다. 필수 항목과 슬롯을 확인하고 미저장 변경이 없어야 한다. |
 | 작성자 수정 단계<br>`editing` | 독립 검토 대기<br>`review_pending` | 작성자 검토 요청 |
 | 독립 검토 대기<br>`review_pending` | 작성자 수정 단계<br>`editing` | 반려 또는 새 정식 버전 확정 |
 | 독립 검토 대기<br>`review_pending` | 승인 확정<br>`approved` | 승인 조건 충족 및 DB 저장 성공 |
@@ -203,7 +218,7 @@ stateDiagram-v2
 
 ### 3.3 오류 해결과 업무 종료
 
-정상 흐름에서 벗어나면 실패한 단계를 기록한다. `blocked`는 필수 입력 역할 또는 기존 양식의 필수 선택 자료 준비가 해결을 기다리는 상태다. 역할 후보가 모호하거나 필수 역할 데이터셋 검증 전이면 `blocked_stage=input_collection`이다. 선택 역할 실패·부재·제외는 상태에 표시하되 준비된 필수 역할의 생성 대기를 만들지 않는다. 명시 제외 또는 보완 후 변경 범위를 다시 검사한다.
+정상 흐름에서 벗어나면 실패한 단계를 기록한다. `blocked`는 입력 보완, 처리 실패, 담당자 부재 등으로 진행을 멈춘 상태다. 역할 후보가 모호하거나 필수 역할 데이터셋 검증 전이면 `blocked_stage=input_collection`이다. 선택 역할 실패·부재·제외는 상태에 표시하되 준비된 필수 역할의 생성 대기를 만들지 않는다. 명시 제외 또는 보완 후 변경 범위를 다시 검사한다.
 
 | 현재 상태 | 다음 상태 | 전이 조건 |
 |---|---|---|
@@ -215,12 +230,14 @@ stateDiagram-v2
 | 해결 대기<br>`blocked` | AI 초안 생성 중<br>`generating` | 생성 단계 복구 |
 | 해결 대기<br>`blocked` | 최초 AI 검수 중<br>`checking` | 검수 단계 복구 |
 | 해결 대기<br>`blocked` | 작성자 수정 단계<br>`editing` | 편집 단계 복구 |
-| 종료되지 않은 미승인 실행(슬롯 대기 포함) | 명시 종료<br>`ended` | 사용자가 업무 종료 확정 |
+| `waiting_slot`, `collecting`, `editing`, `review_pending`, `blocked` | 명시 종료<br>`ended` | 사용자가 종료를 확정하고 아래의 작업 상태 검사를 통과한다. |
 
 **복구 및 종료**
 
 - 차단 시 실패 단계(`blocked_stage`)와 원인을 저장한다. 복구 명령은 실패한 단계만 재개한다. 재확보 또는 명시 제외 후 전체 준비 조건을 재검사한다.
-- 명시 종료 시 미실행 Job을 취소하고 실행 중 Job의 결과 반영을 차단한다. 관련 미완료 요청의 종료 조건을 적용하고 슬롯을 해제한다. 승인된 작업과 이력은 유지한다. `ended`는 데이터 삭제가 아니다.
+- 서버는 `approved`, `finalized`, `ended` 상태의 실행을 다시 종료하지 않는다.
+- 실행이 `generating` 또는 `checking`이면 종료 요청에 HTTP 409(`INVALID_STATE`)를 반환한다. 전사(`transcribe`), 생성(`generate_report`), 검수(`check_report`) 작업 중 하나라도 `pending` 또는 `running`이면 같은 오류를 반환한다. 실행 상태와 슬롯은 유지한다.
+- 종료가 확정되면 해당 실행의 슬롯만 해제한다. 취소할 수 있는 미처리 작업을 취소하고 지연된 결과의 반영을 차단한다. 결과가 불명확한 외부 작업의 기록은 대조를 위해 보존한다. 다른 실행과 기존 승인 이력은 유지한다.
 - `waiting_slot`과 승인 선행에 따른 편집의 `awaiting_choice`는 슬롯을 보유하지 않는다. 업무 기록 조회와 타인의 보고서 검토는 슬롯과 무관하다.
 
 참조: BR-02~04, BR-07~08, AT-05/06/10/30.
@@ -408,7 +425,7 @@ stateDiagram-v2
 
 ## 6. Job 전달과 Worker 실행권
 
-Job은 DB에 저장된 개별 실행 작업이다. Worker 실행권은 특정 Job을 실행하고 결과를 확정할 권한이며 사용자당 활성 업무 슬롯과 다르다.
+Job은 DB에 저장된 개별 실행 작업이다. Worker 실행권은 특정 Job을 실행하고 결과를 확정할 권한이며 실행별 활성 업무 슬롯과 다르다.
 
 ### 6.1 실행과 자동 재시도
 
@@ -475,7 +492,7 @@ stateDiagram-v2
 
 | 사건 | 변경할 상태·조치 | 유지할 상태·데이터 |
 |---|---|---|
-| 명시 업무 종료 | 미승인 run은 `ended`, 슬롯 해제. 미실행 관련 Job 취소; 실행 중은 위 표. | 기존 승인·접수·정식 버전·독립 후속 작업은 삭제하지 않는다. |
+| 명시 업무 종료 | §3.3의 종료 조건을 충족하면 해당 실행을 `ended`로 변경하고 슬롯을 해제한다. 취소 가능한 미처리 작업을 취소한다. | 기존 승인·접수·정식 버전·독립 후속 작업과 결과가 불명확한 외부 작업 기록을 보존한다. |
 | 편집 승인 선행 | 해당 편집은 작성자 선택 대기. 미시작 관련 Job은 `paused`, 외부 효과 시작 후 접수 확인 불가는 `unknown`. 선택 및 슬롯 재획득 후 안전한 단계만 재개. | 승인·발송은 유지. 이미 시작된 AI 결과는 현재 편집에 자동 반영하지 않는다. |
 | 권한 재승인 가능 | 실제 영향을 받는 입력·저장만 차단하고 외부 효과 미시작 Job은 `blocked`, 시작 후 접수 확인 불가는 `unknown`. 권한 회복 후 조건 재검사. | 다른 유효 자료와 성공 단계는 유지. |
 | 영구 회수·삭제·만료 | 논리 접근 즉시 차단. 미실행 Job 취소, 실행 중 회수 및 epoch 무효화. 관련 요청은 필요에 따라 `closed`. | 무관한 업무, 허용된 승인 보고서와 유효 독립 하위, 외부 접수 사실은 유지. |
@@ -609,6 +626,7 @@ stateDiagram-v2
 
 - 실제 접수된 발송 시도 직전의 가입 자격을 기록해 확정하는 설계안이다. 확정 실패 후 재시도할 때 다시 확인한다.
 - 전달 당시 가입자에게만 허용된 열람·명시 확인 권한과 수신 확인 요청을 중복 없이 생성한다. 열람은 명시 확인과 별도다. 미가입 수신자의 추후 가입으로 소급 생성하지 않는다.
+- 최초 명시 확인 시 `confirmed_at`을 기록한다. `viewed_at`이 없으면 같은 트랜잭션에서 같은 시각을 기록한다. 기존 열람 시각은 유지한다. 반복 확인은 두 시각을 변경하지 않는다.
 - 결재 라인 또는 후속 담당자에게 보내는 메시지 하나 이상이 Gmail에서 접수되면 해당 승인본의 증빙 요청을 활성화한다. 둘 다 이메일 수신 대상에 없으면 승인 시 고정한 일반 필수 수신 대상 접수를 기준으로 한다. To/CC로 역할을 추정하지 않는다.
 - 참조자만 접수되거나 결과 불명확이면 대기하며 이미 활성화·충족한 증빙을 참조 실패로 취소하지 않는다. 증빙은 결과물 전달·송신·수신 확인을 관리하는 기능이지 실제 업무 완료·품질 보증이 아니다.
 
@@ -700,6 +718,7 @@ stateDiagram-v2
 - `cancelled`: 증빙 작업 종료.
 - 규칙 A(전달)는 유효한 제출, 규칙 B(송신)는 지정 대상 Gmail 접수, 규칙 C(수신)는 지정 수신자의 명시 확인을 검증한다. 근거가 부족하면 독립 판정 또는 미검증 상태를 유지한다(BR-11, API EvidenceCondition).
 - 실제 업무 완료·품질을 판정하지 않는다. 동일 요청 및 근거 이벤트는 중복 반영하지 않는다.
+- 서버는 증빙 작업을 잠그고 `submitted_at`과 `id` 순으로 최신 제출본을 확인한다. 이전 제출본의 판정과 동일 제출본의 중복 판정은 `INVALID_STATE`로 거부한다.
 
 - 사용자 제출 또는 기존 유효 시스템 이벤트로 전이한다. 활성화 전에 발생한 유효 이벤트도 검사한다. 자동 판정에 가짜 제출을 만들지 않으며 원본 파일 저장은 없다. 독립 판정의 권한과 조건은 BR-11을 따른다.
 
@@ -1009,6 +1028,7 @@ stateDiagram-v2
 | <code>classification_request</code> | <code>pending</code> | <code>approve_downgrade</code> | <code>approved</code> | current policy version; independent approver; only then apply lower policy and reassess all inherited restrictions |
 | <code>classification_policy</code> | <code>current</code> | <code>source_default_changed</code> | <code>current</code> | personal/organization scopes retain current owner or grade-manager policy; company-designated PC source requires active company admin or existing company grade-management authority; expected policy version; applies only to future collected items; unset means unconfirmed L2; atomic audit |
 | <code>company_pc_input_source</code> | <code>absent</code> | <code>owner_designates</code> | <code>active</code> | owner-owned active PC input source; active company and owner membership; explicit display alias; source/device permission check; create mapping and audit atomically; versions start at 1 |
+| `company_pc_input_source` | `revoked` | `owner_designates` | `active` | 소유자가 다시 지정하면 기존 행을 활성화하고 `designation_version`을 증가시킨다. 회사에 다시 가입해도 자동으로 복구하지 않는다. |
 | <code>company_pc_input_source</code> | <code>active</code> | <code>owner_revokes</code> | <code>revoked</code> | owner and expected designation version; lock mapping/company/membership; increment version; audit atomically; invalidate new claims |
 | <code>company_pc_input_source</code> | <code>active</code> | <code>owner_membership_removed_or_deactivated</code> | <code>revoked</code> | membership/account change and mapping revocation in same transaction; do not auto-reactivate on rejoin |
 | <code>company_pc_input_source_default</code> | <code>current</code> | <code>admin_changes_default</code> | <code>current</code> | active company admin or existing company grade-management authority; expected policy version; audit in same transaction; new collections only; NULL remains unconfirmed L2 |
@@ -1029,7 +1049,7 @@ stateDiagram-v2
 | <code>template_registration</code> | <code>ready</code> | <code>activate</code> | <code>active</code> | expected_revision+validated_digest; original ownership/quota/asset/version checks; atomic activation |
 | <code>template_registration</code> | <code>draft</code>, <code>analyzing</code>, <code>needs_confirmation</code>, <code>validating</code>, <code>ready</code>, <code>failed</code> | <code>cancel</code> | <code>cancelled</code> | owner, expected revision, revoke candidate access, invalidate jobs |
 | <code>template_registration</code> | <code>draft</code>, <code>analyzing</code>, <code>needs_confirmation</code>, <code>validating</code>, <code>ready</code>, <code>failed</code> | <code>expire</code> | <code>expired</code> | existing retention and access cutoff |
-| <code>run</code> | <code>waiting_slot</code> | <code>slot_acquired</code> | <code>collecting</code> | executor and fixed ownership, input permission |
+| `run` | 없음 | 최초 실행 생성 | `collecting` | 수동 업무는 §2의 시작 조건을 검사한다. 예약 회차는 실행 순서와 슬롯 확보를 확인한다. |
 | <code>run</code> | <code>collecting</code> | <code>all_inputs_ready</code> | <code>generating</code> | all selected inputs, role mapping and frozen snapshot |
 | <code>run</code> | <code>generating</code> | <code>generation_saved</code> | <code>checking</code> | valid schema and facts, new revision+check job same TX |
 | <code>run</code> | <code>checking</code> | <code>check_completed</code> | <code>editing</code> | existing check gate |
@@ -1037,14 +1057,16 @@ stateDiagram-v2
 | <code>run</code> | <code>editing</code> | <code>request_review</code> | <code>review_pending</code> | independent_review; valid reviewer and frozen review output+attachments |
 | <code>run</code> | <code>review_pending</code> | <code>reject_or_commit_new_revision</code> | <code>editing</code> | existing review rejection/supersession and revision guards |
 | <code>run</code> | <code>review_pending</code> | <code>approve</code> | <code>approved</code> | independent reviewer not contributor; latest/frozen bytes and permissions; approval+jobs+slot release TX |
-| <code>run</code> | <code>waiting_slot</code>, <code>collecting</code>, <code>generating</code>, <code>checking</code>, <code>editing</code>, <code>review_pending</code>, <code>blocked</code> | <code>assignee_or_company_permission_lost</code> | <code>blocked</code> | company scope; revoke grant and old lease, release slot, preserve immutable revision, pause schedule |
-| <code>run</code> | <code>blocked</code> | <code>explicit_reassign</code> | <code>blocked</code> | company admin, target active member; change assignee and epoch; no slot yet |
-| <code>run</code> | <code>blocked</code> | <code>explicit_resume</code> | <code>waiting_slot</code> | current assignee, company active, fixed scope; restore only safe previous stage after slot acquisition |
-| <code>run</code> | <code>waiting_slot</code>, <code>collecting</code>, <code>generating</code>, <code>checking</code>, <code>editing</code>, <code>review_pending</code>, <code>blocked</code> | <code>end</code> | <code>ended</code> | existing end rule; no finalized/approved rewrite |
+| <code>run</code> | <code>waiting_slot</code>, <code>collecting</code>, <code>generating</code>, <code>checking</code>, <code>editing</code>, <code>review_pending</code>, <code>blocked</code> | <code>assignee_or_company_permission_lost</code> | <code>blocked</code> | 담당자 권한을 회수하고 `blocked_stage=assignee_unavailable`을 기록한다. 기존 실행권과 슬롯을 회수하고 예약을 일시 중지한다. 정식 버전은 유지한다. |
+| `run` | `blocked` | `explicit_reassign` | `blocked` | 회사 관리자가 담당자 부재로 차단된 최신 실행의 담당자를 변경한다. `assignment_epoch`를 증가시키고 재개 요청을 기다린다. |
+| `run` | `blocked` | `explicit_resume` | `waiting_slot` | 슬롯이 필요한 단계에서 후임자의 사용 중인 슬롯이나 선순위 대기가 있다. |
+| `run` | `blocked` | `explicit_resume` | 재개 대상 상태 | 슬롯이 필요 없거나 즉시 확보할 수 있다. §12.2의 검사를 통과해야 한다. |
+| `run` | `waiting_slot` | `slot_acquired` | 재개 대상 상태 | 후임자의 실행 순서가 되어 권한을 다시 확인하고 슬롯을 확보한다. |
+| `run` | `waiting_slot`, `collecting`, `editing`, `review_pending`, `blocked` | `end` | `ended` | §3.3의 종료 조건을 충족한다. 전사·생성·검수 작업이 대기 중이거나 실행 중이면 종료를 거부한다. |
 | <code>company</code> | <code>absent</code> | <code>create</code> | <code>active</code> | operator and initial active admin; atomic membership/quota |
 | <code>company</code> | <code>active</code> | <code>ordinary_membership_change</code> | <code>active</code> | expected revision; active admin remains; epoch increments |
 | <code>company</code> | <code>active</code> | <code>last_admin_account_withdrawal</code> | <code>admin_vacant</code> | allow account deletion; company content retained; writes paused |
-| <code>company</code> | <code>admin_vacant</code> | <code>recover_admin</code> | <code>active</code> | operator, verified admin authority, active user, audit; explicit work resume only |
+| `company` | `admin_vacant` | `recover_admin` | `active` | 서비스 운영자가 최신 회사 버전을 확인하고 활성 계정을 보유한 기존 활성 멤버를 관리자로 지정한다. 복구 이력을 기록한다. 중단된 업무는 자동으로 재개하지 않는다. |
 | <code>company</code> | <code>active</code>, <code>admin_vacant</code> | <code>confirmed_retire</code> | <code>retired</code> | authorized operator, current impact digest and revision; access cutoff and purge task atomic |
 | <code>company_purge</code> | <code>pending</code> | <code>lease_acquired</code> | <code>running</code> | due or delete_now; no actor account dependency |
 | <code>company_purge</code> | <code>running</code> | <code>safe_retryable_failure</code> | <code>retry_wait</code> | step checkpoint and lease guard |
@@ -1063,9 +1085,41 @@ stateDiagram-v2
 
 편집 run의 private_finalize는 finalized, independent_review의 승인 완료는 approved로 구분한다. 개인 완료가 승인·발송을 만들지 않는다. 둘 다 기존 고정 버전의 불변성을 유지한다.
 
-회사 권한 회수는 해당 회사의 미완료 run을 blocked로 바꾸고 이전 grant·편집 세션·실행권과 슬롯을 회수한다. 재배정만으로 실행하지 않으며 후임의 명시 재개와 새 슬롯 확보 후 안전한 단계로 복귀한다. 이미 승인되거나 외부에 접수된 효과는 다시 실행하지 않는다.
+### 12.2 회사 업무 인계
 
-마지막 관리자 탈퇴는 admin_vacant, 검증된 관리자 복구는 active, 명시 회사 종료는 retired다. retired를 재활성화하지 않는다. 회사 purge는 직원 계정과 독립된 작업과 checkpoint로 처리하며 실패를 완료로 표시하지 않는다.
+```mermaid
+stateDiagram-v2
+    direction TB
+
+    state "시작" as start
+    state "업무 진행 중" as working
+    state "담당자 부재" as blocked
+    state "슬롯 대기" as waiting_slot
+    state "업무 재개" as resumed
+    state "종료" as finish
+
+    [*] --> start
+    start --> working
+    working --> blocked: 담당자 권한 회수
+    blocked --> blocked: 담당자 재배정
+    blocked --> waiting_slot: 후임자 재개 요청 및 대기
+    blocked --> resumed: 후임자 즉시 재개
+    waiting_slot --> resumed: 슬롯 확보
+    resumed --> finish
+    finish --> [*]
+```
+
+그림의 `working`과 `resumed`는 인계 전후를 표시한다. 서버는 실제 실행 단계와 재개 정보를 저장한다.
+
+1. 담당자 권한을 회수하면 서버는 미완료 실행의 이전 상태, 차단 단계와 슬롯 보유 여부를 저장한다. 기존 편집 세션과 실행권을 회수하고 해당 슬롯을 해제한다.
+2. 회사 관리자는 최신 회사 버전과 실행 버전을 확인하고 같은 회사의 활성 멤버를 후임자로 지정한다. 팀 업무는 해당 팀 소속도 확인한다. 재배정 후에도 실행은 `blocked` 상태를 유지한다.
+3. 후임자가 `resumeCompanyRun`을 요청한다. 서버는 `expected_state_version`과 `expected_assignment_epoch`를 현재 실행 버전과 배정 버전에 대조한다. 값이 다르면 `REVISION_CONFLICT`로 거부한다.
+4. 서버는 기존 검토 배정을 다시 확인한다. 검토 대기 중 배정이 무효이면 재개 대상을 `editing`으로 변경한다. 이전 생성·검수 결과가 불명확하면 해당 단계의 재개를 거부한다.
+5. 슬롯이 필요하고 즉시 확보할 수 없으면 `waiting_slot`으로 전환한다. 그 외에는 재개 대상 단계로 바로 복귀한다. 이미 승인되거나 외부에 접수된 작업은 다시 실행하지 않는다.
+
+### 12.3 회사 관리자 복구와 회사 종료
+
+마지막 관리자가 탈퇴하면 회사는 `admin_vacant`로 전환한다. §12.1의 관리자 복구 조건을 충족하면 `active`로 복귀한다. 운영자가 회사 종료를 확정하면 `retired`로 전환한다. retired를 재활성화하지 않는다. 회사 purge는 직원 계정과 독립된 작업과 checkpoint로 처리하며 실패를 완료로 표시하지 않는다.
 
 ## 13. 문서 기밀 등급과 정책 승인
 
@@ -1100,6 +1154,7 @@ stateDiagram-v2
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.24 | 2026-12-21 | 수동·예약 실행과 종료 조건, 개인 완료, 회사 업무 인계, 수신 확인, 증빙 판정, PC 출처 재지정과 관리자 복구 반영 |
 | 1.23 | 2026-12-19 | 회사 PC 출처 designation·권한/version 경합·미확정 문서 승인 전이 추가 |
 | 1.22 | 2026-12-18 | input_collection 역할 보완 대기·원자 교체와 완료 게이트 재검사 전이 추가 |
 | 1.21 | 2026-12-18 | 예약 회차 설정 snapshot, 역할별 입력 준비·중복·보완 재개 전이 추가 |
