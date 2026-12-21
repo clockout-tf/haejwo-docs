@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.32 |
-| 갱신일 | 2026-12-19 |
+| 현재 버전 | 2.33 |
+| 갱신일 | 2026-12-21 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
-| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [API v1.37](api.md), [OpenAPI 1.23.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [상세 기능 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -59,7 +59,7 @@
 
 | 항목 | 기준 |
 |---|---|
-| 기준일 | 2026-11-30 |
+| 문서 대조 기준일 | 2026-12-21 |
 | 요구사항 | `feature-specification.md` |
 | 기술 스택 | `tech-stack.md`, ADR-003~005, ADR-017 |
 | 유스케이스 | `use-cases.md` |
@@ -77,7 +77,15 @@
 
 해줘는 보고서 입력·생성·검토·승인·전달과 후속 요청을 처리한다. 업무 데이터의 전체 이동을 먼저 확인하려면 [2.1 전체 데이터 흐름도](#21-전체-데이터-흐름도)를 참고한다.
 
-> **2026-12-13 배포 경로 확인:** 아래 Node.js Gateway·Next.js standalone 설명은 Compose 실행 프로필에 해당합니다. 회원 FE 저장소는 `HAEJWO_STATIC_EXPORT=true`일 때 S3·CloudFront용 정적 export를 지원하며 CI에 `build:static` 검사가 있습니다. 이 배포 경로에서는 회원 페이지를 S3에서 제공하고 `/api/v1/*`는 CloudFront VPC origin에서 내부 ALB/FastAPI로 보냅니다. 운영자 FE `operator`는 현재 `force-dynamic`이지만 정적 전환 여부는 회원 FE 검증 뒤 판단합니다. 별도 운영 호스트·API는 유지합니다. 정적 배포의 OAuth·SSE·직접 URL·CSP/보안 헤더와 실제 S3 배포는 아직 검증되지 않았습니다. 본문의 Gateway 그림은 이 정적 배포의 완료 증빙이 아닙니다.
+**실행 환경별 진입점**
+
+| 환경 | 회원 서비스 | 운영자 서비스 |
+|---|---|---|
+| 개발 Compose | BE `compose.development.yaml`은 FE의 `apps/user`를 빌드하고 해당 앱의 Gateway를 사용한다. | FE 격리 E2E의 운영자 기본 포트는 3152다. 회원 기본 포트는 3100이다. |
+| 운영 Compose | 회원 Gateway의 기본 호스트 포트는 3000이다. `application` 네트워크에서 회원 Next.js와 FastAPI로 연결한다. | 운영자 Gateway의 기본 호스트 포트는 3150이다. `operator_application` 네트워크에서 운영자 Next.js와 FastAPI로 연결한다. |
+| AWS 배포 정의 | CloudFront가 정적 페이지는 S3에, `/api/v1/*` 요청과 SSE는 VPC 오리진을 통해 내부 ALB에 전달한다. | 전용 CloudFront가 같은 내부 ALB를 통해 운영자 Pod의 Gateway에 요청을 전달한다. |
+
+1.1절은 회원 서비스의 Compose 경로를 중심으로 설명한다. 운영자 진입점은 4절, AWS 배포 정의는 5절을 따른다.
 
 ### 1.1 전체 시스템 구조도
 
@@ -128,7 +136,7 @@ flowchart TB
 
 백엔드는 하나의 코드베이스에 업무 모듈을 나누는 Modular Monolith다. FastAPI와 Celery Worker는 같은 백엔드 코드를 사용하되 별도로 실행한다. 화살표는 실제 통신 관계이며 저장소별 접근 책임은 1.4절에서 구분한다. Beat는 Redis에 실행 요청만 전달하고 업무 데이터나 파일을 직접 변경하지 않는다. 모델 처리 환경과 자원 배치는 인프라팀이 결정한다.
 
-#### 현재 코드의 운영 Compose 배치 (ARCH-04/05 인계 경계)
+#### 운영 Compose의 회원 서비스와 작업자 배치
 
 ```mermaid
 flowchart TB
@@ -140,6 +148,7 @@ flowchart TB
         BT[Celery Beat 1개]
         WS[Worker control,short concurrency 2]
         WL[Worker long concurrency 1]
+        WT["Worker stt concurrency 1"]
         WC[Worker control concurrency 1]
     end
     PG[(외부 PostgreSQL)]
@@ -150,17 +159,17 @@ flowchart TB
     API -->|TLS| RD
     API -->|HTTPS| ES
     BT -->|TLS| RD
-    WS & WL & WC -->|TLS| RD
-    WS & WL & WC -->|verify-full| PG
-    API & WS & WL & WC -->|SDK·IAM| S3
-    WS & WL & WC -->|HTTPS| ES
+    WS & WL & WC & WT -->|TLS| RD
+    WS & WL & WC & WT -->|verify-full| PG
+    API & WS & WL & WC & WT -->|SDK·IAM| S3
+    WS & WL & WC & WT -->|HTTPS| ES
 ```
 
-- `backend/compose.production.yaml`, `frontend/compose.production.yaml`에 해당 실행 프로필이 있으며 실제 AWS/Kubernetes 배포 완료를 뜻하지 않는다. API/Gateway 호스트 포트는 127.0.0.1에 바인딩한다. 외부 DB·Redis·검색·Ingress·IAM/KMS·S3는 별도 제공한다. 기존 ARCH-04/05 담당 팀 위임은 유지한다.
+- BE와 FE 저장소의 `compose.production.yaml`을 함께 사용한다. 호스트에 공개하는 Gateway와 회원 API 포트는 루프백에 바인딩한다. 운영자 API는 전용 네트워크에서 운영자 Gateway가 호출한다. 외부 DB·Redis·검색·Ingress·IAM/KMS·S3는 별도로 제공한다.
 - 운영 설정 검사는 경로·마지막 슬래시 없는 HTTPS ORIGIN, PostgreSQL `sslmode=verify-full`, Redis `rediss` + `ssl_cert_reqs=required` 및 호스트 확인, Elasticsearch HTTPS, Google 자격증명 및 테스트 설정 금지를 요구한다. 실제 인증서 체인·권한·저장소·모델 설정은 배포에서 검증한다.
 - BE UID/GID 10001, 운영 Compose의 read_only·/tmp tmpfs·cap_drop ALL·no-new-privileges, 모델 캐시 볼륨, 런타임 `/run/secrets` 주입을 사용한다. FE Gateway는 `node` 사용자로 실행한다. Docker 파일 기반 secret은 런타임 UID에서 읽을 수 있도록 최소 권한을 검증한다.
 - Gateway는 테스트 로그인 비활성 시 `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CSP `frame-ancestors 'none'; base-uri 'self'; object-src 'none'`를 설정한다. CSP 전체 스크립트 정책 또는 HSTS를 구현했다고 간주하지 않는다. Ingress가 HSTS·요청 크기/시간 제한·신뢰된 프록시를 설정해야 한다.
-- 현재 Gateway가 `X-Forwarded-Proto: http`로 덮어쓰는 문제, `/docs` 및 `/openapi.json` 외부 접근 통제, BE observability extra/OTLP 주입 누락은 운영 전 검증/보완 조건이다. `PUBLIC_MASCOT_URL` 등 외부 채널·모델/가격 설정도 실제 프로필에 연결한다.
+- 두 Gateway는 `EXTERNAL_PROTO`로 `X-Forwarded-Proto`를 설정한다. 운영 Compose는 `https`를 지정한다. 외부 Ingress의 TLS 종료, `/docs`와 `/openapi.json` 접근 통제, OTLP 연결은 배포 환경에서 확인한다.
 
 별도 C4 문서는 만들지 않는다. 기존 1~4절의 시스템 구조·데이터 흐름·모듈 책임과 위 배포 경계가 해당 역할을 담당한다.
 
@@ -169,14 +178,14 @@ flowchart TB
 | 구성 요소 | 책임 | 기준 |
 |---|---|---|
 | 브라우저 | - React: 화면 표시와 사용자 입력<br>- Driver.js: 화면별 실습 안내의 대상 강조·popover·단계 이동 UI(기술 선택; FE `dev` 반영, `main` 인수는 별도)<br>- File System Access API: PC 파일 읽기·쓰기<br>- IndexedDB: 폴더 핸들과 녹음 조각 보관<br>- MediaRecorder: 녹음<br>- HTTP 요청·서버 데이터·화면 상태는 [4.1절](#41-프런트엔드-내부-구조), 진행 상태와 알림은 [3.4절](#34-진행-상황-표시와-알림-관리) 참조 | 기술 스택 1, 6절 / F27·F28·D08·ADR-030 |
-| Gateway | 현재 Node.js Gateway가 같은 출처의 페이지 요청은 Next.js로, API·SSE·계약 조회는 FastAPI로 전달한다. 외부 Ingress는 별도 TLS 종료·공개 라우팅 담당. | 현재 `frontend/scripts/gateway.mjs`; 외부 Ingress는 인프라팀 선정·검증 |
+| Gateway | Compose에서 앱별 페이지 요청은 해당 Next.js로, REST·SSE 요청은 해당 FastAPI로 전달한다. | `apps/user/scripts/gateway.mjs`, `apps/operator/scripts/gateway.mjs` |
 | Next.js | - App Router로 페이지·레이아웃·정적 파일 제공<br>- CSR-first SPA: 업무 화면은 브라우저에서 주로 렌더링하며 화면 전환은 전체 페이지 재로딩 없이 처리<br>- 필요한 경우 HTML 사전 렌더링과 Server Component 사용<br>- 요청 또는 Provider별 상태, 사용자별 캐시 분리 | FE 컨벤션 3절 / D08 |
 | FastAPI | - 인증·권한 검사와 업무 규칙 적용<br>- REST 요청·조회, 파일 업로드, SSE 상태 전달<br>- 업무 변경과 후속 Job을 DB에 함께 저장 | BE 컨벤션 3~4절 |
 | Celery Worker | - 예약 업무 등록·Job 전달·복구 검사 및 실행<br>- 자료 수집·검색 등록·음성 전사(STT)·문서 변환·AI 처리·PDF 생성<br>- 발송·외부 저장·규칙 기반 증빙 검증·알림·삭제 | ADR-005 / 3절 |
 | Celery Beat | - 한 번에 하나의 예약 실행 프로그램만 활성화<br>- 정기 보고·반복 알림의 실행 시점 전달<br>- 원본 검사·보존 만료·작업 복구의 실행 시점 전달 | ADR-005 |
-| PostgreSQL | 업무·권한·보고서 버전·승인·Job·증빙·알림의 기준 상태를 저장한다. | [상세 기능 v3.6](feature-specification.md) |
+| PostgreSQL | 업무·권한·보고서 버전·승인·Job·증빙·알림의 기준 상태를 저장한다. | [상세 기능 v3.27](feature-specification.md) |
 | Redis | - Celery 작업 메시지 전달(브로커)<br>- 사용자 UUID별 SSE 입장 token bucket 및 60초 lease(15초 갱신)로 인스턴스 간 동시 연결 최대 3개를 조율. 입장 token 차감과 slot 획득은 원자 처리<br>- 필요 시 캐시와 작업 결과 임시 저장. SSE 이벤트 이력이나 업무 기준 상태는 저장하지 않음 | 기술 스택 3.1절 / ADR-005 / API v1.17 |
-| Elasticsearch + Nori | 사용자가 접근할 수 있는 파일 정보만 검색할 수 있도록 임시 색인을 만든다. | [상세 기능 v3.6](feature-specification.md) |
+| Elasticsearch + Nori | 사용자가 접근할 수 있는 파일 정보만 검색할 수 있도록 임시 색인을 만든다. | [상세 기능 v3.27](feature-specification.md) |
 | S3 | - 접근이 허용된 원본·음성<br>- 출력·첨부·복구용 백업 파일 | 기술 스택 6절 |
 | 외부 서비스 연결(어댑터) | - Google OAuth / OIDC: 로그인·접근 동의<br>- Drive: 자료 수집·승인 PDF 및 복구용 백업 저장<br>- Gmail: 승인본 발송<br>- OpenAI: 보고서 생성·검수<br>- Slack·Discord: 알림<br>- S3: 파일 저장 | BE `CONVENTIONS.md` 3절 / UC v2.6 2.7절 |
 
@@ -300,13 +309,13 @@ flowchart TB
 
 ### 2.2 주요 업무 데이터와 관계
 
-즉시 업무 또는 정기 보고의 회차 실행 시 슬롯을 확보하고 필요한 Job을 등록한다. 보고서의 정식 Revision을 승인하면 승인 스냅샷과 후속 Job을 저장하고 슬롯을 해제한다. 이후 해당 승인본의 발송·저장과 새 버전 작업은 서로 독립적이다.
+수동 업무는 실행별 슬롯을 확보하고 입력 수집을 시작한다. 정기 보고는 회차가 대기 순서와 슬롯 조건을 충족할 때 실행한다. 독립 승인 시 승인 스냅샷과 후속 작업을 저장하고 해당 슬롯을 해제한다. 기존 승인본의 전달과 새 버전 작성은 독립적으로 진행한다.
 
 | 용어 | 정의와 구분 |
 |---|---|
 | 업무 / 회차 | - 업무는 보고서 작성부터 승인·전달·후속 업무까지 관리하는 단위다.<br>- 회차는 일정에서 예정된 한 번의 실행을 구분한다. 예정 시각·실제 실행 시각·마감은 별개다. 같은 예약 요청이 반복되어도 회차를 중복 생성하지 않는다. |
 | 작업(Job) | 업무를 처리하기 위해 DB에 기록하는 개별 작업이다. 하나의 업무에는 여러 Job이 포함될 수 있다. Job의 성공만으로 요청 완료를 판단하지 않는다. |
-| 슬롯 / Job 실행권 | - 슬롯: 승인 전 사용자당 업무 1개를 제한하는 기록이다. 승인 스냅샷과 후속 Job 등록이 함께 확정되거나 업무를 명시적으로 종료하면 해제한다. 승인 후 수정·복원하려면 다시 확보한다.<br>- Job 실행권: Worker가 개별 Job을 실행할 수 있는지 DB에서 확인하는 권한이다. 사용자 슬롯과 별개다. |
+| 슬롯 / Job 실행권 | 슬롯은 실행 사용자와 실행 ID의 조합으로 식별한다. 실행당 최대 하나를 보유한다. Job 실행권은 특정 Worker가 개별 작업을 실행하고 결과를 확정할 권한이다. |
 | 임시 저장본 / Revision | - 임시 저장본은 정식 확정 전의 실제 변경 내용이다. 편집 신호는 현재 편집 중이라는 상태이며 신호가 만료돼도 저장본을 자동 폐기하지 않는다.<br>- Revision은 보고서의 정식 JSON 버전이다. 임시 저장만으로 새 정식 버전이 확정되지는 않는다. |
 | 예상 Revision | 검토자가 결정할 때 확인한 정식 버전이다. 승인 시 최신 Revision과 비교해 이전 버전의 승인을 막는다. |
 | 버전 표시 / 실제 제목 / 출력 파일명 | - 숫자형 v2와 문자형 최최는 같은 내부 Revision의 표시다. 표시 변경은 내부 번호·UUID·제목·본문·승인·권한을 바꾸지 않는다.<br>- 실제 제목·본문·승인 대상 변경은 새 정식 버전과 별도 검토·승인 대상이다.<br>- 출력 파일명은 파일의 이름이며 버전 ID와 다르다. 전체 문자형 규칙·기본값과 파일명 계약은 후속 설계에서 확인한다. |
@@ -394,9 +403,11 @@ flowchart TB
 - 보고서 생성·검수 모델의 기본값은 [기술 스택 v1.16](tech-stack.md)에 기록한다. 배포 환경은 설정값으로 모델을 바꿀 수 있다.
 
 
-입력 허용·오류 해결의 상세 정책은 [상세 기능 v3.6](feature-specification.md)과 UC BR-04~06·18을 따른다. 처리 모듈: `document`, `transcription`, `report`, `workflow` ([4.3절](#43-모듈별-책임과-관리-데이터)).
+입력 허용·오류 해결의 상세 정책은 [상세 기능 v3.27](feature-specification.md)과 UC BR-04~06·18을 따른다. 처리 모듈: `document`, `transcription`, `report`, `workflow` ([4.3절](#43-모듈별-책임과-관리-데이터)).
 
 ### 2.4 보고서 승인 및 전달 (DF-04)
+
+개인 업무에서 `private_finalize`를 선택하면 서버는 최신 버전과 완료 조건을 검사한다. 완료 기록 저장, `finalized` 전환과 해당 슬롯 해제를 같은 트랜잭션에서 처리한다. 개인 완료는 승인·외부 전달을 생성하지 않는다. 아래 그림은 독립 검토를 거쳐 `approved`로 확정하는 경로다.
 
 ```mermaid
 flowchart TB
@@ -451,7 +462,7 @@ flowchart TB
 
 검토 상세는 현재 Revision의 안전한 WARN 종류·건수·규칙 버전, Digest, 확인 상태와 서버 계산 `can_acknowledge`를 제공한다. 배정 검토자의 확인은 승인과 별도이며 승인 전 또는 승인 후 첫 이메일·Drive 전달 전에 기록할 수 있다. 확인 누락·무효 시 기존 메시지/저장 작업을 `blocked`·`SENSITIVE_WARNING_ACK_REQUIRED`로 보류하고 외부 호출을 시작하지 않는다. 확인 API는 외부 효과를 실행하지 않으며 정상 Dispatcher polling이 같은 작업을 재개한다. 각 이메일·Drive 호출 직전 최신 배정·권한·Revision·WARN Digest/규칙 버전·기밀 경계를 다시 확인한다. 원문 값·발췌·민감 문맥은 요약·확인 기록·응답에 포함하지 않는다.
 
-업무별 승인·전달 규칙은 [상세 기능 v3.21](feature-specification.md)과 UC BR-07~10/37을 따른다. 처리 모듈: `report`, `review`, `delivery`, `workflow` ([4.3절](#43-모듈별-책임과-관리-데이터)).
+업무별 승인·전달 규칙은 [상세 기능 v3.27](feature-specification.md)과 UC BR-07~10/37을 따른다. 처리 모듈: `report`, `review`, `delivery`, `workflow` ([4.3절](#43-모듈별-책임과-관리-데이터)).
 
 ### 2.5 증빙 및 리마인드 (DF-05)
 
@@ -504,7 +515,7 @@ flowchart TB
 - 웹·외부 채널별 전송과 공통 요청 완료를 분리한다. 일반 명시 확인은 기록만 갱신하며 실제 완료 전 반복한다. 인증 링크를 통해 해줘에서 확인하고 수신 확인은 별도 계약을 사용한다. 알림 간격은 수신자 본인의 업무별/기본 설정으로 결정한다. 모든 사용자 대상 알림에 공통 마스코트 이미지를 포함한다.
 - 웹앱 공통 UI는 정적 자산을 표시하고 Slack·Discord 어댑터는 공개 HTTPS 이미지 주소를 포함한다. 이미지 실패 시에도 안내와 인증 링크를 제공한다. 별도 API·테이블·업로드는 없으며 업무 상태·완료 판정에 영향이 없다.
 
-완료 조건·알림 간격·부재·집계 정책은 [상세 기능 v3.6](feature-specification.md) 및 UC BR-10~14를 따른다. 처리 모듈: `delivery`, `evidence`, `reminder`, `settings` ([4.3절](#43-모듈별-책임과-관리-데이터)).
+완료 조건·알림 간격·부재·집계 정책은 [상세 기능 v3.27](feature-specification.md) 및 UC BR-10~14를 따른다. 처리 모듈: `delivery`, `evidence`, `reminder`, `settings` ([4.3절](#43-모듈별-책임과-관리-데이터)).
 
 ### 2.6 데이터 백업·복원·삭제 (DF-06)
 
@@ -560,13 +571,13 @@ flowchart TB
 
 - 백업은 PDF·복구 JSON·서명된 manifest를 제공한다. 재등록은 권한·문서 ID·버전 UUID·부모 관계·해시·서명을 확인하며 없는 이력이나 승인·권한을 임의 생성하지 않는다. 외부 파일 확인은 최신본 문서 ID·버전·SHA-256을 사용한다.
 - 해시가 같으면 동일 바이트, 다르면 다른 바이트로 판단하며 파일명·해시가 문서·버전·소유권·권한을 대신하지 않는다. PDF 존재·동일성·복구용 JSON/manifest 존재·서명/해시/권한 검증·복원 가능 여부를 구분한다. PDF가 검증되면 PDF 경고만 종료한다.
-- 복구 경고는 복구 가능 확인 또는 해당 버전의 PDF 단독 보존 선택으로 종료한다. 선택은 즉시 삭제가 아니다. 삭제 경고의 상세 시점은 [상세 기능 v3.6](feature-specification.md)과 UC 2.8절을 따른다.
+- 복구 경고는 복구 가능 확인 또는 해당 버전의 PDF 단독 보존 선택으로 종료한다. 선택은 즉시 삭제가 아니다. 삭제 경고의 상세 시점은 [상세 기능 v3.27](feature-specification.md)과 UC 2.8절을 따른다.
 - 최신 정식 보고서가 만료되면 최신본 없음 상태를 기록한다. 남은 이전 버전을 자동으로 지정하지 않는다. 명시 복원은 새 정식 버전을 만들며 필요한 검토·승인을 다시 진행한다.
 - 원본만 회수·만료·삭제된 경우 유효한 승인 보고서의 독립 열람 권한을 유지하되 승인용 첨부의 권한·기한·삭제 상태를 따로 확인한다. 상위 삭제 정책과 선택한 삭제 범위를 우선하고 삭제 원본·첨부의 조회 및 새 발송을 차단한다. 같은 바이트를 다른 참조가 이용할 수 있어도 우회 접근을 막는다. 근거가 필요한 미완료 작업에만 재확보를 요청한다.
 - 회원 탈퇴 시 탈퇴자 개인 소유 데이터·계정·인증·연동 정보·관련 사본 및 삭제 대상의 공유 접근을 기존 정책으로 정리한다. 마지막 팀 관리자는 탈퇴할 수 있다. 미리보기·확정에서 팀 revision과 마지막 관리자 여부를 재검사하고, 팀별 백업 선택 및 `delete_now`/`retain_90d`를 반영한다. 확정 트랜잭션에서 팀 접근 차단과 `team_purge_tasks` 등록을 계정 삭제 작업과 함께 처리한다. `delete_now`는 즉시 접근 차단 뒤 지체 없이 비동기 삭제를 실행하며, `retain_90d`도 접근을 즉시 차단하고 최대 90일 안에 남은 팀 데이터를 삭제한다. 개별 만료 시각은 연장하지 않는다. 다른 구성원의 개인 소유 업무·자료·보고서와 독립 업무 권한은 유지한다. 팀 소유 업무·자동 이관은 MVP에서 제외한다.
 - 팀 삭제 범위는 팀 정보·설정·소속·단어집/버전으로 제한한다. 기존 전사는 유지하고 단어집 버전 FK를 해제한다. 팀 삭제는 개인 저장량을 변경하지 않는다. 개인 AI 사용량과 개인 제한에 필요한 기록은 보존한다. 최소 비식별 감사 기록은 180일 보존한다.
 
-보존 기간과 저장소별 정리는 [1.5절](#15-데이터-저장소와-보존-기간)을 따른다. 상세 삭제·복원 정책은 [상세 기능 v3.6](feature-specification.md) 및 UC BR-15~17을 참조한다. 처리 모듈: `lifecycle`, `document`, `report`, `auth`, 계정 독립 `team_purge_tasks` Worker 및 각 데이터 담당 모듈 ([4.3절](#43-모듈별-책임과-관리-데이터)).
+보존 기간과 저장소별 정리는 [1.5절](#15-데이터-저장소와-보존-기간)을 따른다. 상세 삭제·복원 정책은 [상세 기능 v3.27](feature-specification.md) 및 UC BR-15~17을 참조한다. 처리 모듈: `lifecycle`, `document`, `report`, `auth`, 계정 독립 `team_purge_tasks` Worker 및 각 데이터 담당 모듈 ([4.3절](#43-모듈별-책임과-관리-데이터)).
 
 ## 3. 비동기 작업 처리 (ARCH-03)
 
@@ -574,34 +585,29 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    U["브라우저"]
-    API["FastAPI"]
-    BEAT["Celery Beat · 하나만 활성화"]
-    DB[("PostgreSQL<br/>업무·Job 기준 상태")]
-    PUB(["Worker 역할 A<br/>예약 등록·전달·복구"])
-    Q[("Redis Broker")]
-    EXEC(["Worker 역할 B<br/>업무 실행"])
-    U -->|Axios · REST 요청·조회| API
-    API -->|1. 업무 변경·Job 등록| DB
-    DB <-->|2. 전달할 Job 조회·등록·전달 기록| PUB
-    PUB -->|3. Job ID| Q
-    Q -->|4. Job ID| EXEC
-    EXEC <-->|5. 실행권 확인·결과 저장| DB
-    BEAT -->|예약·복구 검사 요청| Q
-    Q -->|예약·복구 검사 요청| PUB
-    DB -->|저장이 확정된 최신 상태| API
-    API -.->|SSE · EventSource| U
-    classDef client fill:#F1F5F9,stroke:#64748B,color:#172033
+    API["FastAPI"] --> DB[("PostgreSQL")]
+    BEAT["Celery Beat"] --> R[("Redis")]
+    DB --> D["작업 전달 처리"]
+    D --> R
+
+    R -->|control · short| W1["일반 Worker"]
+    R -->|control| W2["제어 Worker"]
+    R -->|long| W3["문서 추출 Worker"]
+    R -->|stt| W4["전사 Worker"]
+
+    W1 --> RESULT["작업 결과 확정"]
+    W2 --> RESULT
+    W3 --> RESULT
+    W4 --> RESULT
     classDef app fill:#EFF6FF,stroke:#526A9B,color:#172033
-    classDef proc fill:#F5F3FF,stroke:#8B76B4,color:#30254B
-    classDef store fill:#ECFDF5,stroke:#4D8971,color:#164333
-    class U client
-    class API,BEAT app
-    class PUB,EXEC proc
-    class DB,Q store
+    class API,BEAT,W1,W2,W3,W4 app
+    classDef store fill:#ECFDF5,stroke:#398466,color:#172033
+    class DB,R store
+    classDef process fill:#F5F3FF,stroke:#8B75B5,color:#172033
+    class D,RESULT process
 ```
 
-1~5는 사용자 요청에 따른 Job 등록·전달·실행·결과 저장 순서다. Beat는 예약·복구 검사 시점에 Redis를 통해 역할 A의 실행을 요청한다. A와 B는 기존 Celery Worker의 논리적 역할이며 별도 서비스나 전용 Worker 프로세스를 추가하지 않는다.
+작업 전달 처리는 Worker가 PostgreSQL에서 실행 대상을 선택해 Redis에 메시지를 보내는 과정이다. Beat는 예약과 복구 검사를 요청한다. Worker는 DB 실행권을 확인하고 작업 결과를 PostgreSQL에 확정한다. 브라우저는 SSE 신호를 받으면 API에서 최신 상태를 조회한다.
 
 ### 3.2 작업 실행과 예약
 
@@ -612,9 +618,14 @@ flowchart TB
 시작 조건: 사용자 요청 · 예약 회차
 
 - 업무 시작 시 설정을 고정하고 업무 식별자·회차가 중복되지 않도록 한다. 예정 회차의 보고 기간은 지연 실행에도 유지한다. 일정 설정 변경과 회차 실행이 경합할 때 설정 고정의 세부 시점을 상태 전이·ERD에서 정한다.
-- 승인 전에는 사용자당 업무 1개만 진행할 수 있다.
+- 사용자는 여러 수동 업무를 동시에 진행할 수 있다. 대기 실행이나 실행 가능한 예약 회차가 있으면 새 수동 요청에 `ACTIVE_SLOT_BUSY`를 반환한다. 예약 회차는 사용 중인 슬롯이 모두 해제될 때까지 `queued` 상태로 대기한다.
 - 예약 예정 시각/수정 재개 대기 등록 시각 공통 정렬, 동률 등록순. 즉시 실행 추월/자동 대기 금지. DST 중복 첫 시각 1회·누락 최초 유효 시각, IANA/UTC/말일/공휴일 적용.
 - PC가 연결되지 않으면 새 PC 자료 수집이나 녹음을 시작하지 않는다. 이미 확보한 입력을 재사용할 수 있으나 전체 선택 준비 전 생성하지 않는다. 실패 자료는 재확보/명시 제외한다.
+- 필수 입력 역할이 누락되거나 후보가 모호하면 입력 보완을 기다린다. 사용자가 역할을 변경한 뒤 입력 선택을 다시 완료한다. 서버는 필수 역할별 형식·열·업무 키와 유효 입력을 검사한 후 생성 작업을 등록한다.
+- 회사 PC 자동 수집은 `jobs.input_ref.company_pc_policy_snapshot`에 지정 버전과 기밀 정책 버전을 저장한다. 명령 인수와 결과 반영 시 권한, 출처, 기기와 두 버전을 다시 확인한다.
+- 실행이 `generating` 또는 `checking`이거나 전사·생성·검수 작업이 `pending` 또는 `running`이면 종료 요청에 HTTP 409를 반환한다. 종료할 때는 해당 실행의 슬롯만 해제한다.
+- 회사 관리자가 담당자 부재로 차단된 최신 실행을 재배정해도 회사 소유권과 기존 승인본은 유지한다. 후임자가 재개를 요청하면 실행·배정 버전을 확인한다. 필요한 슬롯을 즉시 확보하지 못하면 `waiting_slot`으로 전환한다.
+- 일시 중지된 회사 예약을 재배정하면 입력 방식을 직접 입력으로 초기화한다. 입력·출력 출처, 역할 매핑과 수신자 설정을 지운다. 후임자가 설정을 완료한 뒤 예약을 활성화한다.
 
 **문서·전사·AI**
 
@@ -670,7 +681,7 @@ flowchart TB
 
 **외부 API가 일시적으로 실패함**
 
-- [상세 기능 v3.6](feature-specification.md)과 UC BR-18의 재시도 횟수·대기 시간을 적용한다. 재시도가 한꺼번에 몰리지 않도록 대기 시간을 조정하고(제한 지터), 제공자가 안내한 재요청 시점(Retry-After)을 반영한다.
+- [상세 기능 v3.27](feature-specification.md)과 UC BR-18의 재시도 횟수·대기 시간을 적용한다. 재시도가 한꺼번에 몰리지 않도록 대기 시간을 조정하고(제한 지터), 제공자가 안내한 재요청 시점(Retry-After)을 반영한다.
 - 확인된 권한 만료·철회나 확정된 실제 자료 확보 오류는 재시도하지 않고 해결을 요청한다.
 - 외부 API 접수와 DB 결과 기록 성공을 구분한다. 외부가 접수한 뒤 DB 저장이 실패할 수도 있다. 성공·확정 실패·결과 불명확을 분리하고 Gmail·외부 알림의 결과 불명확 시 자동 재발송하지 않는다. 기존 권한으로 확인할 수 있는 제공자별 조회만 수행한다. 결과 확인은 상태 전이 7절을 따른다.
 
@@ -688,13 +699,22 @@ flowchart TB
 - 이미 외부 서비스가 접수한 발송은 회수하지 않는다.
 
 
-상태 전이와 오류 복구 조건은 [상태 전이 v1.20](state-machine.md), 무결성·동시 변경 제약은 [ERD v1.21](erd.md)을 따른다. 이미 시작된 외부 AI 호출 취소와 결과 반영 중단은 별개다.
+상태 전이와 오류 복구 조건은 [상태 전이 v1.24](state-machine.md), 무결성·동시 변경 제약은 [ERD v1.25](erd.md)을 따른다. 이미 시작된 외부 AI 호출 취소와 결과 반영 중단은 별개다.
 
 선택 입력 확정·생성 Job 등록, 용량 예약·참조 확정, 검토 출력 고정, 접수 이벤트·증빙 판정, 확인·알림 재발행, 독립 만료·늦은 결과 반영은 PostgreSQL 잠금·고유 제약·기존 Job 실행권으로 검사한다. 외부 호출은 DB 트랜잭션 밖에서 수행한다.
 
 ### 작업자 큐별 실행 구성
 
-동일 Celery Worker 서비스를 큐별 프로세스로 분리한다. 로컬 Compose의 `worker-long`(전사·추출)과 `worker-control`(dispatch/recover), `worker`(short/control)를 사용한다. Redis에는 Job ID만 전달하며 PostgreSQL 기준 상태 및 실행권은 그대로 유지한다. 별도 업무 모듈이나 메시지 플랫폼은 추가하지 않는다.
+BE `app/workers/engine.py`의 `dispatch_options`는 전사(`transcribe`)를 `stt`, 문서 추출(`extract_document`)을 `long`, 그 외 업무 작업을 `short`로 보낸다. 제어 메시지는 `control`을 사용한다.
+
+| 프로세스 | 소비 큐 | 프로세스별 동시 실행 수 |
+|---|---|---:|
+| `worker` | `control`, `short` | 2 |
+| `worker-control` | `control` | 1 |
+| `worker-long` | `long` | 1 |
+| `worker-stt` | `stt` | 1 |
+
+운영 Compose와 EKS 매니페스트는 같은 큐 구성을 사용한다. EKS 전사 Worker는 전용 CPU 노드, `haejwo-be-stt` 이미지와 모델 캐시 볼륨을 사용한다. 매니페스트의 기본 복제본 수는 0이다. 일반 서비스와 별도로 기동한다. 동시 실행 수는 실행 중인 Worker 한 프로세스의 설정이다.
 
 외부 테스트 대역은 실제 Elasticsearch 선택과 계속 분리한다. 물리 삭제 예약 테이블은 기존 DB/저장소 경계 안의 staged 객체 삭제 복구 기록이다. 실제 통합 프로세스 동작·큐 공정성·운영 계측은 아직 검증되지 않았다.
 
@@ -715,18 +735,32 @@ flowchart TB
 ### 4.1 프런트엔드 내부 구조
 
 ```mermaid
-flowchart TD
-    APP["app/ · 페이지·화면 조합·Provider"]
-    FEATURE["src/features/ · 업무 기능"]
-    SHARED["src/shared/ · 공통 UI·테마·기술"]
-    APP -->|공개 API| FEATURE
-    FEATURE -->|공통 모듈| SHARED
-    APP -->|직접 참조 허용| SHARED
-    classDef layer fill:#EFF6FF,stroke:#526A9B,color:#172033
-    class APP,FEATURE,SHARED layer
+flowchart TB
+    subgraph USER["회원 앱 · apps/user"]
+        UA["app"]
+        UF["src/features"]
+        US["src/shared"]
+        UA --> UF
+        UF --> US
+        UA --> US
+    end
+
+    subgraph OPS["운영자 앱 · apps/operator"]
+        OA["app"]
+        OF["src/features"]
+        OS["src/shared"]
+        OA --> OF
+        OF --> OS
+        OA --> OS
+    end
+
+    US --> API["회원 API"]
+    OS --> OAPI["운영자 API"]
+    classDef app fill:#EFF6FF,stroke:#526A9B,color:#172033
+    class UA,UF,US,OA,OF,OS,API,OAPI app
 ```
 
-업무 기능별로 코드를 나누는 Feature-based Architecture를 사용한다. 업무 화면은 브라우저 중심(CSR-first SPA)으로 구성한다.
+업무 기능별로 코드를 나누는 Feature-based Architecture를 사용한다. 업무 화면은 브라우저 중심(CSR-first SPA)으로 구성한다. `apps/user`와 `apps/operator`는 각각 페이지, 인증 진입점, API 클라이언트와 빌드 단위를 갖는다. 아래 경로는 각 앱의 루트를 기준으로 한다.
 
 | 계층 | 담당 기능 | 사용할 수 있는 계층·기능 |
 |---|---|---|
@@ -741,7 +775,9 @@ flowchart TD
 | 보고서·결재·전달 | - `report/`<br>- `review/`<br>- `delivery/` |
 | 증빙·알림 | - `evidence/`<br>- `reminder/` |
 | 데이터 백업·복원·삭제 | `lifecycle/` |
-| 서비스 운영 관리 | `service-ops/` |
+| 회원 앱의 회사·팀 관리 | `company-admin/`, `team-admin/`, `company-pc/` |
+| 회원 앱의 등급·개인화·지원 | `classification/`, `personalization/`, `policy/`, `support/` |
+| 운영자 앱 | `apps/operator/src/features/service-ops/` |
 
 - 여러 기능을 조합할 때는 `app/`에서 우선 처리한다.
 - 기능끼리 직접 연결해야 할 때는 공개 `index.ts`만 사용한다.
@@ -753,7 +789,8 @@ flowchart TD
 | 검토 상세 (`app/review/`) | - 배정된 최신 보고서 버전·허용 근거·변경 부분·전달본 확인<br>- 수정 중 상태 표시·승인·반려·재검토<br>- 승인/반려 후 검토 대기에서 제외, 재요청 시 표시 | - `review`<br>- `report`<br>- `document` |
 | 마이페이지 (`app/mypage/`) | - 계정·연동·입출력 설정<br>- 정기 보고·부재·알림 설정<br>- 백업·삭제·탈퇴 | - `auth`, `settings`, `workflow`<br>- `document`, `lifecycle` |
 | 팀 관리자 (`app/admin/`) | - 팀 확인 현황·부재·전체 제외·정정<br>- 팀 단어집 관리 | - `auth`<br>- `settings`<br>- `reminder`<br>- `transcription` |
-| 서비스 관리자 (사내 운영 앱) | 별도 로그인, 팀 등록·제거·소속, AI·저장량 및 고객 문의 답변 | `service_ops`, 고객 지원 |
+| 회사 관리자 (`app/admin/`) | 구성원·팀·자료 접근 권한 관리, 회사 사용량 조회, 담당자와 예약 재배정 | `auth`, `workflow`, `classification`, `document` |
+| 서비스 관리자 (`apps/operator/app/`) | 회사 등록·관리자 복구·회사 삭제, 팀 관리, AI·저장량 조회와 문의 답변 | `service_ops`, `auth`, `support` |
 | 공개 약관·지원 (`app/terms/`, `app/support/`) | 공개 정책·문의 이메일, 로그인 사용자의 문의 등록·조회 | 고객 지원 |
 | 사용 가이드 (`app/guide/`) | - 5단계 안내·건너뛰기·다시 보기·진행 저장<br>- 실제 업무와 분리된 체험 데이터 | `settings` |
 | 개인정보처리방침 (`app/privacy/page.tsx`) | - 로그인하지 않아도 `/privacy`에서 열람할 수 있다.<br>- 홈페이지와 동일한 검증 도메인에 둔다.<br>- 공개 홈페이지와 로그인 진입부에서 링크를 제공한다.<br>- Google OAuth 동의 화면에 같은 URL을 등록한다.<br>- Google 데이터 접근·이용·저장·공유 및 보존·삭제 정책을 안내한다.<br>- [Google OAuth 브랜드 검증 기준](https://developers.google.com/identity/verification/authentication-verification) | 없음(공개 정책 문서) |
@@ -787,49 +824,58 @@ flowchart TD
 
 ```mermaid
 flowchart TB
-    REM["reminder<br/>알림·요청"]
-    EVD["evidence<br/>증빙"]
-    DEL["delivery<br/>전달·수신"]
-    REV["review<br/>검토·승인"]
-    REP["report<br/>보고서"]
-    DOC["document<br/>문서"]
-    STT["transcription<br/>전사·단어집"]
-    LIFE["lifecycle<br/>백업·삭제"]
-    subgraph COMMON["공통 업무 기능을 제공하는 모듈"]
-        WF["workflow<br/>업무·Job"]
-        SET["settings<br/>설정"]
-        AUTH["auth<br/>인증·권한"]
-        WF --> SET
-        SET --> AUTH
+    ENTRY["FastAPI · Worker"]
+    UC["use_cases"]
+    ENTRY --> UC
+
+    subgraph BUSINESS["업무 처리"]
+        A["workflow"]
+        B["document"]
+        C["transcription"]
+        D["report"]
+        E["review"]
     end
-    REM --> EVD
-    EVD --> REV
-    DEL --> REV
-    REV --> REP
-    REV --> WF
-    REP --> DOC
-    REP --> STT
-    LIFE --> REP
+
+    subgraph DELIVERY["전달 및 후속 처리"]
+        F["delivery"]
+        G["evidence"]
+        H["reminder"]
+        I["lifecycle"]
+    end
+
+    subgraph COMMON["공통 및 관리"]
+        J["auth"]
+        K["settings"]
+        L["classification"]
+        M["service_ops"]
+        N["support"]
+    end
+
+    UC --> BUSINESS
+    UC --> DELIVERY
+    UC --> COMMON
     classDef app fill:#EFF6FF,stroke:#526A9B,color:#172033
-    class AUTH,SET,WF,DOC,STT,REP,REV,DEL,EVD,REM,LIFE app
+    class ENTRY,A,B,C,D,E,F,G,H,I,J,K,L,M,N app
+    classDef process fill:#F5F3FF,stroke:#8B75B5,color:#172033
+    class UC process
 ```
 
-화살표는 공개 기능을 사용하는 모듈에서 제공하는 모듈로 향한다. 예를 들어 `review`는 `report`의 최신 버전 조회와 `workflow`의 Job 등록 기능을 사용한다. 대표 관계만 표시하며 실행 순서가 아니다. 공통 업무 기능의 묶음은 별도 계층이나 서비스가 아니다. 전체 의존 관계는 [4.4절](#44-모듈-간-기능-사용-규칙)의 표를 기준으로 한다.
+그림은 `app/modules/`의 14개 업무 모듈을 책임별로 묶어 보여준다. `use_cases`는 여러 모듈을 조율한다. 모듈 간 호출 규칙은 [4.4절](#44-모듈-간-기능-사용-규칙)을 따른다.
 
-**현행 조율 코드:** `app/use_cases/`의 `delivery_flow`, `input_flow`, `pc_flow`, `review_flow`, `settings_flow`, `workflow_flow`를 FastAPI 진입점에서 사용한다. 기존 업무 모듈의 조율 방식은 유지하며 공개 기능 조율과 트랜잭션 경계를 담당한다. 모듈 간 직접 접근은 후속 구조 개선에서 검토한다. FastAPI의 비동기 엔드포인트는 동기 DB 작업을 별도 스레드에서 실행하고, Celery Worker는 동기 DB를 사용한다. 실제 또는 재현 가능한 부하에서 DB 대기로 인한 스레드 포화가 API 지연의 원인으로 확인되면 API의 비동기 DB 전환을 검토한다.
+**현행 조율 코드:** `app/use_cases/`의 `delivery_flow`, `input_flow`, `pc_flow`, `review_flow`, `settings_flow`, `workflow_flow`를 FastAPI 진입점에서 사용한다. `company_flow`는 회사 권한과 업무 인계를, `personal_completion`은 개인 완료를 조율한다. `input_flow`는 역할별 후보 선택과 입력 보완, 생성 준비 조건을 검사한다. 모듈 간 직접 접근은 후속 구조 개선에서 검토한다. FastAPI의 비동기 엔드포인트는 동기 DB 작업을 별도 스레드에서 실행하고, Celery Worker는 동기 DB를 사용한다. 실제 또는 재현 가능한 부하에서 DB 대기로 인한 스레드 포화가 API 지연의 원인으로 확인되면 API의 비동기 DB 전환을 검토한다.
 
-외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.37](api.md) 및 [클래스 v1.9](class-diagram.md)를 따른다.
+외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.38](api.md) 및 [클래스 v1.17](class-diagram.md)를 따른다.
 
 ### 4.3 모듈별 책임과 관리 데이터
 
 각 모듈은 담당 데이터의 생성·변경·삭제를 관리한다. 다른 모듈은 공개 기능을 통해서만 접근한다. 코드에서 데이터를 관리하는 책임과 개인 사용자의 업무·자료 소유권은 별개다.
 
-분류 정책은 별도 classification 업무 모듈이 소유한다. 이 모듈은 최초 등급, 출처 기본값, 회사별 개인 PC 출처 지정, 변경 요청·독립 결정·owner 확인, 정책 버전과 추가 전용 감사 이벤트를 관리한다. PC 출처 owner는 특정 활성 회사에만 source를 명시 지정하며, 목록은 최소 metadata로 제한한다. owner 확인 대상은 불변 업무 맥락·owner·현재 공유 grant·연결된 입력 lineage로 판정하며 판정 불가 시 독립 승인 경로를 사용한다. document·report·transcription·delivery·lifecycle은 공개 정책 판정 기능을 사용하며 다른 모듈의 저장소에 직접 접근하지 않는다. `workflow`의 PC claim/result Use Case는 claim 및 결과 commit 직전에 이 공개 권한 판정을 호출한다.
+분류 정책은 별도 classification 업무 모듈이 소유한다. 이 모듈은 최초 등급, 출처 기본값, 변경 요청·독립 결정·owner 확인, 정책 버전과 추가 전용 감사 이벤트를 관리한다. `settings`는 회사별 PC 출처 지정과 철회를 관리한다. PC 출처 소유자는 특정 활성 회사에만 source를 명시 지정하며, 목록은 최소 metadata로 제한한다. owner 확인 대상은 불변 업무 맥락·owner·현재 공유 grant·연결된 입력 lineage로 판정하며 판정 불가 시 독립 승인 경로를 사용한다. document·report·transcription·delivery·lifecycle은 공개 정책 판정 기능을 사용하며 다른 모듈의 저장소에 직접 접근하지 않는다. `workflow`의 PC claim/result Use Case는 claim 및 결과 commit 직전에 이 공개 권한 판정을 호출한다.
 
 | 모듈 | 책임 | 관리 데이터 |
 |---|---|---|
 | `auth` | - 로그인·세션 관리·OAuth 동의 및 재연결<br>- 사용자 식별·팀 소속 확인·공통 접근 권한 확인<br>- 특정 팀 구성원 상태 및 정확한 이메일 가입자 조회 공개 기능 | - 계정·세션·팀 소속<br>- 연동 자격증명·접근 범위(스코프)·연결 상태 |
-| `settings` | - 사용자·입출력·보고 기본값 관리<br>- 시간대·부재·전체 알림 제외 관리<br>- 알림 목적지·삭제 기본값·가이드 진행 관리 | - 사용자 설정·양식 기본값/규칙<br>- 자료 출처 등록 설정·채널 목적지·부재/제외 정책<br>- 가이드 진행 상태 |
+| `settings` | - 사용자·입출력·보고 기본값 관리<br>- 시간대·부재·전체 알림 제외 관리<br>- 알림 목적지·삭제 기본값·가이드 진행 관리 | - 사용자 설정·양식 기본값/규칙<br>- 자료 출처 등록 설정·회사 PC 지정과 철회·채널 목적지·부재/제외 정책<br>- 가이드 진행 상태 |
 | `workflow` | - 업무 실행·예약 회차·활성 슬롯 관리<br>- 입력 종료/선정 확정과 전체 준비 확인 후 생성 Job 한 번 등록<br>- 실행권·중단·복구·공통 대기열 관리 | - 개인 소유 업무·회차·일정<br>- 슬롯·Job·처리 단계 |
 | `document` | - 자료 수집·추출·검색·변경 추적<br>- 원본 버전·실패/명시 제외·파일 참조 관리<br>- 논리 용량 예약·확정 | - 개인 소유 원본·문서 버전·원본 접근 범위<br>- 추출 결과·근거 참조<br>- 추적 상태·검색 메타데이터 |
 | `transcription` | - 녹음 조각 저장·복구<br>- 자동 전사·보정<br>- 읽기 전용 전사 근거 제공<br>- 팀 단어집 관리 및 작업별 적용 | - 녹음·조각<br>- 읽기 전용 전사 원문·자동 보정 결과·발화 시간 구간<br>- 단어집·버전 |
@@ -839,8 +885,9 @@ flowchart TB
 | `evidence` | - 승인별 증빙 조건 활성화·규칙 검증·독립 판정<br>- 링크·설명·값·시스템 근거·중복 방지(파일·AI 없음) | - 승인 버전별 후속 업무·증빙<br>- 판정 상태·근거·주체·시각 |
 | `reminder` | - 사용자 요청·채널별 알림·종료 관리<br>- 명시 확인·개인 업무별 간격·관리자 집계/정정<br>- 웹/외부 마스코트 표시 | - 요청 상태·채널별 전송 결과<br>- 확인 집계·정정 기록 |
 | `service_ops` | 독립 운영 권한 확인·운영 DTO 조합·팀/소속 조회·변경·정확 이메일 조회·사용량 조회·감사 | 운영 감사 이벤트(권한·팀 관계는 auth 소유) |
-| `classification` | - 최초 등급·출처별 경계 기본값 관리<br>- 회사별 개인 PC 출처의 owner 지정/철회와 회사 관리자 전용 기본값 관리<br>- 서버 판정 개인 전용 자료의 owner 확인과 `owner_confirmed` 상태 기록<br>- 팀·회사·공유·혼합 자료의 등급 변경 독립 결정·단일 열람자 관리<br>- 최신 정책 판정·영향 재평가·감사 이벤트 기록 | - 자원 등급·정책 버전<br>- 회사별 PC 출처 designation·default·version<br>- 출처/소유 경계별 기본 등급<br>- 요청·독립 결정·owner 확인 추가 전용 감사 이력 |
+| `classification` | - 최초 등급·출처별 경계 기본값 관리<br>- 회사별 개인 PC 출처의 기밀 기본값과 변경 권한 관리<br>- 서버 판정 개인 전용 자료의 owner 확인과 `owner_confirmed` 상태 기록<br>- 팀·회사·공유·혼합 자료의 등급 변경 독립 결정·단일 열람자 관리<br>- 최신 정책 판정·영향 재평가·감사 이벤트 기록 | - 자원 등급·정책 버전<br>- 회사 PC 출처별 기본 등급과 정책 버전<br>- 출처/소유 경계별 기본 등급<br>- 요청·독립 결정·owner 확인 추가 전용 감사 이력 |
 | `lifecycle` | - 백업·재등록·복원·보존 확인 조율<br>- PDF/복구 경고 및 버전별 보존 선택<br>- 만료·삭제·연동 해제·탈퇴·참조 정리 조율<br>- 팀 백업 및 계정 독립 팀 삭제 작업 실행 | - 백업 manifest·파일 동일성·복구 구성 존재·무결성·복원 가능 검증 결과<br>- 개인/팀 삭제 범위·진행·결과 |
+| `support` | 고객 문의 등록·조회, 운영자 답변과 발송 처리 | 문의, 대화 내역, 답변 발송 상태 |
 
 기존 팀 관리자 기능은 `auth`·`settings`·`reminder`·`transcription`에서 나누어 처리한다. 보고서·증빙 접근 권한은 해당 데이터를 관리하는 모듈이 확인한다. evidence는 현재 규칙 및 독립 판정만 처리하며 향후 AI 검증의 필요성이 확정되면 기존 책임 안에서 구현한다. 별도 AI 증빙 코드·Job·외부 서비스·추상화 계층을 미리 추가하지 않는다.
 
@@ -947,13 +994,13 @@ Job의 등록·전달·실행·복구 원칙은 [3절](#3-비동기-작업-처�
 
 | 담당 문서 | 계약 |
 |---|---|
-| [상태 전이 v1.23](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
-| [ERD v1.24](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
-| [API v1.37](api.md) / [OpenAPI v1.23.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
-| [클래스 v1.9](class-diagram.md) / [시퀀스 v1.18](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
+| [상태 전이 v1.24](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
+| [ERD v1.25](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
+| [API v1.38](api.md) / [OpenAPI 1.24.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
+| [클래스 v1.17](class-diagram.md) / [시퀀스 v1.19](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
 | 백로그·인프라·보안 문서 | MVP 1차 구현 이후 품질·통합·보안·운영 검증. ARCH-04/05 담당 팀 위임. |
 
-업무 정책은 [기능 요구사항 v3.26](feature-specification.md)와 [유스케이스 v2.21](use-cases.md)를 따른다.
+업무 정책은 [상세 기능 v3.27](feature-specification.md)와 [유스케이스 v2.22](use-cases.md)를 따른다.
 
 P-12 공개 범위는 FastAPI 응답 생성 단계와 PDF 출력·첨부·검색·캐시에 동일 적용한다. 전체 객체를 프런트엔드에 보내 숨기지 않는다. 공통 마스코트는 `public/mascot/`의 승인된 정적 자산과 공개 HTTPS 주소를 사용한다. 새로운 API·저장소·업무 모듈은 추가하지 않는다.
 
@@ -1041,8 +1088,8 @@ flowchart LR
 
 | 구성 | 책임 |
 |---|---|
-| 사내 운영 앱 및 `features/service-ops/` | 별도 로그인, 팀 목록·소속 조회·관리, 개인별 AI·저장량 조회 및 고객 문의 답변. 이메일 요청 본문을 기록하지 않고 응답 캐시를 제거한다. |
-| `app/admin/` | 기존 팀 단위 관리. 별도 운영 grant를 상속하지 않는다. |
+| 사내 운영 앱 및 `features/service-ops/` | 별도 로그인, 회사 등록·관리자 복구·회사 종료, 팀 목록·소속 조회·관리, 개인별 AI·저장량 조회 및 고객 문의 답변. 이메일 요청 본문을 기록하지 않고 응답 캐시를 제거한다. |
+| 회원 앱 `app/admin/` | 회사·팀 관리 권한을 구분한다. 운영 권한을 상속하지 않는다. |
 | `auth` | 운영 권한, 팀·소속의 등록/변경/제거 및 가입·권한 검사. 특정 팀의 소속 상태·정확 이메일 가입자 확인과 조회 시점의 활성 팀 소속 공개 기능. |
 | `service_ops` | 허용 운영 DTO 조합, 인가·감사·변경 트랜잭션 조율. `members_read`, `user_lookup`, `team_backup_export`를 감사한다. `service_operator_audit_events` 소유. |
 | `workflow` | AI 작업 소유자와 시도별 사용량을 연결하고 개인별 기간 집계를 제공한다. |
@@ -1054,105 +1101,90 @@ DF-07: 사내 운영 브라우저 → 운영 Gateway → 운영 FastAPI → 독�
 
 ## 5. 인프라 배포 구조 (ARCH-04)
 
-> **상태 (2026-12-13):** 이 절은 [haejwo-infra](https://github.com/clockout-tf/haejwo-infra)의 Terraform·GitOps **코드에 정의되었거나 결정된 배포 구조**를 팀 기준으로 요약한다. 새 AWS 프로젝트 계정에 실제로 적용·검증됐다는 뜻이 아니다. 계정 ID·관리자 IP·ARN 같은 운영 값은 이 문서에 적지 않는다. 각 항목의 구현 상태는 [5.5](#55-구현-상태와-남은-결정)에서 구분한다.
+> 2026-12-21 기준 [인프라 저장소](https://github.com/clockout-tf/haejwo-infra/tree/5a59cb797451273aea8616990117e4f97c2c1e2d)의 Terraform과 Kubernetes 매니페스트를 기준으로 작성했다. 실제 AWS 적용 상태와 운영 중인 리소스 수는 별도로 확인한다.
 
 ### 5.1 배포 구조도
 
 ```mermaid
-flowchart LR
-    U[사용자 브라우저] -->|HTTPS · haejwo.de5.net| CF[CloudFront]
-    CF -->|회원 정적 페이지| FES3[(회원 FE S3<br/>정적 export · CSP 실험안)]
-    CF -->|/api/v1/* · SSE · HTTPS<br/>VPC origin| ALB
+flowchart TB
+    U["회원 브라우저"]
+    O["운영자 브라우저"]
 
-    subgraph VPC[서울 리전 VPC · 2개 AZ]
-        ALB[내부 ALB · 2a/2c<br/>AWS Load Balancer Controller 관리]
-        subgraph GEN[공용 EKS 워커 · m6i.xlarge 1대]
-            API[FastAPI API Pod]
-            WK[Celery Worker·Beat]
-            RD[(앱 Redis)]
-            ES[(Elasticsearch)]
-            ARGO[Argo CD]
-            OBS[Prometheus·Grafana·Alertmanager]
-        end
-        STT[STT 전용 CPU 워커<br/>노드 그룹 미구현]
-        DB[(RDS PostgreSQL<br/>Multi-AZ · 7일 백업)]
-        ALB -->|HTTP| API
-        API --> DB
-        WK --> DB
-        STT --> DB
-        API --> RD
-        WK --> RD
-        STT --> RD
-        API --> ES
-    end
+    U --> CF["회원 CloudFront"]
+    O --> OC["운영자 CloudFront"]
 
-    API --> OBJ[(업무 S3<br/>SSE-KMS)]
-    WK --> OBJ
-    STT --> OBJ
-    WK --> LLM[외부 LLM API·외부 전달]
-    GHCR[GHCR 이미지] -.->|pull| GEN
-    GIT[haejwo-infra Git] -.->|Argo CD 동기화| ARGO
-    ADMIN[인프라 관리자] -->|localhost에서 kubectl port-forward<br/>허용 IP /32 + IAM| EKSAPI[EKS 공개 API]
-    EKSAPI -->|Kubernetes Service 연결| ARGO
+    CF -->|정적 페이지| S3[("회원 FE S3")]
+    CF -->|API · SSE| ALB["내부 ALB"]
+    OC -->|전체 요청| ALB
+
+    ALB --> API["회원 FastAPI"]
+    ALB --> GW["운영자 Gateway"]
+
+    GW --> NEXT["운영자 Next.js"]
+    GW --> OPS["운영자 FastAPI"]
+
+    API --> DB[("PostgreSQL")]
+    OPS --> DB
+    classDef app fill:#EFF6FF,stroke:#526A9B,color:#172033
+    class CF,OC,API,GW,NEXT,OPS app
+    classDef store fill:#ECFDF5,stroke:#398466,color:#172033
+    class S3,DB store
+    classDef entry fill:#F3F4F6,stroke:#64748B,color:#172033
+    class U,O,ALB entry
 ```
 
-이 그림은 1.1의 논리 구조를 AWS 자원에 놓은 모습이다. 1.1의 Node.js Gateway는 Compose 실행 프로필에서 쓰는 진입점이다. AWS 배포에서 회원 페이지는 CloudFront·S3가, API·SSE 전달은 CloudFront·ALB가 맡는다.
+회원과 운영자 CloudFront는 내부 ALB와 VPC 오리진을 공유한다. 운영자 CloudFront는 모든 경로의 캐시를 끄고 Host와 쿠키를 전달한다. 운영자 Pod는 Gateway(8080)만 Service에 노출한다. Gateway가 루프백으로 Next.js(3000)와 FastAPI(8000)를 호출한다. 세 컨테이너는 함께 배포된다. 작업자와 저장소의 배치는 5.2절에 정리한다.
 
 ### 5.2 구성 요소와 배치
 
 | 구성 요소 | 배치 | 기준 |
 |---|---|---|
-| 회원 FE | 정적 export 산출물을 S3에 두고 CloudFront로 제공 | FE `build:static` CI. 페이지별 hash CSP의 HTML 메타데이터 + 고정 CloudFront Function은 [인프라 #5](https://github.com/clockout-tf/haejwo-infra/issues/5#issuecomment-7657211505)의 1순위 실험안이며 미적용·미검증. 운영자 FE(`operator`)는 별도 호스트·운영 API를 유지하고 정적 전환 여부는 후속 결정 |
-| API·Worker·Beat | EKS `haejwo` 네임스페이스. 이미지는 GHCR | BE `main` CI의 GHCR 발행. API Deployment만 GitOps 초안 존재 |
-| STT(`long` 큐) | 공용 노드와 분리한 STT 전용 CPU 노드 그룹 | 공용 노드 CPU 요청이 STT 없이도 약 89%로 추정되어 분리 유지 |
+| 회원 FE | S3 정적 빌드와 CloudFront | 회원 앱의 `build:static` 산출물을 사용한다. API와 SSE 요청은 `/api/v1/*` 경로로 분리한다. |
+| 운영자 서비스 | 전용 CloudFront와 `apps/haejwo-operator` | Gateway·Next.js·운영 API를 한 Pod에 배치한다. |
+| 회원 API·Worker·Beat | EKS `haejwo` 네임스페이스, GHCR 이미지 | `apps/haejwo-api`와 `apps/haejwo-workers`에서 이미지 버전과 배포 구성을 관리한다. |
+| STT 전용 Worker | `stt` 큐, `workload=stt-cpu` 전용 CPU 노드 | 모델 캐시 PVC를 연결한다. 기본 복제본 수는 0이며 별도 기동 시 모델을 검사한다. |
 | 업무 DB | RDS PostgreSQL 18.7, Multi-AZ DB 인스턴스(대기 1), 7일 자동 백업, 저장 암호화, 비공개 | 대기 DB는 장애 전환용이며 읽기를 처리하지 않음 |
-| 앱 Redis·Elasticsearch | 공용 EKS 워커의 Pod로 시작 | 영속 볼륨·힙·TLS 계약은 미정. ElastiCache 등 관리형 전환은 부하·장애 시험 후 판단 |
+| Redis | `apps/haejwo-data/redis.yaml`의 Deployment, TLS | `emptyDir`은 Pod 삭제 시 사라진다. PostgreSQL의 미완료 작업을 기준으로 복구한다. |
+| Elasticsearch | `apps/haejwo-data/elasticsearch.yaml`의 StatefulSet, TLS | `haejwo-data-gp3` 영속 볼륨 20Gi, JVM 초기·최대 힙 각 1GiB |
 | 업무 파일 | 업무 전용 S3 + 파일 암호화 KMS 키. 백업 manifest 서명 키는 별도 비대칭 KMS 키 | 암호화 키와 서명 키는 용도가 다름 |
-| 배포 도구 | Argo CD(`haejwo-service`·`haejwo-infra` AppProject), AWS Load Balancer Controller(Ingress → ALB) | 서비스 API Ingress는 `haejwo-api` Application에서, ALB Controller·기반 IAM/네트워크는 인프라에서 관리하기로 결정. 실제 적용 전 |
+| 배포 도구 | Argo CD(`haejwo-service`·`haejwo-infra` AppProject), AWS Load Balancer Controller(Ingress → ALB) | 서비스 API Ingress는 `haejwo-api` Application에서, ALB Controller·기반 IAM/네트워크는 인프라에서 관리하기로 결정. 실제 동기화 상태는 별도 확인 |
 | 관측성 | kube-prometheus-stack을 `observability` 네임스페이스에 설치, gp3 EBS(`2a` 고정·Retain) | 지표 우선. 보안 대시보드는 Grafana 보안 전용 Organization을 사용하고 Prometheus 지표·Alertmanager Discord 알림을 설계한다(261213 결정). 보안팀의 운영 지표 조회 권한까지 분리할지는 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)에서 확인 중이다(인프라 측 이해는 분리 필요). 답을 받기 전에는 보안팀에 공용 Prometheus 데이터 소스 접근을 주지 않으며, 조회 경계 구현·검증은 미결이다. 배포 환경에는 ELK/Kibana를 두지 않으며 Elasticsearch는 문서 검색 전용이다 |
 | Terraform State | State 전용 S3(버전 관리·암호화·S3 잠금 파일) | 업무 S3·FE S3와 분리 |
 
 ### 5.3 네트워크와 접근 경계
 
-- **VPC:** `10.42.0.0/16`, AZ `ap-northeast-2a`·`2c`. 공개 서브넷 2개와 인터넷 기본 경로가 없는 DB용 비공개 서브넷 `2a`·`2c` 2개를 구분한다. 워커용 비공개 서브넷 `2a`·`2c`와 전용 라우트 테이블은 별도로 코드에 준비했으며, 내부 ALB는 두 워커용 서브넷에 둘 계획이다.
-- **워커:** 기존 공개 `2a` 공용 워커에서 비공개 `2a`로 옮기고, 해당 워커 라우트 테이블에만 NAT Gateway 1개를 연결한다. 워커용 `2c`에는 초기 NAT 경로와 워커가 없다. 노드 그룹 교체·NAT·내부 ALB 배치는 미적용이며 NAT 1개는 `2a` 단일 장애점이다.
+- **VPC:** `10.42.0.0/16`, AZ `ap-northeast-2a`·`2c`. 공개 서브넷 2개와 인터넷 기본 경로가 없는 DB용 비공개 서브넷 `2a`·`2c` 2개를 구분한다. 워커용 비공개 서브넷 `2a`·`2c`와 전용 라우트 테이블은 별도로 코드에 준비했으며, 내부 ALB는 두 워커용 서브넷에 두도록 설계한다.
+- **워커:** 기존 공개 `2a` 공용 워커에서 비공개 `2a`로 옮기고, 해당 워커 라우트 테이블에만 NAT Gateway 1개를 연결한다. 워커용 `2c`에는 초기 NAT 경로와 워커가 없다. NAT 1개는 `2a` 단일 장애점이다.
 - **관리 접근:** EKS API는 비공개 endpoint를 켜고, 공개 endpoint는 허용된 관리자 `/32`만 받는다. 관리자 권한은 지정한 IAM 주체에 Access Entry로 명시적으로 부여한다. Bastion은 두지 않는다. SSM Session Manager는 비공개 워커 OS 진단 전용으로 결정했으며 노드 IAM 정책·Agent·접속 검증은 워커 이전 때 수행한다. Argo CD 관리자 접속은 localhost port-forward로 준비했으며 미검증이다.
 - **노드:** SSH 키를 두지 않고 IMDSv2를 필수로 설정한다. VPC REJECT 흐름 로그를 CloudWatch에 7일 보존한다.
 - **DB 접근:** RDS 보안 그룹은 EKS 클러스터 보안 그룹에서 오는 5432만 허용하고, 앱은 RDS CA로 `verify-full` TLS 연결을 쓴다.
-- **오리진 보호:** 내부 ALB + CloudFront VPC origin으로 결정했다. CloudFront→ALB는 HTTPS, ALB→API Pod는 HTTP이다. 실제 인증서·DNS·VPC origin·직접 접근 차단·SSE 검증은 남아 있다.
+- **오리진 보호:** 내부 ALB + CloudFront VPC origin으로 결정했다. CloudFront→ALB는 HTTPS, ALB→API Pod는 HTTP이다. 실제 인증서·DNS·VPC origin·직접 접근 차단·SSE 상태는 배포 환경에서 확인한다.
 
 ### 5.4 배포·복구 흐름
 
 1. BE `main` CI가 회귀 검사를 통과한 이미지를 GHCR에 발행한다. 배포 매니페스트는 보안 검증을 마친 불변 태그 또는 digest를 쓴다.
 2. Argo CD가 `haejwo-infra` Git의 매니페스트를 수동 Sync한다. DB migration은 별도 승인 Job으로 실행하며 API Application에 포함하지 않는다.
-3. 회원 FE는 정적 산출물을 S3에 올리고 CloudFront 캐시를 무효화한다. HTML별 CSP 메타데이터와 고정 함수는 실험안이다. 검증되면 해시 자산을 먼저, HTML과 CSP를 함께 나중에 올리고 이전 자산은 캐시·롤백 기간 동안 보존한다.
+3. 회원 FE는 정적 산출물을 S3에 올리고 CloudFront 캐시를 무효화한다. 해시 자산을 먼저 올리고 HTML과 CSP의 일치 여부를 확인한다. 이전 자산은 캐시·롤백 기간 동안 보존한다.
 4. 근무시간 외에는 공용 노드 수를 0으로 줄이는 운영을 검토한다. 이때 앱·Argo CD·관측성이 함께 멈춘다. EKS control plane·NAT·EBS·RDS 저장 공간은 계속 과금된다.
 5. DB 인스턴스·AZ 장애는 RDS Multi-AZ 자동 전환으로, 잘못된 삭제·손상은 7일 자동 백업의 시점 복원(새 인스턴스)으로 다룬다. 공용 워커 1대의 장애는 DB 이중화로 해결되지 않는다.
 
 ### 5.5 구현 상태와 남은 결정
 
-| 항목 | 코드 정의 | 새 계정 적용·검증 | 관련 이슈 |
-|---|---|---|---|
-| VPC·서브넷·흐름 로그 | 있음 | 2026-12-13 생성 | — |
-| EKS·공용 노드 그룹·관리형 애드온 | 있음(EBS CSI 포함) | 2026-12-13 생성. 노드 1대 Ready, 애드온 4종 ACTIVE | — |
-| RDS Multi-AZ | 있음 | 2026-12-13 생성. 클러스터→5432 연결 확인, 외부 차단. DB 역할·migration 전 | — |
-| LB Controller IAM·Helm 값 | 있음(VPC ID 교체 필요) | IAM 역할 생성, Helm 미설치 | — |
-| Argo CD·관측성·API GitOps | 초안 | 미적용 | — |
-| 워커용 비공개 서브넷·NAT·노드 전환 | Terraform에 기본 비활성 초안 | 미적용·노드 교체 검증 전 | [infra #1](https://github.com/clockout-tf/haejwo-infra/issues/1) |
-| 서비스 내부 ALB·Ingress·CloudFront VPC origin | Ingress 초안은 Kustomize에서 제외, CloudFront 미구현 | 미적용·ACM/DNS/HTTPS 검증 전 | [infra #4](https://github.com/clockout-tf/haejwo-infra/issues/4) |
-| SSM 워커 진단 | 범위 결정, 노드 정책·Agent 접속 미검증 | 미적용 | [infra #1](https://github.com/clockout-tf/haejwo-infra/issues/1) |
-| Worker/Redis/ES 매니페스트·내부 TLS | 있음(1차는 STT 제외, STT 노드는 2차) | 미배포. ES 사용자 지정 CA는 BE 코드 변경 대기 | [BE #215](https://github.com/clockout-tf/haejwo-be/issues/215) |
-| 회원 FE S3·CloudFront·HTML별 CSP | S3·CloudFront 있음(CSP 제외 기본 보안 헤더), CSP는 실험안 | 2026-12-13 생성. 기본 `cloudfront.net` 주소에서 테스트 객체 200 확인. FE 미업로드, ACM·도메인 미연결 | [infra #5](https://github.com/clockout-tf/haejwo-infra/issues/5) |
-| CloudFront→ALB 경로의 SSE·연결 제한 | — | 실제 경로 시험 전 | [infra #4](https://github.com/clockout-tf/haejwo-infra/issues/4) |
-| 업무 S3·KMS | 자원은 콘솔 수동 생성, BE Pod IRSA 역할은 Terraform | IRSA로 S3 쓰기·읽기·버전 삭제, 파일 KMS 데이터 키 확인 | — |
-| 노드·RDS 하루 시작·종료 | 스크립트 있음(노드 대수는 Terraform이 아닌 스크립트가 관리) | 실제 stop/start 검증 전 | — |
-| BE `dev` CI의 이미지 저장소 정리 | — | `dev`에 이전 ECR 설정 잔존 | [BE #214](https://github.com/clockout-tf/haejwo-be/issues/214) |
+아래 표는 저장소의 배포 정의와 운영 환경에서 확인할 항목을 구분한다. 이전 시점의 구축 기록만으로 현재 가동 여부를 판정하지 않는다.
+
+| 대상 | 저장소에서 확인한 구성 | 운영 확인 항목 |
+|---|---|---|
+| 네트워크·EKS·DB | Terraform의 VPC·서브넷·노드·RDS 구성 | 노드 상태, NAT 경로, SSM 접근, DB 연결과 마이그레이션 이력 |
+| 웹 진입점 | `frontend.tf`, `operator.tf`, 회원 API Kustomize에 포함된 `ingress.internal.yaml` | 인증서·DNS, 오리진 접근 차단, 로그인, SSE와 캐시 동작 |
+| API·운영자·작업자 | `apps/haejwo-api`, `apps/haejwo-operator`, `apps/haejwo-workers` | Argo CD 동기화, 이미지 digest, Worker·Beat 복제본과 STT 별도 기동 |
+| 데이터·파일 | `apps/haejwo-data`의 Redis·Elasticsearch, 업무 S3와 KMS 접근 정책 | 내부 TLS, 볼륨 연결, 색인 재구축, 파일 읽기·쓰기·삭제 및 백업 서명 |
+| 관측·복구 | kube-prometheus-stack 설정과 운영 스크립트 | 지표 수집, 경보 전달, 계획 정지·재기동 및 복원 결과 |
 
 **ARCH-05(보안·관측 구조도)**는 [6절](#6-보안관측-구조-arch-05)에 둔다. 보안 이벤트는 BE HTTP 지표의 `error_code` 속성과 내용 없는 요청 로그로 집계하며(be #226), 보안팀·인프라·개발자는 같은 Grafana·Prometheus를 쓰고 서비스 사용자와 외부에서는 접근할 수 없게 한다([인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7) 답변).
 
 ## 6. 보안·관측 구조 (ARCH-05)
 
-> **상태 (2026-12-16):** 보안팀이 [sec #6](https://github.com/clockout-tf/haejwo-sec/issues/6)(VUL-01)에서 합의한 **설계**와 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)·be #226으로 정한 **관측 계약**을 요약한다. `(예정)` 표시는 구현 전이다. 검증 결과는 [보안 산출물](산출물/haejwo-security.md) 2·3부에 기록한다.
+> **설계와 검증 범위** 보안팀이 [sec #6](https://github.com/clockout-tf/haejwo-sec/issues/6)(VUL-01)에서 합의한 **설계**와 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)·be #226으로 정한 **관측 계약**을 요약한다. 그림의 예정 표시는 설계 시점의 구분이다. 코드와 배포 상태는 6.5절에서 구분한다. 검증 결과는 [보안 산출물](산출물/haejwo-security.md) 2·3부에 기록한다.
 
 ### 6.1 보안 검사 흐름도
 
@@ -1232,15 +1264,15 @@ flowchart LR
 | 항목 | 상태 | 추적 |
 |---|---|---|
 | HTTP 지표 `error_code` | 구현 | be #226 |
-| 보안 대시보드·알림 | 설계 | 인프라 #7 |
-| 검사 지점 ①②③·탐지 1~3단계 | 설계 합의, 구현 전 | sec #6 |
-| 문맥 판단 LLM | 설계 합의, GPU 드라이버 플러그인·모델 시험 전 | sec #6 |
-| Backend 런타임의 SENSITIVE_DATA_BLOCKED 매핑·메트릭 연결 | 구현 전 | sec #6 |
+| 보안 대시보드·알림 | 인프라 설정과 실제 지표 수집·알림 수신 여부를 구분해 검증한다. | 인프라 #7 |
+| 민감정보 검사 | `report/sensitive_guard.py`와 Worker·보고서 처리 코드에 검사 호출이 있다. 전체 탐지 단계의 운영 검증은 별도다. | sec #6, BE #243 |
+| 문맥 판단 LLM | 모델·런타임 구성과 운영 호출 성공 여부를 별도로 검증한다. | sec #6 |
+| 런타임 오류와 관측 | BE는 `SENSITIVE_DATA_BLOCKED`(422)와 `SENSITIVE_CHECK_UNAVAILABLE`(503)를 구분한다. 지표·대시보드 연결은 배포 환경에서 확인한다. | sec #6 |
 
-남은 결정: 문맥 판단 LLM과 STT의 GPU 공유 여부(인프라), 형식 없는 민감정보의 경고 문구.
+현재 STT 배포 정의는 전용 CPU 노드를 사용한다. 문맥 판단 모델의 실행 환경은 별도로 확인한다.
 
 ## 7. 요구사항 추적표
-기존 업무 AT-01~36 및 운영 AT-37~42에 대한 유스케이스 v2.17 설계 연결이다. AT-48~63의 기밀 등급·백업·회사 예산·초안·민감 WARN 확인 설계 연결은 이 절의 별도 추적 행에 있으며 실제 인수 시험 통과를 의미하지 않는다.
+유스케이스 v2.22와 상세 기능 명세 v3.27을 기준으로 구조와 인수 조건을 연결한다. 아래 표는 실제 인수 시험 결과와 구분한다.
 
 | 범위 | UC | BR | 구조 / 데이터 흐름 | 인수 기준 |
 |---|---|---|---|---|
@@ -1257,6 +1289,10 @@ flowchart LR
 | 보고서 민감 WARN 확인·전달 대기 | UC-04-11/13, UC-04-16~19 | BR-37 | ARCH-01~03, ARCH-05, DF-04 | AT-63 |
 | 회사 AI 공용 예산·flow_v2 최초 초안 | UC-02/03/04 | BR-33/34 | DF-03 | AT-59/60 |
 | 백업·보존·삭제 | UC-06-01~09, UC-04-05/06 | BR-01/02, 15~17 | ARCH-01~03, DF-06 | AT-03, 09, 11, 14~17, 20, 27, 31, 33, 35 |
+| 입력 역할·예약 회차 | UC-01-02/03/07~12, UC-03-01 | BR-38~40 | DF-01~03, ARCH-03 | AT-64~66 |
+| 회사 PC 지정과 기본 등급 | UC-08-08/09, UC-01-10/12 | BR-41 | ARCH-01, DF-01 | AT-67 |
+| 개인 완료 | UC-04-22 | 상세 명세 §15 | DF-04 | AT-65 |
+| 회사 관리와 업무 인계 | UC-09-01~05 | 상세 명세 §3·15 | DF-07, SQ-17 | AT-56·59·65·67 관련 조건 |
 | 통합 실행·인계 | 기술 인수 | 공통 | ARCH-01~03, ARCH-04(5절), ARCH-05(6절) | AT-22 |
 
 ## 8. 부록
@@ -1310,7 +1346,7 @@ flowchart LR
 | 트랜잭션 / 커밋 | - 트랜잭션: 관련 DB 변경을 하나로 묶어 전부 성공할 때만 저장하는 방식.<br>- 커밋: 그 변경을 확정하여 저장하는 것. |
 | 행 잠금 | 같은 DB 행을 동시에 변경할 때 충돌하는 변경이 기다리도록 제어하는 방법. |
 | 멱등성 키 | 같은 요청을 구분하는 식별값. 이미 처리한 요청의 결과가 중복 반영되지 않도록 하는 데 사용한다. |
-| 슬롯 / Job 실행권 | - 슬롯: 승인 전 사용자당 업무 1개 제한을 관리하는 기록.<br>- Job 실행권: 특정 Worker가 해당 Job을 처리할 수 있도록 DB에서 확인한 권한. 업무 슬롯과 구분한다. |
+| 슬롯 / Job 실행권 | 슬롯은 사용자와 실행 ID로 구분하는 업무 실행 기록이다. Job 실행권은 Worker가 개별 작업을 처리하고 결과를 확정할 권한이다. |
 | ACK / Visibility Timeout | - ACK: Worker가 메시지 처리를 확인했다고 브로커에 알리는 신호. 업무 성공 자체를 뜻하지는 않는다.<br>- Visibility Timeout: 처리 확인이 없는 메시지가 다시 전달될 수 있게 되기까지의 대기 시간. |
 | 제한 지터 / Retry-After | - 제한 지터: 정해진 범위에서 재시도 대기 시간을 무작위로 바꾸어 요청 집중을 줄이는 방식.<br>- Retry-After: 제공자 또는 애플리케이션이 재요청까지 기다릴 시간을 안내하는 정보. |
 | Outbox | 업무 데이터 변경과 메시지 발행 사이에서 작업이 사라지지 않도록 발행할 내용을 DB에 먼저 보관하는 방식. 해줘는 별도 Outbox 테이블 대신 Job 기록을 사용한다. |
@@ -1346,6 +1382,7 @@ flowchart LR
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.33 | 2026-12-21 | 회원·운영자 배포 경로, 실행별 슬롯, 회사 업무 인계, STT 큐, 앱·모듈 구성과 GitOps 배포 정의 갱신 |
 | 2.32 | 2026-12-19 | 회사별 개인 PC 출처 designation·안전 목록·회사 관리자 default와 PC command 재인가 모듈 경계 연결 |
 | 2.31 | 2026-12-18 | 화면 개인화 테마 수를 FE 코드(10종)에 맞춰 정정 |
 | 2.30 | 2026-12-18 | API 1.33·OpenAPI 1.21.0 민감 WARN 확인·전달 대기/재개 계약 연결 |
