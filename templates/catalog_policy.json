@@ -136,7 +136,7 @@
     },
     {
       "template_key": "D04-03",
-      "title": "기업 업데이트 / Company Update",
+      "title": "기업 업데이트",
       "catalog_visibility": "template_only",
       "authored_policy": "핵심 판단; 변경 해석; 실증 확인 과제; 후속 조치",
       "locked_policy": "기업·테마 실제 분류·발행 시각·수록 기간·문서 수·실제 판단 변화 횟수·근거",
@@ -153,7 +153,7 @@
     },
     {
       "template_key": "D04-04",
-      "title": "산업·기업 비교 / Industry·Peer Analysis",
+      "title": "산업·기업 비교",
       "catalog_visibility": "official",
       "authored_policy": "산업 관점; 기업 선택·동적 기업 열 제목; 비교 항목·정성 셀; 판단 흐름·비교 한계·리서치 방향",
       "locked_policy": "원본 기업명·문서 수·최종 발행일·원문 인용·실제 계산값·근거",
@@ -170,7 +170,7 @@
     },
     {
       "template_key": "D04-05",
-      "title": "보유 종목 위험 요인 / Portfolio Research Monitor",
+      "title": "보유 종목 위험 요인",
       "catalog_visibility": "official",
       "authored_policy": "우선 확인·자료 공백·일반 검토 카드 제목과 본문; 판단 해석; 검토 규칙 설명·표시 범위 문안",
       "locked_policy": "원본 ID·발행일·경과일·입력 관심 목록·실측 근거",
