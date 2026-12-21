@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.18 |
-| 갱신일 | 2026-12-18 |
+| 현재 버전 | 1.19 |
+| 갱신일 | 2026-12-21 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [기능 요구사항 v3.21](feature-specification.md), [유스케이스 v2.17](use-cases.md), [시스템 구조도 v2.30](system-architecture.md), [API v1.33](api.md), [OpenAPI 1.21.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [상세 기능 명세 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [ERD v1.25](erd.md), [상태 전이 v1.24](state-machine.md), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -31,6 +31,7 @@
   - [SQ-14 서비스 관리자 조회 및 팀 권한 변경](#sq-14-서비스-관리자-조회-및-팀-권한-변경)
 - [SQ-15 등급 변경과 작업 재판정](#sq-15-등급-변경과-작업-재판정)
 - [SQ-16 민감 WARN 확인과 전달 재개](#sq-16-민감-warn-확인과-전달-재개)
+- [SQ-17 회사 업무 인계](#sq-17-회사-업무-인계)
 - [15. 추적 관계와 확인 사항](#15-추적-관계와-확인-사항)
 
 ## 1. 시퀀스 다이어그램 구성 요소
@@ -132,17 +133,36 @@ sequenceDiagram
 
 ## 3. SQ-02 예약 실행 및 활성 슬롯
 
+### 수동 업무 시작
+
 ```mermaid
 sequenceDiagram
     participant B as 브라우저
     participant A as FastAPI
+    participant D as PostgreSQL
+
+    B->>A: 수동 업무 시작 요청
+    A->>D: 선순위 대기 확인
+    alt 선순위 대기 있음
+        A-->>B: 시작 거부 409
+    else 시작 가능
+        A->>D: 실행 생성 및 슬롯 확보
+        A-->>B: 입력 자료 확보 시작
+    end
+```
+
+다른 실행이 슬롯을 보유해도 새 수동 업무를 시작할 수 있다. 대기 실행이나 실행 가능한 예약 회차가 있으면 서버는 HTTP 409(`ACTIVE_SLOT_BUSY`)를 반환한다. 거부한 요청은 자동으로 대기열에 추가하지 않는다.
+
+### 예약 회차 실행
+
+브라우저가 `POST /schedules`로 일정을 등록한다. 서버는 일정 설정을 저장하고 등록 결과를 반환한다.
+
+```mermaid
+sequenceDiagram
     participant T as Beat
     participant Q as Redis
     participant W as Worker
     participant D as PostgreSQL workflow
-    B->>A: POST /schedules 또는 /workflows
-    A->>D: TX 설정 또는 즉시 업무 순서와 슬롯 검사
-    A-->>B: 일정 또는 업무 상태
     T->>Q: 예정 회차 검사 요청
     Q->>W: schedule_tick
     W->>D: TX DST 해석 및 회차 중복 검사와 공통 대기 등록
@@ -153,8 +173,8 @@ sequenceDiagram
     end
 ```
 
-- 설정 스냅샷은 실행 시작 트랜잭션에서 고정한다. 예약 회차 해석과 중복 방지는 `ScheduleService`가 맡는다.
-- 공통 대기 순서의 첫 실행만 슬롯을 확보한다. 즉시 요청이 추월하거나 실행할 수 없으면 409를 반환하고 자동 대기 등록하지 않는다.
+- 회차를 생성할 때 일정 설정을 고정한다. 실행을 시작할 때 회차 설정과 현재 권한을 확인하고 실행 설정을 저장한다.
+- 사용 중인 슬롯이 하나라도 있으면 예약 회차는 `queued`를 유지한다. 모든 슬롯이 해제되면 공통 대기 순서에 따라 첫 실행이 슬롯을 확보한다.
 - 순서·DST·보고 기간 조건: 상태 전이 2~3절, BR-02/03, UC-01-01~07, AT-05/30.
 
 **연결 HTTP 계약**
@@ -199,6 +219,12 @@ sequenceDiagram
 - 전달 역할과 실행 역할은 동일 Worker 실행 프로그램의 논리 구분이다. 발행 기록 실패는 DB 재검사와 중복 전달로 복구하고, 실행권으로 중복 반영을 막는다. 외부 API·파일 처리는 DB 잠금 밖에서 실행하며 결과 저장 시 권한·기한·멱등성·실행권을 확인한다(상태 전이 6절, ERD 9절).
 - 결과 확정 전 성공 ACK를 보내지 않는다. API 202나 Celery ACK 자체는 업무 성공이 아니다. Job ID 전달, 실행권 검사·결과·후속 Job 등록의 기준은 PostgreSQL이다. 실행권 만료 후 내부 안전 작업만 새 epoch로 재개한다. 외부 효과 시작 기록이 있으면 SQ-09의 확인 절차를 사용한다.
 - Redis 복구 후 DB 미완료 Job을 재검사한다. 상태 전이 6절, ARCH-03, ADR-005, BR-18, AT-06/13/22.
+
+**사용자의 업무 종료 요청**
+
+브라우저가 `endRun`을 요청하면 서버는 실행과 관련 작업을 잠근다. 실행이 `generating` 또는 `checking`이거나 전사·생성·검수 작업이 `pending` 또는 `running`이면 HTTP 409(`INVALID_STATE`)를 반환한다. `approved`, `finalized`, `ended` 상태도 종료할 수 없다.
+
+종료가 가능하면 서버는 해당 실행만 `ended`로 변경하고 슬롯을 해제한다. 취소 가능한 미처리 작업을 취소하고 지연된 결과의 반영을 차단한다. 다른 실행과 결과가 불명확한 외부 작업의 기록은 유지한다.
 
 **연결 HTTP 계약**
 
@@ -248,7 +274,9 @@ sequenceDiagram
 ```
 
 - 직접 입력은 용량 예약 → 임시 업로드 → 논리 참조·사용량 확정 → 추출 Job 등록으로 연결한다. 실패 시 예약을 해제한다.
+- 회사 라이브러리 자료는 `selectInput`에 `source_kind=company_library`와 `company_document_version_id`를 전달한다. 서버는 실행과 같은 회사가 소유한 버전인지 확인하고 현재 접근 권한을 검사한다. 검증한 버전을 `input_items.document_version_id`에 연결한다. 기존 파일을 다시 업로드하지 않는다.
 - PC 명령 조회·확보: `GET /devices/{device_id}/commands`, `POST /pc-commands/{command_id}/claim`. 해당 계정·기기의 활성 브라우저가 실제 권한을 검사한다.
+- 회사 PC 자동 수집의 목록·읽기 작업은 `jobs.input_ref.company_pc_policy_snapshot`에 출처 지정 버전과 기밀 정책 버전을 저장한다. 서버는 명령 인수와 결과 저장 시 출처, 기기, 소유자, 접근 권한과 두 버전을 다시 검사한다. 검증에 실패한 결과는 입력 자료로 공개하지 않는다.
 - 실제 실패는 대상·원인·해결 담당을 DB에 저장한다. 전체 입력 준비 판단은 SQ-06, 자료·용량 조건은 BR-04/05 및 상태 전이 4절을 따른다. UC-01-07~12, UC-00-04/07, AT-01~04/06.
 
 **연결 HTTP 계약**
@@ -318,6 +346,36 @@ sequenceDiagram
 
 ## 7. SQ-06 AI 초안과 최초 검수
 
+### 입력 역할 보완
+
+```mermaid
+sequenceDiagram
+    participant B as 브라우저
+    participant A as FastAPI
+    participant D as PostgreSQL
+    participant W as Worker
+
+    B->>A: 입력 선택 완료
+    A->>D: 필수 입력 역할 검증
+    opt 입력 보완 필요
+        A-->>B: 보완 대상 안내
+        B->>A: 입력 역할 변경
+        A->>D: 입력 관계 갱신
+        B->>A: 입력 선택 완료
+        A->>D: 준비 조건 재검사
+    end
+    opt 준비 완료
+        A->>D: 입력 고정 및 생성 작업 등록
+        W->>D: 생성 작업 인수
+    end
+```
+
+필수 역할의 입력이 없거나 후보가 모호하면 `blocked_stage=input_collection`으로 보완을 기다린다. 브라우저는 `replaceInputRoleSelection`으로 기존 후보의 역할을 저장한다. 사용자가 입력 선택을 다시 완료하면 브라우저가 `completeInputSelection`을 요청한다. 필수 역할 검증을 통과하고 유효 입력이 하나 이상 있어야 생성 작업을 등록한다. 선택 역할 누락만으로 생성을 차단하지 않는다.
+
+### 초안 생성과 최초 검수
+
+아래 그림은 같은 입력 선택 완료 요청에서 시작하는 처리 과정이다. 생성 작업은 한 번만 등록한다.
+
 ```mermaid
 sequenceDiagram
     participant B as 브라우저
@@ -334,7 +392,7 @@ sequenceDiagram
         A-->>B: 실패 원인 및 범위 변경 안내
         B->>A: POST /inputs/{input_id}/actions 및 필요 시 선택 종료
         A->>D: TX 변경 범위 재검사
-    else 전체 준비 및 유효 입력 1개 이상
+    else 입력 준비 조건 충족 및 유효 입력 1개 이상
         A->>D: TX 입력 버전 고정 및 생성 Job 한 번 등록
         W->>D: 실행권 획득 및 허용 근거 조회
         W->>T: 고정한 양식 ID의 정의와 MD 요청
@@ -362,7 +420,7 @@ sequenceDiagram
     A-->>B: 진행 상태 및 허용 근거
 ```
 
-- 예약 실행에서도 Worker가 탐색·선정 종료를 기록하고 같은 준비 검사 기능을 호출한다. 선택 종료·목록 확정·전체 비제외 입력·전사 유효성·유효 입력 1개 이상을 같은 실행 잠금에서 검사한다.
+- 예약 실행에서도 Worker가 탐색·선정 종료를 기록하고 같은 준비 조건을 검사한다. 입력 역할이 없는 양식은 제외하지 않은 모든 입력과 전사의 준비 상태를 확인한다.
 - 실패·검색 0건은 구분한다. 범위 변경·재확보·명시 제외 이후 재검사하고, 조건 충족 때만 입력 버전을 고정해 생성 Job을 한 번 등록한다(BR-04).
 - 고정 정보: 대상 목록, 원본·전사·추출 버전, 양식·모델·프롬프트·단어집 버전. 중요한 근거 누락 시 ADR-004 입력 복귀 기준을 적용한다.
 - 즉시 시작과 예약 회차 모두 작성자에게 허용된 양식 버전 ID를 실행에 고정한다. Worker도 해당 작성자의 권한으로 버전 정의와 원본을 조회한다. Worker는 MD 무결성 확인 → 구조화 본문 생성·검증·저장 → 출력 단계에서 같은 버전의 DOCX 검증 → 허용 필드·반복 행 매핑 → PDF 준비 순서로 처리한다. 실패한 단계는 같은 버전으로 복구한다. 승인 후 발송은 고정 PDF를 읽는다.
@@ -374,6 +432,7 @@ sequenceDiagram
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
 | [`completeInputSelection`](api.md#op-completeInputSelection) | `POST /runs/{run_id}/input-selection/complete` |
+| [`replaceInputRoleSelection`](openapi.yaml#L4054) | `PATCH /runs/{run_id}/inputs/role-selection` |
 | [`resolveInput`](api.md#op-resolveInput) | `POST /inputs/{input_id}/actions` |
 | [`getRun`](api.md#op-getRun) | `GET /runs/{run_id}` |
 | [`getJob`](api.md#op-getJob) | `GET /jobs/{job_id}` |
@@ -434,10 +493,32 @@ sequenceDiagram
 - 승인 선행이면 관련 AI 결과 반영을 중단하고 지원되는 경우 외부 호출 취소를 시도한다. 작성자 선택 및 슬롯 확보 후 재개한다. 서버 도달 전 변경까지 감지할 수는 없다.
 - 버전 변경 조건: BR-07/08, 상태 전이 5절. UC-04-04/11/13, UC-01-05/06, AT-09/10/30.
 
+### 개인 보고서 완료
+
+```mermaid
+sequenceDiagram
+    actor U as 작성자
+    participant A as FastAPI
+    participant D as PostgreSQL
+
+    U->>A: 개인 완료 요청
+    A->>D: 최신 버전과 완료 조건 검사
+    alt 조건 미충족
+        A-->>U: 완료 거부
+    else 조건 충족
+        A->>D: 개인 완료 기록
+        A->>D: 실행 확정 및 슬롯 해제
+        A-->>U: 개인 완료
+    end
+```
+
+개인 업무의 `private_finalize` 경로에서 작성자는 `finalizePersonalReport`를 요청한다. 서버는 최신 정식 버전, 실행 버전, 편집 상태, 슬롯, 미저장 변경, 필수값과 검토·승인 이력을 검사한다. 최초 실행은 최초 검수 성공도 확인한다. 서버는 같은 트랜잭션에서 완료 기록을 저장하고 실행을 `finalized`로 변경한 후 슬롯을 해제한다. 독립 승인과 외부 전달은 발생하지 않는다.
+
 **연결 HTTP 계약**
 
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
+| [`finalizePersonalReport`](openapi.yaml#L12345) | `POST /reports/{report_id}/finalize` |
 | [`startEdit`](api.md#op-startEdit) | `POST /reports/{report_id}/edits` |
 | [`getEdit`](api.md#op-getEdit) | `GET /edits/{edit_id}` |
 | [`saveDraft`](api.md#op-saveDraft) | `PUT /edits/{edit_id}/draft` |
@@ -477,6 +558,7 @@ sequenceDiagram
 ```
 
 - 검토 요청 전에 실제 출력·첨부를 준비한다. `output_ids` 및 서버 계산 구성 해시를 검토 요청에 고정하고, 승인 시 동일 바이트·해시를 재검증한다. 검토 중 임의 교체 금지.
+- Worker는 Gmail 수신자별 PDF의 모든 페이지 하단에 수신자 표시를 추가한 후 파일 해시를 계산한다. 서버는 검토 요청에 고정한 출력과 승인 대상의 해시를 대조한다. 다운로드용 사본에 추가한 표시로 승인 파일을 변경하지 않는다.
 - 공개 범위는 작성자가 선택하고 서버가 API·PDF·첨부·근거·검색·캐시에서 숨김 정보를 제거한다. 그룹 조건과 역할별 조회 범위는 BR-09에 따른다.
 - 반려는 대상 버전의 실제 항목·사유를 기록한다. 승인은 새 Revision 없이 승인·Job·슬롯 해제를 함께 확정한다.
 - UC-04-07~15, BR-02/08/09, AT-10~12/23/24/30.
@@ -521,6 +603,7 @@ sequenceDiagram
 - 발송 전에 해당 승인 ID·실행권·권한·기한·첨부를 확인한다. 새 Revision이 존재해도 유효한 기존 승인본을 취소하지 않는다.
 - 외부 효과 시작 기록을 먼저 확정한다. 응답 유실 또는 DB 기록 실패 시 불명확 상태로 두고 제공자 근거를 대조한다. 자동 재발송하지 않는다.
 - 실제 접수 시도 직전의 가입 자격을 고정한다. 확정 실패 후 재시도는 재검사한다. 접수 성공 트랜잭션에서 당시 가입자의 수신 확인 요청과 증빙 활성화 검사 Job을 등록한다.
+- 가입 수신자가 `confirmReceipt`를 처음 요청하면 서버는 `confirmed_at`을 기록한다. `viewed_at`이 비어 있으면 같은 트랜잭션에서 같은 시각을 기록한다. 기존 열람 시각과 최초 확인 시각은 유지한다.
 - 증빙 활성화는 승인 시 고정한 핵심 역할의 접수(또는 지정 필수 수신 대상 예외)를 기준으로 한다. 참조 실패와 독립이며, 접수·실제 도착·열람·확인은 각각 관리한다(BR-10/11, 상태 전이 7~8절).
 
 ```mermaid
@@ -566,6 +649,8 @@ sequenceDiagram
 
 ### 외부 저장·복구 및 staged 정리
 
+회사 PC에 저장하기 전에 서버는 현재 담당자, 출력 출처와 기기의 활성 상태, 기밀 등급의 외부 저장 허용 여부와 승인 파일 해시를 확인한다. 쓰기 결과가 불명확하면 `unknown`을 유지하고 자동 재시도하지 않는다.
+
 1. Worker: Drive ID 예약 → storage item의 `external_ref` DB 확정 → 같은 ID로 부모/이름/바이트 지정해 생성 → 정상 응답 해시 검증 → 저장 결과 확정.
 2. 응답 유실: unknown 유지 → 지정된 대조 시각에 해당 ID 읽기 → 동일 대상/실제 바이트 일치 시 성공. PC는 활성 기기에 읽기 전용 check를 요청해 실제 파일을 대조한다. 확인 불가 상태에서 자동 쓰기 금지.
 3. 자료/예약 만료: 논리 참조·물리 삭제 예약 커밋 → 삭제 Worker가 저장소 삭제 → 성공한 예약 제거. 실패 시 예약 보존.
@@ -606,6 +691,7 @@ sequenceDiagram
 - 자동 판정은 승인 조건과 실제 제출 또는 유효 시스템 이벤트를 대조한다. 규칙 A/B/C의 세부 조건은 BR-11, API EvidenceCondition을 따른다. 파일 업로드·AI·사용자 스크립트는 없다.
 - 활성화 전 발생한 유효 이벤트도 검사하며, 가짜 제출을 만들지 않는다. 동일 이벤트·근거 키는 중복 요청·판정을 생성하지 않는다.
 - 독립 검토자는 자기 증빙을 판정할 수 없다. 충족 판정 및 도메인 요청 완료 후 미실행 알림을 종료한다. 일반 확인은 SQ-11로 구분한다.
+- 서버는 증빙 작업을 잠근 후 최신 제출본만 판정한다. 이전 제출본이나 이미 판정한 제출본에 대한 요청은 `INVALID_STATE`로 거부한다.
 - UC-05-01~08, BR-11/12, AT-18/19/25.
 
 **연결 HTTP 계약**
@@ -794,11 +880,18 @@ sequenceDiagram
 - 늦은 Job 결과, 검색·캐시·백업의 재노출을 차단한다. 승인 보고서와 원본·첨부를 각각 인가하고 외부 사본을 임의 회수하지 않는다.
 - 세부 독립 만료/삭제 조건: BR-15/16, 상태 전이 9절, ERD 10절. UC-06-05~09, BR-01/15/16, AT-11/17/20/31/33.
 
+**회사 삭제**
+
+서비스 운영자가 `previewOpsCompanyRetirement`로 삭제 영향을 확인한다. 같은 운영자가 10분 안에 `retireOpsCompany`로 삭제 방식을 확정한다. 서버는 실행자, 유효 시간, 회사 버전과 영향 요약값을 검사한다. 불일치하거나 만료되면 HTTP 409를 반환한다. 운영자는 미리보기부터 다시 시작한다. 검사를 통과하면 서버는 회사와 하위 팀의 접근을 차단하고 삭제 작업을 등록한다.
+
 **연결 HTTP 계약**
 
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
 | [`previewDeletion`](api.md#op-previewDeletion) | `POST /deletions/preview` |
+| [`previewOpsCompanyRetirement`](openapi.yaml#L12914) | `POST /ops/companies/{company_id}/retire-preview` |
+| [`retireOpsCompany`](openapi.yaml#L12994) | `POST /ops/companies/{company_id}/retire` |
+| [`getCompanyPurge`](openapi.yaml#L13076) | `GET /ops/companies/{company_id}/purge/{purge_id}` |
 | [`exportTeamBackup`](api.md#op-exportTeamBackup) | `POST /deletions/{deletion_id}/teams/{org_id}/backup` |
 | [`confirmDeletion`](api.md#op-confirmDeletion) | `POST /deletions/{deletion_id}/confirm` |
 | [`getDeletion`](api.md#op-getDeletion) | `GET /deletions/{deletion_id}` |
@@ -874,11 +967,16 @@ sequenceDiagram
 
 권한 자체의 부여/회수는 배포 운영 절차에서 실행한다. 운영 조회에는 외부 효과가 없고 팀 제거는 개인 데이터 삭제가 아니다. 소속 목록은 기존 관계와 상태만 반환하며 `absent` 행은 만들지 않는다. 가입자 조회는 정확한 이메일만 받고, 요청 본문과 이메일을 로그·감사에 남기지 않는다. 팀 제거는 팀 접근을 해제하고 기본 90일 이내 삭제 작업을 등록한다. AI 사용량은 Job 소유자에게 귀속하며 팀별 합계는 제공하지 않는다. 저장량은 개인 소유를 기준으로 하고 팀 필터는 조회 시점 소속에 따른다.
 
+**마지막 관리자 복구**
+
+마지막 관리자가 탈퇴하면 회사는 `admin_vacant` 상태로 전환한다. 서비스 운영자는 `recoverCompanyAdmin`으로 활성 계정을 보유한 기존 활성 멤버를 지정한다. 서버는 회사 상태와 버전을 검사한 후 관리자를 복구하고 회사를 `active`로 전환한다. 중단된 업무는 자동으로 재개하지 않는다.
+
 **연결 HTTP 계약**
 
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
 | [`listOpsTeams`](api.md#op-listOpsTeams) | `GET /ops/teams` |
+| [`recoverCompanyAdmin`](openapi.yaml#L12832) | `POST /ops/companies/{company_id}/recover-admin` |
 | [`listOpsTeamMembers`](api.md#op-listOpsTeamMembers) | `GET /ops/teams/{org_id}/members` |
 | [`lookupOpsUser`](api.md#op-lookupOpsUser) | `POST /ops/users/lookup` |
 | [`createOpsTeam`](api.md#op-createOpsTeam) | `POST /ops/teams` |
@@ -1057,19 +1155,56 @@ sequenceDiagram
 - 승인 전이나 승인 후 첫 외부 전달 전에 확인할 수 있다. Worker가 확인보다 먼저 도달하면 같은 Job을 `blocked`로 보류하고, 확인 뒤 정상 Dispatcher poll만 재개한다. 확인 API는 Dispatcher를 직접 깨우지 않는다.
 - 외부 효과 직전에 현재 배정·권한·등급·WARN Digest/규칙 버전·목적지 경계를 다시 검사한다. BLOCK 422, 검사 장애 503, MASK 및 L3 외부 처리 제한은 기존 정책을 유지한다.
 
+### SQ-17 회사 업무 인계
+
+```mermaid
+sequenceDiagram
+    actor M as 회사 관리자
+    actor U as 후임자
+    participant A as FastAPI
+    participant D as PostgreSQL
+
+    M->>A: 담당자 재배정
+    A->>D: 권한과 실행 버전 검사
+    A->>D: 담당자 및 배정 버전 변경
+    A-->>M: 재배정 완료
+    U->>A: 업무 재개 요청
+    A->>D: 재개 조건 검사
+    alt 슬롯 대기 필요
+        A->>D: 대기 등록
+        A-->>U: 슬롯 대기
+    else 즉시 재개 가능
+        A->>D: 기존 단계 복구
+        A-->>U: 업무 재개
+    end
+```
+
+- 회사 관리자는 담당자 부재로 차단된 최신 실행만 재배정한다. 서버는 회사 버전, 실행 버전과 후임자의 활성 계정·회사 소속을 확인한다. 팀 업무는 팀 소속도 확인한다. 배정 버전을 증가시키고 실행은 `blocked`로 유지한다.
+- 후임자는 `resumeCompanyRun`에 예상 실행 버전과 배정 버전을 전달한다. 서버는 두 버전과 검토 배정을 확인한다. 기존 검토 배정이 무효이면 편집 단계로 복귀한다. 슬롯이 필요하고 사용 중인 슬롯이나 선순위 대기가 있으면 `waiting_slot`으로 전환한다. 실행 순서가 되면 권한을 다시 확인하고 재개한다.
+- 회사 관리자는 일시 중지된 예약만 재배정한다. 서버는 회사·예약 버전과 후임자 자격을 확인한다. 입력 방식을 직접 입력으로 초기화하고 입력·출력 출처, 역할 매핑과 수신자 설정을 지운다. 후임자가 설정을 완료한 후 예약을 활성화한다.
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`reassignCompanyWorkflow`](openapi.yaml#L14549) | `POST /admin/companies/{company_id}/workflows/{workflow_id}/reassign` |
+| [`resumeCompanyRun`](openapi.yaml#L2778) | `POST /runs/{run_id}/resume` |
+| [`reassignCompanySchedule`](openapi.yaml#L14635) | `POST /admin/companies/{company_id}/schedules/{schedule_id}/reassign` |
+
 ## 15. 추적 관계와 확인 사항
 
 | 시퀀스 | 시스템 구조 및 UC | 주요 계약 |
 |---|---|---|
 | SQ-01~02 | ARCH-01, DF-01, UC-00, UC-01-01~07 | 세션/통합 메인/일정·회차/슬롯 |
 | SQ-03 | ARCH-03 | DB Job/Redis/실행권/복구 |
-| SQ-04~06 | DF-01~03, UC-01-08~12, UC-02, UC-03, UC-04-01/02 | 파일 예약, PC, 전사, AI 생성·검수 |
-| SQ-07~09 | DF-04, UC-04-03~21 | 편집·승인·발송·저장·수신 |
+| SQ-04~06 | DF-01~03, UC-01-08~12, UC-02, UC-03, UC-04-01/02, UC-09-05 | 파일 예약, PC, 전사, AI 생성·검수 |
+| SQ-07~09 | DF-04, UC-04-03~22 | 편집·개인 완료·승인·발송·저장·수신 |
 | SQ-10~11 | DF-05, UC-05 | 증빙 규칙·독립 판정·SSE/채널 |
-| SQ-12~13 | DF-06, UC-06 | 백업·복원·보존·개인 및 팀 삭제 |
-| SQ-14 | UC-07 | 운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
+| SQ-12~13 | DF-06, UC-06, UC-09-01 | 백업·복원·보존·개인·팀·회사 삭제 |
+| SQ-14 | UC-07, UC-09-01 | 회사 관리자 복구·운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
 | SQ-15 | UC-08, AT-48~58 | 개인 전용 owner 확인·독립 승인·정책 재판정·외부 효과 차단 |
 | SQ-16 | DF-04, UC-04-11/13/16~19, AT-63 | 안전 WARN 요약·배정 검토자 확인·같은 전달 Job의 대기/재개 |
+| SQ-17 | UC-09-04/05, 상태 전이 §12.2 | 회사 업무 재배정·후임자 재개·예약 설정 초기화 |
 
 원본 추적·가이드·설정·단어집은 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
 
@@ -1078,6 +1213,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.19 | 2026-12-21 | 수동·예약 실행, 업무 종료, 입력 보완, 개인 완료, 승인·전달·증빙, 회사 관리와 SQ-17 업무 인계 반영 |
 | 1.18 | 2026-12-18 | SQ-16 민감 WARN 확인, 전달 경계 재검사와 기존 Job의 대기/재개 순서 추가 |
 | 1.17 | 2026-12-17 | 백업 내부 S3 임시 저장·최종 권한 재검증·삭제 경합 순서 추가 |
 | 1.16 | 2026-12-17 | 생성·검수별 회사 공용 예산 사전 확인·예약·정산 흐름 추가 |
