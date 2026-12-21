@@ -1,48 +1,42 @@
 # 개발 협업 및 에이전트 규칙
 
-## 문서 정보
+## 1. 작업 기준
 
-| 항목 | 내용 |
+- 작업 전 담당 이슈와 관련 설계 문서를 확인한다.
+- 현행 코드 구조와 저장소별 개발 규칙을 따른다.
+- 문서에 정의된 계약, 권한, 소유권을 임의로 변경하지 않는다.
+- API 변경 시 OpenAPI, 생성 타입, 테스트를 함께 갱신한다.
+
+## 2. 기준 문서
+
+| 구분 | 기준 문서 |
 |---|---|
-| 현재 버전 | 1.1 |
-| 갱신일 | 2026-11-30 |
-| 책임 | 개발자·에이전트의 협업, 구현 및 완료 규칙 |
-| 기준 | [상세 기능 명세](feature-specification.md), [유스케이스](use-cases.md), [ERD](erd.md), [OpenAPI](openapi.yaml), [ADR 목록](adr/README.md) |
-| 상태 | 현행 설계 기준 |
+| 기능·인수 조건 | [상세 기능 명세서](feature-specification.md) |
+| 사용자 흐름 | [유스케이스](use-cases.md) |
+| API 계약 | [API](api.md) · [OpenAPI](openapi.yaml) |
+| 데이터 구조 | [ERD](erd.md) |
+| 시스템 구조 | [시스템 구조도](system-architecture.md) |
+| 설계 결정 | [ADR](adr/README.md) |
+| 수행 결과 | [백로그](backlog.md) · [요구사항 추적표](requirements-traceability.md) |
 
----
+## 3. 협업 규칙
 
-## 작업 기준
+- GitHub Issues와 Projects에서 작업 상태와 담당자를 관리한다.
+- 각 팀은 담당 저장소에서 작업한다.
+- 변경 범위와 검증 결과를 PR에 기록한다.
+- 기존 ADR은 유지한다. 설계 결정 변경 시 신규 ADR을 추가한다.
 
-- 담당 이슈를 먼저 확인하고 [요구사항](feature-specification.md), [유스케이스](use-cases.md), [ERD](erd.md), [OpenAPI](openapi.yaml) 및 [ADR](adr/README.md)을 읽는다. 문서의 책임을 넘겨 재정의하지 않는다.
-- FE/BE/인프라/보안은 각 저장소에서 독립 개발한다. 같은 기술·계약 기준에서 병행하고 API 변경 시 타입·마이그레이션·관련 테스트를 함께 변경한다. 기존 업무 API와 보존·권한·승인 계약을 임의 확대하지 않는다.
-- 구현·테스트·실행법은 각 코드 저장소 README/AGENTS/CONVENTIONS를 따른다. 별도 로컬 테스트 저장소를 가정하지 않는다. 실제 비밀은 커밋하지 않고 테스트 계정/가상 데이터로 실행한다. 모의 시험과 실제 연동 시험은 구별한다.
-- 서비스 관리자 권한은 서버에서 독립 확인한다. 사용자 업무·원문·증빙·자격증명과 운영 집계 경계를 지킨다. 데이터 삭제/권한 변경/외부 효과는 기존 안전한 트랜잭션·멱등성 규칙을 따른다.
+## 4. 보안 규칙
 
-## 백로그 및 협업
+- 비밀 정보와 실제 자격 증명을 커밋하지 않는다.
+- 서버에서 인증과 권한을 검증한다.
+- 사용자 데이터와 운영자 접근 범위를 분리한다.
+- 데이터 변경 시 트랜잭션과 멱등성을 유지한다.
 
-GitHub Issues·Projects가 상태·담당·우선순위의 원본이다. [backlog.md](backlog.md)는 BL/요구/AT/이슈 연결과 계획을 유지한다. 팀 단위(기획, FE, BE, 인프라, 보안)로 담당하고 개인 배정은 GitHub에서 한다. 이슈 제목은 `[feat]`, `[fix]`, `[refactor]`, `[test]`, `[docs]`, `[chore]`, `[ci]`, `[design]`을 사용한다. 3일 이내 검토 가능한 하위 이슈로 나눈다. 상태는 Backlog/Ready/In Progress/Review/Done, Blocked는 별도 표시. Jira는 단방향 보조, Figma는 UI 협업. 연동이 완료되기 전에는 동기화 성공으로 표시하지 않는다.
+## 5. 완료 조건
 
-| 저장소 | 소유 책임 |
-|---|---|
-| [FE](https://github.com/clockout-tf/haejwo-fe/issues) | UI·브라우저·타입·Vitest/Playwright |
-| [BE](https://github.com/clockout-tf/haejwo-be/issues) | API·도메인·DB·Job·연동·테스트 |
-| [Infra](https://github.com/clockout-tf/haejwo-infra/issues) | 배포·CI/CD·관측·복구·런북 |
-| [Security](https://github.com/clockout-tf/haejwo-sec/issues) | 위협 모델·검증·가드레일·관제·재검증 |
-| [Docs](https://github.com/clockout-tf/haejwo-docs/issues) | 기획·설계 기준·ADR·추적 |
-
-## 완료 조건
-
-1. 이슈에 BL/요구/UC/AT, 선행 조건, 변경 계약과 검증 절차를 연결한다.
-2. 구현은 기존 코드 구조를 유지하고 정상·오류·권한·경합 회귀 테스트를 추가한다.
-3. 동일 커밋의 실제 실행 결과와 환경·CI/PR 링크를 이슈에 기록한다. 테스트 코드 존재만으로 완료 처리하지 않는다.
-4. 전문 팀 인계는 [시스템 구조](system-architecture.md) 및 [합반 추적표](requirements-traceability.md)를 기준으로 한다. 별도 중복 인계·공개 검증 현황 문서를 작성하지 않는다.
-5. 변경된 계약과 코드·테스트·문서를 함께 검토 후 병합한다. 범위 변경은 ADR 및 요구사항을 갱신한다.
-
-
-## 버전 이력
-
-| 버전 | 날짜 | 변경 내용 |
-|---|---|---|
-| 1.1 | 2026-11-30 | 개발 협업 문서를 AGENTS.md로 통합; 정적 backlog 역할 재정의 |
-| 1.0 R1 | 2026-11-30 | 직전 기준선 유지 |
+- 변경 범위에 해당하는 테스트를 실행한다.
+- 정적 검증, 모의 시험, 실제 연동 결과를 구분한다.
+- 실행 환경, 커밋, 검증 결과와 근거를 기록한다.
+- 성공한 결과만 인수 결과와 백로그에 반영한다.
+- 관련 문서와 변경 기록을 갱신한다.
