@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.16 |
-| 갱신일 | 2026-12-17 |
+| 현재 버전 | 1.17 |
+| 갱신일 | 2026-12-21 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [기능 요구사항 v3.16](feature-specification.md), [유스케이스 v2.13](use-cases.md), [시스템 구조도 v2.24](system-architecture.md), [API v1.27](api.md), [기술 스택 v1.15](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [상세 기능 명세 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [ERD v1.25](erd.md), [상태 전이 v1.24](state-machine.md), [시퀀스 v1.19](sequence-diagram.md), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -23,14 +23,15 @@
 - [7. 백업·삭제·공통 트랜잭션](#7-백업삭제공통-트랜잭션)
 - [8. 공개 의존 관계와 Worker 진입점](#8-공개-의존-관계와-worker-진입점)
 - [9. 프런트엔드 함수·컴포넌트 책임](#9-프런트엔드-함수컴포넌트-책임)
+  - [서비스 운영자 앱](#서비스-운영자-앱)
   - [서비스 운영 관리 책임](#서비스-운영-관리-책임)
 - [10. 추적 관계와 검증 범위](#10-추적-관계와-검증-범위)
 
 ## 1. 코드 책임과 배치 기준
 
-모듈러 모놀리스(Modular Monolith)와 업무 기능별 구성(Vertical Slice)을 유지한다. 외부 기술 교체가 필요한 곳에만 Ports & Adapters를 사용한다. 그림은 책임과 공개 기능의 이름을 제시하며, 모든 클래스를 별도 파일·추상 클래스·Repository로 구현할 필요는 없다.
+백엔드는 모듈러 모놀리스 구조를 사용한다. 업무별로 코드를 배치하고 외부 서비스와의 연결에는 포트와 어댑터를 사용한다.
 
-클래스명은 PascalCase, Python 메서드·필드는 snake_case, TS 함수·Hook은 camelCase를 사용한다. FastAPI 라우터와 Worker 진입점은 업무 모듈의 공개 기능을 호출한다.
+그림의 `Service`와 `Flow`는 업무 책임을 묶은 이름이다. 데이터 상자는 상태와 관계를 나타낸다. 실제 Python 클래스와 함수는 본문의 구현 경로로 구분한다. 그림에서 빈 괄호는 인자를 생략한 표기다. 프런트엔드 화살표는 화면이 사용하는 컴포넌트 또는 모듈을 가리킨다.
 
 상태는 [상태 전이](state-machine.md), 데이터는 [ERD](erd.md), 외부 계약은 [API 계약](api.md)과 [OpenAPI](openapi.yaml)를 기준으로 한다. 엔티티와 테이블을 1:1 클래스로 만들 필요는 없다. 업무 규칙은 ORM·FastAPI·외부 SDK와 분리한다. 공개 함수는 인증 정보, 대상 UUID, 예상 버전·실행권을 받고 명확한 도메인 결과 또는 전송용 데이터(DTO)를 반환한다.
 
@@ -56,8 +57,8 @@ classDiagram
 | 위치 | 책임 |
 |---|---|
 | `app/main.py`, `app/bootstrap.py` | FastAPI 진입점 및 설정/연결 조합. `route_factory`는 경로/쿼리·세션/Origin/CSRF 사전 검사와 제한 본문 파싱, `dispatch`는 재인가·멱등·TX 확정 조율. 다른 모듈의 비공개 Repository를 꺼내 쓰지 않는다. |
-| `app/use_cases/*_flow.py` | 현재 API의 모듈 공개 기능 조합: workflow/input/pc/settings/review/delivery. 새 업무 모듈 또는 별도 서비스가 아니다. 기존 소유권/공개 호출 규칙 유지. |
-| `app/modules/<module>/` | 공개 use case/contract, 필요한 domain 규칙, 자체 저장소 접근 및 외부 연동 어댑터. 기존 11개 업무 모듈에 service_ops와 classification을 더해 총 13개 설계 모듈. |
+| `app/use_cases/` | 현재 API의 모듈 공개 기능 조합: workflow, input, pc, settings, review, delivery, company, personal_completion. 새 업무 모듈 또는 별도 서비스가 아니다. 기존 소유권/공개 호출 규칙 유지. |
+| `app/modules/` | 업무 모듈 14개가 각자의 규칙과 데이터 접근을 관리한다. `auth`, `classification`, `delivery`, `document`, `evidence`, `lifecycle`, `reminder`, `report`, `review`, `service_ops`, `settings`, `support`, `transcription`, `workflow`를 포함한다. |
 | `app/platform/database/`, `queue/`, `storage/`, `observability/` | DB 세션·트랜잭션, Redis 전달, 파일 바이트, 계측 제공. 업무별 인가·승인·증빙 규칙을 포함하지 않는다. |
 | `app/workers/` | Beat 요청, Job 전달·복구 및 실행 진입점. Job ID를 받아 공개 기능을 연결한다. Worker 추가 서비스 없음. |
 | `app/core/` | 설정, 예외, 의존성 구성. 도메인 모듈의 내부 규칙을 복사하지 않는다. |
@@ -77,54 +78,36 @@ ClassificationService는 기존 인증·업무 배정·resource grant, 불변 wo
 
 ```mermaid
 classDiagram
-    class AuthService {
-        +authenticate(session) ActorContext
-        +start_oauth(command) Redirect
-        +complete_oauth(callback) User
-        +get_integration(user_id, scope) Integration
-        +revoke_integration(id)
-        +logout(session)
-    }
-    class SettingsService {
-        +get_settings(actor) Settings
-        +update_settings(command) Settings
-        +snapshot(owner_id) SettingsSnapshot
-        +get_alert_policy(user_id) AlertPolicy
-        +update_guide(command)
-    }
+    direction TB
+
     class WorkflowService {
-        +start_workflow(command) StartResult
-        +start_occurrence(occurrence_id)
-        +select_next_run(owner_id, now) Run
-        +acquire_slot(owner_id, run_id)
-        +try_register_generation(run_id, input_facts) JobRef
-        +release_slot(owner_id, run_id)
-        +end_run(run_id)
-        +register_job(spec) JobRef
+        +start()
+        +acquire()
+        +release()
+        +end_run()
     }
+
     class WorkflowRun {
-        +id UUID
-        +status RunState
-        +advance(event)
-        +block(stage, reason)
-        +end()
+        +UUID id
+        +string status
+        +int state_version
+        +int assignment_epoch
+        +string resume_status
     }
+
     class ActiveSlot {
-        +owner_id UUID
-        +run_id UUID
+        +UUID owner_id
+        +UUID run_id
     }
-    class ScheduleService {
-        +create_schedule(command)
-        +update_schedule(command)
-        +resolve_local_occurrence(local_time, timezone) datetime
-        +register_due_occurrences(now)
-        +cancel_occurrence(id)
+
+    class User {
+        +UUID id
     }
-    WorkflowService --> AuthService
-    WorkflowService --> SettingsService
+
     WorkflowService --> WorkflowRun
     WorkflowService --> ActiveSlot
-    ScheduleService --> WorkflowService
+    User "1" --> "0..*" ActiveSlot
+    WorkflowRun "1" --> "0..1" ActiveSlot
 ```
 
 | 클래스 | 공개 기능과 책임 |
@@ -137,18 +120,57 @@ classDiagram
 | `SettingsService` | `snapshot`: 작성자의 소유 범위와 선택 가능 여부를 확인하고 실행용 설정·양식 버전을 고정 |
 | `SettingsService` | `get_alert_policy`: 수신자 알림 정책 조회 |
 | `SettingsService` | `update_guide`: 가이드 진행 저장 |
-| `WorkflowService` | `start_workflow`, `start_occurrence`: 즉시 업무·예약 회차 시작 |
-| `WorkflowService` | `select_next_run`: 공통 대기 순서 선택 |
-| `WorkflowService` | `acquire_slot`, `release_slot`, `end_run`: 슬롯 획득·해제와 실행 종료 |
-| `WorkflowService` | `try_register_generation`: 전체 입력 준비 확인 후 생성 Job 등록 |
-| `WorkflowService` | `register_job`: 영속 작업 등록 |
-| `ScheduleService` | `create_schedule`, `update_schedule`: 일정 생성·수정 |
-| `ScheduleService` | `resolve_local_occurrence`: 현지 예약 시각 해석(DST 포함) |
-| `ScheduleService` | `register_due_occurrences`: 예정 회차 중복 없이 등록 |
-| `ScheduleService` | `cancel_occurrence`: 회차 취소 |
-| `WorkflowRun`, `ActiveSlot` | 실행 상태 전이(`advance`), 단계 차단(`block`), 종료(`end`), 소유자별 활성 실행 연결. |
+| `WorkflowService` | `start`는 선순위 대기를 확인하고 수동 실행을 생성한다. `acquire`와 `release`는 실행별 슬롯을 확보하고 해제한다. |
+| `WorkflowService` | `end_run`은 종료 조건을 검사하고 대상 실행의 슬롯과 관련 작업만 정리한다. `register_job`은 작업을 등록한다. |
+| 예약 관리 | `create_schedule`과 `update_schedule`은 일정을 저장한다. `register_occurrences`는 현지 시각과 중복을 검사하고 회차를 등록한다. `cancel_occurrence`는 미실행 회차를 취소한다. |
+| 대기 순서 | `waiting_runs`와 `eligible_queued_occurrences`는 대기 대상을 조회한다. `activate_occurrences`는 실행 가능한 회차를 시작한다. |
+| `WorkflowRun` | `state_version`은 실행 변경을, `assignment_epoch`는 배정 변경을 구분한다. `resume_status`, `resume_blocked_stage`, `resume_slot_held`는 중단 전 상태, 차단 단계와 슬롯 보유 여부를 기록한다. |
+| `ActiveSlot` | 기본 키는 `(owner_id, run_id)`다. `owner_id`는 실행 사용자다. `run_id`는 고유하다. |
 
-상태 전이 2~4절 및 ERD의 해당 테이블을 기준으로 저장한다. 공통 대기 순서와 슬롯 제약은 `WorkflowService`, 시각 해석과 회차 중복 방지는 `ScheduleService`가 담당한다.
+실행과 예약 함수는 `app/modules/workflow/service.py`에 있다. 한 사용자는 여러 수동 업무를 동시에 진행할 수 있다. 선순위 대기 실행이나 실행 가능한 예약 회차가 있으면 새 수동 업무를 시작할 수 없다. 예약 회차는 사용 중인 슬롯이 모두 해제될 때까지 기다린다. 사용자당 LLM 동시 실행은 1개로 제한한다.
+
+### 회사 업무 인계
+
+```mermaid
+classDiagram
+    direction TB
+
+    class CompanyFlow {
+        +reassign_workflow()
+        +resume_workflow()
+        +reassign_schedule()
+    }
+
+    class Company {
+        +UUID id
+        +int revision
+    }
+
+    class WorkflowRun {
+        +string status
+        +int state_version
+        +int assignment_epoch
+    }
+
+    class Schedule {
+        +boolean enabled
+        +int schedule_version
+    }
+
+    CompanyFlow --> Company
+    CompanyFlow --> WorkflowRun
+    CompanyFlow --> Schedule
+```
+
+`CompanyFlow`는 `app/use_cases/company_flow.py`의 조율 책임을 나타낸다.
+
+| 함수 | 검사와 처리 |
+|---|---|
+| `reassign_workflow` | 회사 관리자 권한, 회사·실행 버전과 후임자 소속을 확인한다. 담당자 부재로 차단된 최신 실행의 배정 버전을 증가시킨다. 실행은 차단 상태를 유지한다. |
+| `resume_workflow` | 후임자의 권한과 실행·배정 버전을 검사한다. 검토 배정이 무효이면 편집 단계로 복귀한다. 슬롯이 필요하고 즉시 확보할 수 없으면 `waiting_slot`으로 전환한다. |
+| `reassign_schedule` | 일시 중지된 예약의 회사·예약 버전과 후임자 자격을 확인한다. `workflow.service.reassign_company_schedule`이 입력 방식을 직접 입력으로 초기화하고 입력·출력 출처, 역할 매핑과 수신자 설정을 지운다. |
+
+담당자가 권한을 잃으면 `workflow.service.pause_company_schedule`이 예약을 중지한다. 재배정 후 후임자가 필요한 설정을 입력하고 예약을 활성화한다.
 
 `ActorContext`는 인증된 사용자 ID·세션·조직 관리 범위다. 계정에 고정된 결재 역할이 아니며, 자원별 인가는 담당 모듈에서 검사한다. `SettingsSnapshot`은 실행에 사용한 설정·양식 버전의 고정 기록이다.
 
@@ -294,12 +316,22 @@ classDiagram
 
 - `Recording`: 조각 ID·순서·수신 확인·코덱·누락 범위 관리. `Transcript`는 읽기 전용 성공 결과다.
 - `InputItem`: 실제 입력 출처·참조·실패·제외 기록. `get_input_readiness`는 잠긴 실행에서 선택 종료, 목록 확정, 모든 비제외 입력과 전사 유효성, 방식별 0건 해결 여부를 반환한다.
-- API/Worker 진입점은 이 사실과 입력·양식·모델·프롬프트·단어집 고정 정보를 `try_register_generation`에 넘긴다. 같은 트랜잭션에서 Job을 등록하며 workflow는 document 내부 저장소를 참조하지 않는다.
+- `input_flow.try_generation`은 현재 실행의 입력과 준비 상태를 검사한다. 준비가 끝나면 입력 정보를 고정하고 같은 트랜잭션에서 생성 작업을 등록한다.
 - `read_bytes`는 서버 내부 기능이다. HTTP 다운로드는 자원 권한과 기한을 검사한 뒤 호출한다.
+
+### 회사 자료와 입력 역할
+
+| 구현 위치 | 책임 |
+|---|---|
+| `app/use_cases/input_flow.py` | `_select_company_library`는 `_company_version`으로 회사 소유권과 현재 접근 권한을 확인한다. 요청의 `company_document_version_id`를 검증해 `input_items.document_version_id`에 연결한다. |
+| `app/use_cases/input_flow.py` | `assign_unique_automatic_input_roles`는 후보와 역할이 하나씩 대응할 때 자동 연결한다. 사용자가 `replace_input_role_selection`으로 역할을 보완한 뒤 입력 선택을 다시 완료한다. `try_generation`은 필수 역할과 유효 입력 등 준비 조건을 확인한 후 생성 작업을 등록한다. |
+| `app/modules/settings/company_pc_sources.py` | 출처 소유자의 회사별 지정·철회와 지정 버전을 관리한다. |
+| `app/modules/classification/changes.py` | `company_pc_source_default`와 `set_company_pc_source_default`로 지정 출처의 기밀 등급 기본값과 정책 버전을 관리한다. |
+| `app/modules/workflow/pc.py` | 회사 PC 자동 수집 시 지정·정책 버전을 작업에 기록한다. 명령 인수와 결과 반영 시 현재 권한과 버전을 다시 검사한다. |
 
 ### 기존 공개 기능 보완
 
-기존 모듈 소유 구조와 역할을 유지한다. `workflow.start_workflow`/PC 수집/GoogleAdapter는 실행 시 고정한 `title_query`를 적용한다. `document.change_impacts`는 사용된 원본 버전에서 변경 영향을 계산한다.
+기존 모듈 소유 구조와 역할을 유지한다. `workflow.service.start`는 전체 제목 검색어와 역할별 출처·검색 조건을 고정한다. PC·Drive 수집 시 해당 조건을 적용한다. `document.change_impacts`는 사용된 원본 버전에서 변경 영향을 계산한다.
 
 `transcription.dictionary_for_run`은 조직의 양식 범위(버전 ID 또는 공용 양식 키) 활성 버전을 먼저, 조직 공통 범위를 다음으로 선택하며 동일 우선순위 복수 후보는 오류로 해결을 요청한다. 개인 양식에는 해당 양식 버전 ID로 지정한 범위만 일치시키며 이름이 같은 공용 키는 적용하지 않는다. `fixed_dictionary`는 실행 시 고정한 버전과 현재 조직 권한을 재검사한다. 보고서 검수 조회는 정식본/임시본의 edit/draft 쌍을 구분한다. PDF 렌더러는 공개 범위로 투영된 구조화 표를 출력한다.
 
@@ -388,53 +420,73 @@ classDiagram
 
 실제 제목·본문·전달 구성의 정식 변경은 report가 Revision으로 저장한다. 버전 표시 방식은 settings가 담당하며 기존 승인 스냅샷·출력 바이트·해시를 다시 쓰지 않는다.
 
+### 개인 완료와 독립 승인
+
+`app/use_cases/personal_completion.py`의 `finalize`는 개인 업무의 최신 정식 버전, 실행 버전, 슬롯, 필수값과 미저장 변경을 검사한다. 최초 실행은 최초 검수 성공도 확인한다. 완료 기록 저장, `finalized` 전환과 슬롯 해제는 같은 트랜잭션에서 처리한다. 개인 완료는 승인이나 외부 전달을 생성하지 않는다. 독립 승인은 검토자 배정과 고정 출력 검사를 거쳐 `approved`로 확정한다.
+
 ## 5. AI·렌더링 연결 코드
 
 ```mermaid
 classDiagram
-    class ReportService
+    direction TB
+
     class ReportGenerator {
         <<interface>>
-        +generate(context, schema) ReportBody
+        +generate() AIResponse
+        +estimate_generation()
     }
+
     class ReportInspector {
         <<interface>>
-        +check(body, context, sections) CheckResult
+        +check() AIResponse
+        +estimate_review()
     }
+
     class OpenAIReportAdapter
-    class PdfRenderer {
-        +render(body, disclosure, author) OutputBytes
+
+    class AIResponse {
+        +object value
+        +int input_tokens
+        +int output_tokens
+        +string provider_id
     }
-    class InputSelector {
-        +select(valid_sources, budget) InputContext
-        +fallback_if_missing(context)
-    }
-    ReportService --> ReportGenerator
-    ReportService --> ReportInspector
-    ReportService --> PdfRenderer
-    ReportService --> InputSelector
+
     OpenAIReportAdapter ..|> ReportGenerator
     OpenAIReportAdapter ..|> ReportInspector
+    ReportGenerator --> AIResponse
+    ReportInspector --> AIResponse
 ```
 
-- `ReportGenerator.generate`는 구조화 초안을, `ReportInspector.check`는 수정 후보와 근거를 반환한다. 하나의 `OpenAIReportAdapter`로 구현할 수 있다. 모델 ID는 `GENERATION_MODEL`, `REVIEW_MODEL` 설정과 기술 스택/ADR을 따른다.
-- `InputSelector.select`는 전체 준비된 고정 입력에서 허용 근거를 구성한다. `fallback_if_missing`은 ADR-004의 중요 근거·부정 표현 누락 시 전체 유효 본문으로 복귀한다. `ReportService`는 상태 전이 4절의 입력/출력 및 모델별 실제 한도, 비용 상한을 검사하고 workflow의 공개 Job 기능에 비용 예약·사용량을 전달한다. 초과하면 Job을 해결 대기로 기록한다. 다른 자료를 조용히 제외하지 않는다.
-- `OpenAIReportAdapter`는 요청/응답 ID와 실제 제공자 사용량을 반환하며, 제공자 SDK의 숨은 재시도를 비활성화해 기존 Job 최대 시도 횟수와 비용을 초과하지 않게 한다. 확인할 수 없는 사용량은 0으로 반환하지 않는다. 형식·의미·검수 오류를 구분하고 성공한 생성은 반복하지 않는다.
-- `PdfRenderer.render`는 고정된 양식 버전의 DOCX에 수신자별로 허용된 본문과 반복 행을 매핑해 PDF를 만든다. 보고서 본문은 변경하지 않는다. ReportService가 승인용 고정 해시·첨부를 검사한다. 숨긴 내용은 PDF 텍스트 계층과 메타데이터에도 넣지 않는다.
+`app/modules/report/contracts.py`는 두 Python 프로토콜과 공통 응답 `AIResponse`를 정의한다. `app/platform/openai_report.py`의 `OpenAIReportAdapter`가 두 프로토콜을 구현한다. 모델 ID는 `GENERATION_MODEL`과 `REVIEW_MODEL` 설정을 따른다.
 
-**보고서 PDF 초기 출력 계약**
+| 메서드 | 입력 | 반환값 |
+|---|---|---|
+| `generate` | `sources: list[Source]`, `template: JsonObject`, 프롬프트 버전과 선택적 요청 시작 콜백 | `AIResponse`에 구조화 초안을 담는다. |
+| `check` | `body: JsonObject`, `sources: list[Source]`, 선택적 요청 시작 콜백 | `AIResponse`에 검수 결과와 근거를 담는다. 본문을 수정하지 않는다. |
+| `estimate_generation` | AI 설정, 자료, 양식과 프롬프트 버전 | 예상 입력·출력 토큰 수와 `PricingSnapshot` |
+| `estimate_review` | AI 설정, 본문과 자료 | 예상 입력·출력 토큰 수와 `PricingSnapshot` |
+
+응답의 `input_tokens`, `output_tokens`, `provider_id`는 값이 없을 수 있다. Worker는 호출 전에 예상 비용 상한을 예약하고 확인한 사용량으로 같은 시도를 한 번만 정산한다. 개인 업무는 개인 예산에, 회사 업무는 회사 공용 예산에 귀속한다. 미호출이 확실할 때만 예약을 해제한다. 결과가 불명확하면 대조할 때까지 예약을 유지한다.
+
+- `app/modules/report/selection.py`의 `select_sources`는 검증한 입력에서 사용할 자료를 선택한다. 중요 근거·부정 표현 누락 시 전체 유효 본문으로 복귀하는 기준은 ADR-004를 따른다.
+- `OpenAIReportAdapter`는 요청/응답 ID와 실제 제공자 사용량을 반환하며, 제공자 SDK의 숨은 재시도를 비활성화해 기존 Job 최대 시도 횟수와 비용을 초과하지 않게 한다. 확인할 수 없는 사용량은 0으로 반환하지 않는다. 형식·의미·검수 오류를 구분하고 성공한 생성은 반복하지 않는다.
+- `app/modules/report/renderer.py`의 `PdfRenderer.render`는 제목·본문·작성자와 선택적 DOCX 양식 및 표 머리글 정보를 받는다. `app/modules/report/flow_pdf.py`의 `render`는 렌더러·제목·출력 문서와 선택적 인쇄 설정을 받는다. 두 경로 모두 ReportLab으로 PDF를 만들고 `bytes`를 반환한다. 보고서 모듈은 고정 출력의 해시와 첨부를 검증한다. 숨긴 내용은 PDF 텍스트 계층과 메타데이터에도 포함하지 않는다.
+
+**기본 PDF 출력 기준**
+
+아래 수치는 `PdfRenderer.render`에 적용한다. 구조화 보고서의 `flow_pdf.render`는 해당 인쇄 설정을 따른다.
 
 | 항목 | 설정 |
 |---|---|
 | 용지 | A4 세로 |
-| 글꼴 | 나눔고딕 Regular·Bold 정적 TTF. 사용·재배포·PDF 포함 허용 확인, 필요한 한글·기호 글리프와 실제 임베딩 검사. |
+| 글꼴 | `PDF_FONT_REGULAR`와 `PDF_FONT_BOLD`로 지정한 TTF 파일을 읽고 한글 음절 지원 여부를 확인한다. |
 | 본문 | 11pt / 줄 간격 15pt |
-| 여백 | 좌우·상단 18mm, 하단 22mm |
+| 여백 | 좌우·상단 18mm, 하단은 작성자 표시 높이에 따라 최소 22mm |
 | 작성자 표시 | 모든 페이지 우측 하단 9pt, 본문·표와 분리된 하단 영역. 인증된 작성자 이름을 고정한다. |
 | 페이지 | 문단·긴 표의 자동 줄바꿈·페이지 분할, 표 머리글 반복. 지나치게 긴 행은 안전하게 분할한다. 이름/행이 길어도 잘라내거나 겹치게 하지 않는다. |
 | 검증 | 누락 글리프·비정상 레이아웃·분할 불가·폰트 오류 시 출력 준비 실패로 기록하고 검토 요청을 차단한다. 임의 대체 글꼴로 이미 검토한 출력물을 교체하지 않는다. |
 
-위 기준은 4종의 DOCX 매핑 후에도 적용한다. 실제 한글 PDF에서 글꼴 포함 여부, 반복 행의 페이지 분할 및 출력값을 검사한다. 검토한 PDF, 승인 고정 PDF, 실제 발송 PDF는 동일 바이트·SHA-256을 사용한다.
+실제 한글 PDF에서 글꼴 포함 여부, 반복 행의 페이지 분할 및 출력값을 검사한다. 검토한 PDF, 승인 고정 PDF, 실제 발송 PDF는 동일 바이트·SHA-256을 사용한다.
 
 ## 6. 전달·증빙·알림
 
@@ -606,7 +658,7 @@ lifecycle은 각 모듈의 공개 기능으로 처리하며 내부 ORM에 직접
 
 | Worker 진입점 | 담당 호출 |
 |---|---|
-| `schedule_tick` | ScheduleService로 예정 회차 등록/대기 및 실행 가능 회차 시작 |
+| `schedule_tick` | `workflow.service.register_occurrences`로 회차를 등록하고 `activate_occurrences`로 실행 가능한 회차를 시작한다. |
 | `dispatch_due_jobs` / `recover_jobs` | JobService로 DB 전달 대상/만료 실행권 확인, QueuePublisher로 Job ID 발행 |
 | `execute_job(job_id)` | JobService.claim → 해당 모듈 공개 use case → 결과/후속 Job 확정 |
 | `run_pc_command` | workflow의 PC command 생성/결과 확인, document/delivery/lifecycle 공개 기능에 결과 전달 |
@@ -630,42 +682,40 @@ FastAPI/Worker 진입점은 공개 기능을 조합하지만 업무별 공개 �
 
 ## 9. 프런트엔드 함수·컴포넌트 책임
 
-React에 별도 객체지향 계층을 강제하지 않는다. 아래 구조는 기능의 호출 관계이며 `app → features → shared` 및 필요한 직접 `app → shared`만 사용한다.
+사용자 앱은 `apps/user`, 서비스 운영자 앱은 `apps/operator`에 있다. 두 앱은 각자의 페이지와 기능 코드를 사용한다. 아래 그림은 사용자 앱의 주요 화면과 하위 컴포넌트를 나타낸다. 표의 `features/`와 `shared/`는 `apps/user/src/` 기준이다.
 
 ```mermaid
 classDiagram
-    class DashboardPage
-    class ReviewPage
+    direction TB
+
+    class RunPanel
+    class CompanyLibraryInput
+    class InputRoleAssignments
+    class ReportPanel
+    class PersonalCompletion
     class ReportEditor
-    class FeatureApi {
-        +query()
-        +mutate(command)
-    }
-    class QueryClient
-    class HttpClient
-    class EventConnection
-    class BrowserAdapters
-    DashboardPage --> FeatureApi
-    ReviewPage --> FeatureApi
-    ReportEditor --> FeatureApi
-    FeatureApi --> QueryClient
-    FeatureApi --> HttpClient
-    EventConnection --> QueryClient : 갱신 신호
-    ReportEditor --> BrowserAdapters
+
+    RunPanel --> CompanyLibraryInput
+    RunPanel --> InputRoleAssignments
+    ReportPanel --> PersonalCompletion
+    ReportPanel --> ReportEditor
 ```
 
 | 기능 경계 | 주요 컴포넌트·Hook·함수 | 책임 |
 |---|---|---|
-| `app/page.tsx` | `DashboardPage`, `useDashboard` | 통합 메인 4영역. 배정 검토와 자신의 슬롯 독립. 전체 이력 경로 유지. |
-| `app/review/` | `ReviewPage`, `useReview`, `approveReport`, `rejectReport` | 예상 Revision·고정 출력/해시·권한·미확정 변경 표시. 반려 대상 항목·사유 검증. 승인/반려 결과 서버 재조회. |
-| `features/workflow`, `document`, `recording` | `useRun`, `useInputSelection`, `useRecording`, `uploadAudioChunk` | 입력 모드·선택 종료·전체 준비·재확보/제외·실제 오류/Job 상태·5초 저장/전송. PC/음성 브라우저 권한 직접 확인. |
-| `features/report`, `review`, `delivery` | `ReportEditor`, `useEditSession`, `saveDraft`, `commitEdit`, `chooseAfterApproval`, `useDelivery` | 임시 저장/정식 확정, 승인 선행 선택·대기, 실제 제목과 표시 구분, 승인/발송 독립. |
-| `features/evidence`, `reminder` | `useEvidenceTasks`, `submitEvidence`, `judgeEvidence`, `useRequests`, `acknowledgeRequest`, `useWorkflowNotificationPreference`, `NotificationCard` | 링크·설명·값 제출/시스템 판정/독립 판정 구분. 일반 확인·실제 완료 분리. 개인 업무별 알림 설정·공통 마스코트 표시. |
-| `features/auth`, `settings`, `lifecycle` | `useSession`, `useSettings`, `useBackupChecks`, `choosePdfOnlyPreservation`, `confirmDeletion` | 인증·설정·백업·삭제. 사용자별 상태 격리. |
+| `app/page.tsx` | `Page`, `Main` | 세션과 통합 메인 화면을 구성한다. 업무 선택과 보고서 이동을 처리한다. |
+| `features/review/ReviewFeature.tsx` | `ReviewDetail` | 예상 Revision·고정 출력/해시·권한·미확정 변경 표시. 반려 대상 항목·사유 검증. 승인/반려 결과 서버 재조회. |
+| `features/workflow/WorkflowFeature.tsx` | `NewWorkflow`, `RunPanel` | 새 업무를 시작하고 실행 상태를 조회한다. `CompanyLibraryInput`에서 회사 자료를 선택하고 `InputRoleAssignments`에서 입력 역할을 보완한다. |
+| `features/document`, `features/recording` | `PcAgent`, `RecordingPanel` | PC와 마이크 접근 권한을 확인한다. 녹음 조각을 저장하고 전송한다. |
+| `features/company-admin` | `CompanyAdministration`, `CompanyMembers`, `CompanyWorkSummary`, `CompanySchedules`, `CompanyUsagePanel` | 회사 구성원과 업무·예약 담당자를 관리하고 회사 사용량을 조회한다. |
+| `features/report/ReportFeature.tsx` | `ReportPanel`, `ReportEditor`, `PersonalCompletion` | 편집·임시 저장·정식 확정과 승인 선행 시 작성자의 선택을 처리한다. 개인 완료는 `finalizePersonalReport`를 호출한다. |
+| `features/delivery` | `DeliveryOverview`, `ReceivedReports` | 승인 후 전달 상태와 수신 보고서를 조회한다. |
+| `features/evidence`, `reminder` | `EvidenceTasks`, `RequestList`, `NotificationCard` | 링크·설명·값 제출/시스템 판정/독립 판정 구분. 일반 확인·실제 완료 분리. 개인 업무별 알림 설정·공통 마스코트 표시. |
+| `features/auth`, `settings`, `lifecycle` | `useSession`, `Backups`, `Lifecycle`, `OwnerBackupRestore` | 인증·설정·백업·삭제. 사용자별 상태 격리. |
 | `shared/api`, `shared/browser`, `shared/theme` | Axios 클라이언트, EventSource 연결, PC/녹음/Web Audio/BroadcastChannel, ThemeProvider | 공통 기술 기능만. API 생성 타입 사용. 테마는 디자인 토큰/프리셋으로 확장. |
 
-- `useEditSession`: 서버 초안과 로컬 입력을 분리한다. 5초 저장과 10초 편집 신호는 별도 요청이다. 저장 충돌은 서버 재조회 후 해결하며 승인 선행이면 선택 화면으로 이동한다.
-- `useRequests`: 서버 요청 상태·시각으로 경고 표시를 계산한다. `shared/browser`는 기존 IndexedDB에서 계정·기기별 대표권(tab_id, epoch, lease_until)을 원자적으로 얻고 BroadcastChannel로 변경을 알린다.
+- `ReportEditor`는 서버 초안과 로컬 입력을 분리한다. 5초 저장과 10초 편집 신호는 별도 요청이다. 저장 충돌은 서버 재조회 후 해결하며 승인 선행이면 선택 화면으로 이동한다.
+- `RequestList`는 서버 요청 상태·시각으로 경고 표시를 계산한다. `shared/browser`는 기존 IndexedDB에서 계정·기기별 대표권(tab_id, epoch, lease_until)을 원자적으로 얻고 BroadcastChannel로 변경을 알린다.
 - 알림음을 재생하기 직전 대표권·활성 탭·사용자 설정을 확인한다. 숨김·권한 상실·로그아웃은 정지/해제하고 중단 시 만료 후 재획득한다. 확인 실패 시 소리를 재생하지 않는다. 초기 대표권은 6초, 갱신 2초, 획득 가능 검사 1초(상태 전이 10절)다. 실제 알림음 반복 간격과 구분한다.
 - 계정 전환·로그아웃 시 SSE 종료, Query 캐시·Zustand 상태 정리, 민감 임시 자료 격리/보존을 수행한다. `/privacy`는 공개 페이지다.
 
@@ -673,6 +723,35 @@ classDiagram
 - `shared/api`는 OpenAPI의 HTTP 오류 코드와 해당 작업의 화면 처리 기준을 적용한다. 202 접수와 Job 성공을 구분하며, 저장된 실패/불명확 상태를 단순 HTTP 실패로 처리하지 않는다. `useSession`은 세션 만료·회수와 인증 실패를 계정 격리 및 SSE 종료로 연결한다.
 
 현재 FE `SettingsFeature.tsx`의 부재 종료/시작 비교는 `resolveInput` 반환 ISO 문자열을 `Date.parse`에 전달하고 허용 열거형만 선택한다. 기존 BR-13과 날짜/부재 상태 정책은 유지한다. 변경은 타입·입력 검증 보완이며 실브라우저/DST 회귀는 미실행이다.
+
+### 서비스 운영자 앱
+
+```mermaid
+classDiagram
+    direction TB
+
+    class ServiceOps
+    class OpsCompanyManagement
+    class OpsTeamManagement
+    class OpsUsageReports
+    class OpsSupport
+
+    ServiceOps --> OpsCompanyManagement
+    ServiceOps --> OpsTeamManagement
+    ServiceOps --> OpsUsageReports
+    ServiceOps --> OpsSupport
+```
+
+`apps/operator/src/features/service-ops/ServiceOps.tsx`는 선택한 메뉴에 따라 운영 화면을 구성한다.
+
+| 화면 또는 모듈 | 제공 기능 |
+|---|---|
+| `OpsCompanyManagement` | 회사 목록 조회, 회사 등록, 관리자 복구, 회사 삭제 |
+| `OpsTeamManagement` | 팀과 소속 구성원 관리 |
+| `OpsUsageReports.tsx` | `OpsAiReports`는 AI 사용량을, `OpsStorageReports`는 저장량을 표시한다. |
+| `OpsSupport` | 고객 문의 조회와 답변 |
+
+운영자 API의 `setOpsCompanyMembership`과 `getOpsCompanyUsage`는 현재 운영자 화면에서 호출하지 않는다. 회사 관리자는 사용자 앱의 `/admin`에서 구성원과 회사별 사용량을 관리한다.
 
 ### 서비스 운영 관리 책임
 
@@ -762,12 +841,13 @@ classDiagram
 | 모듈 | 기존 UC 그룹 | 핵심 상세 설계 |
 |---|---|---|
 | auth / settings | UC-00-01~10, UC-05-11, UC-06-05 | 세션·연동·설정·부재·가이드, 표시 방식 |
-| workflow / document | UC-01-01~12, UC-00-07 | 예약·슬롯·Job·실제 입력/파일·추적 |
+| workflow / document | UC-01-01~12, UC-00-07, UC-09-05 | 예약·슬롯·Job·실제 입력/파일·추적 |
 | transcription | UC-02-01~05, UC-05-13 | 녹음·전사·단어집 |
-| report / review | UC-03-01~03, UC-04-01~15 | 정식/임시 버전·AI·결재·PDF |
+| report / review | UC-03-01~03, UC-04-01~15, UC-04-22 | 정식/임시 버전·AI·개인 완료·결재·PDF |
 | delivery | UC-04-16~21 | 승인별 메시지·목적지·수신 |
 | evidence / reminder | UC-05-01~12 | 규칙 및 독립 사람 판정·요청·알림·정정 |
 | lifecycle | UC-06-01~09 | 백업·복원·삭제·탈퇴 |
+| 회사 관리 / 서비스 운영 | UC-09-01~05, SQ-17 | 회사 관리, 자료 접근, 업무 인계와 예약 재배정 |
 
 정책·상태·데이터·HTTP 계약은 연결된 원본을 따른다. 실제 ORM/Repository, Pydantic 모델·타입 생성 및 테스트는 구현 후 검증한다.
 
@@ -776,6 +856,7 @@ classDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.17 | 2026-12-21 | 실행별 슬롯과 회사 인계, 입력 역할, 생성·검수 계약, PDF 출력, 개인 완료와 사용자·운영자 앱 구성 반영 |
 | 1.16 | 2026-12-17 | 개인 전용 owner 확인과 불변 맥락 판정 책임 반영 |
 | 1.15 | 2026-12-16 | 공통 분류 정책 서비스·요청·감사 책임과 기존 권한 결합 반영 |
 | 1.14 | 2026-12-03 | 닉네임·개인 양식·고객 지원·팀 부재 조회 책임 반영 |
