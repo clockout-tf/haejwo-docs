@@ -1,102 +1,128 @@
-# Google OAuth 테스트·스테이징 연결
+# Google OAuth 설정 및 연동 검증
 
 ## 문서 정보
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.1 |
-| 갱신일 | 2026-11-30 |
-| 책임 | Google OAuth 설정·동의 및 환경 연결 절차 |
-| 기준 | [ADR-001 Google OAuth 및 인증 방식](adr/ADR-001.md), [기술 스택 v1.13](tech-stack.md) |
-| 상태 | 현행 설계 기준 |
+| 현재 버전 | 1.2 |
+| 갱신일 | 2026-12-21 |
+| 책임 | 회원 앱과 운영 콘솔의 Google 인증, 추가 권한 동의 및 환경 설정 |
+| 기준 | [ADR-001](adr/ADR-001.md) · [ADR-024](adr/ADR-024.md) · [ADR-034](adr/ADR-034.md) · [ADR-040](adr/ADR-040.md) · [기술 스택 v1.17](tech-stack.md) · [API 계약](api.md) |
 
----
+회원 앱과 운영 콘솔에는 서로 다른 Google 웹 애플리케이션 클라이언트를 사용한다. 회원 앱은 로그인과 선택한 외부 서비스 권한을 요청한다. 운영 콘솔은 신원만 확인한다.
 
-## 1. 기존 Google OAuth JSON 사용 (권장: 런타임 파일)
+## 1. 실행 환경 선택
 
-Google Cloud Console에서 받은 **웹 애플리케이션용** OAuth JSON을 백엔드 루트의 아래 위치에만 보관한다. 이 파일은 전달 ZIP이나 Git에 넣지 않는다.
+| 목적 | BE 구성 파일 | APP_ENV | USE_TEST_ADAPTERS | 연동 범위 |
+|---|---|---|---|---|
+| 가상 계정 시험 | [compose.yaml](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/compose.yaml) | `test` | `true` | 테스트 어댑터 |
+| 개발 | [compose.development.yaml](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/compose.development.yaml) | `development` | `false` | AWS 없이 실제 외부 서비스 연결 |
+| 통합 검증 | [compose.integration.yaml](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/compose.integration.yaml) | `development` | `false` | 실제 외부 서비스와 AWS 연결 |
+| 운영 | [compose.production.yaml](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/compose.production.yaml) | `production` | `false` | 회원 API와 운영자 API 분리 |
 
-```text
-backend/
-  .local/
-    google-oauth.json
-```
+FE 저장소의 [scripts/run_integrated.sh](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/scripts/run_integrated.sh)는 기본 Compose로 가상 계정 환경을 실행한다. 이 환경에는 실제 Google 인증 정보를 넣지 않는다.
 
-호스트 직접 실행 시 소유자 전용 권한으로 제한한다. 컨테이너 실행 시 UID 10001에 필요한 읽기 권한만 안전하게 부여하고 실제 mount에서 확인한다. 이미 준비된 파일을 덮어쓰지 않는다. `.local/`, `.env.*`, Google `client_secret*.json`, `secrets/`는 양쪽 Git·Docker 빌드 컨텍스트 제외 규칙에 포함한다. `.env.example`만 Git에서 예외로 허용한다.
+개발과 통합 검증에서는 `INTEGRATION_ORIGIN`에 브라우저로 접속할 HTTPS 출처를 설정한다. 운영 자료와 분리된 시험 계정, DB, 저장소를 사용한다. 별도 스테이징 구성에는 `APP_ENV=staging`을 적용한다. 실제 연동 환경에서는 `COOKIE_SECURE=true`로 설정한다.
 
-**Docker(실제 스테이징의 JSON 대안)**: 기존 실제 스테이징 Compose를 기준으로 `compose.google-secrets.yaml`을 추가한다. 기본 파일 경로는 백엔드 루트 상대 경로 `.local/google-oauth.json`이며 필요 시 `GOOGLE_OAUTH_JSON_PATH`로 지정한다. 다음 예시의 `compose.staging.yaml`은 인프라 담당자가 제공한 실제 스테이징 구성 파일명으로 바꾼다.
+## 2. 앱별 클라이언트와 콜백 등록
 
-```sh
-# backend/에서 실행. 실제 스테이징 설정이 준비된 경우에만.
-docker compose -f compose.staging.yaml -f compose.google-secrets.yaml config --quiet
-# 구성·권한 승인 후 아래 명령으로 실제 서비스에 적용.
-docker compose -f compose.staging.yaml -f compose.google-secrets.yaml up -d
-```
+1. Google Cloud Console에서 회원 앱과 운영 콘솔에 각각 웹 애플리케이션 클라이언트를 준비한다.
+2. 시험에 사용할 계정이 동의 화면의 테스트 사용자에 포함되는지 확인한다. 회원 앱에서 사용할 Drive와 Gmail API를 활성화한다.
+3. 아래 예시의 도메인을 실제 호스트로 바꾼다. 각 클라이언트에 해당 콜백 URI를 등록한다.
 
-Compose secret은 `/run/secrets/google_oauth_client`에 읽기 전용으로 연결된다. `GOOGLE_OAUTH_CLIENT_FILE`은 그 컨테이너 내부 경로다. Config가 시작할 때 JSON의 `web.client_id` 및 `web.client_secret`을 읽는다. 실제 값은 Dockerfile, build arg, 브라우저, 소스 코드에 넣지 않는다. 기존 ID/SECRET 환경변수 값은 비우거나 제거한다.
+| 설정 | 회원 앱 | 운영 콘솔 |
+|---|---|---|
+| `API_SURFACE` | `member` (기본값) | `operator` |
+| `ORIGIN` | `https://member.example.com` | `https://ops.example.com` |
+| `MEMBER_ORIGIN` | 설정하지 않음 | `https://member.example.com` |
+| 로그인 시작 | `POST /api/v1/auth/google/start` | `POST /api/v1/ops/auth/google/start` |
+| 승인된 리디렉션 URI | `https://member.example.com/api/v1/auth/google/callback` | `https://ops.example.com/api/v1/ops/auth/google/callback` |
+| 운영 세션 쿠키 | `haejwo_session` | `__Host-haejwo_ops` |
+| Redis 상태 키 접두사 | `oauth:` | `operator-oauth:` |
 
-파일 방식과 직접 환경변수 방식의 중복 설정, 파일 누락/형식 오류 및 `APP_ENV=test` 또는 `USE_TEST_ADAPTERS=true`에서의 파일 사용은 시작 오류로 처리한다. 실제 Google 권한, KMS, 스테이징 HTTPS 및 OAuth 검증은 별도이다.
+서버는 [앱 구분과 출처 설정](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/app/core/config.py)을 사용해 콜백 URI를 생성한다. JSON의 `redirect_uris`에서 출처를 선택하지 않는다. 스테이징과 운영에서는 서로 다른 HTTPS 호스트를 사용한다. `ORIGIN`에서 경로, 마지막 슬래시, 쿼리와 프래그먼트를 제외한다.
 
-**호스트에서 직접 실행**: 비밀 파일을 사용하려면 백엔드 `.env` 또는 프로세스 환경변수에 아래 설정을 둔다. Docker 컨테이너에서는 호스트 경로가 아닌 Compose가 지정하는 `/run/secrets/google_oauth_client`를 사용한다.
+## 3. 인증 정보 주입
 
-```dotenv
-GOOGLE_OAUTH_CLIENT_FILE=.local/google-oauth.json
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-ORIGIN=https://<스테이징-공개-도메인>
-COOKIE_SECURE=true
-USE_TEST_ADAPTERS=false
-APP_ENV=production
-```
+서비스마다 한 가지 방식을 선택한다. 비밀값은 서버 실행 시에만 제공한다. Git, 전달 ZIP, Docker 빌드 컨텍스트, 브라우저 코드와 로그에서 제외한다.
 
-기존 직접 환경변수 주입 방식도 그대로 지원한다. 그 방식을 선택하면 `GOOGLE_OAUTH_CLIENT_FILE`은 비우고 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`을 서버 비밀 관리 체계에서 주입한다. JSON의 `installed` 형식(데스크톱 클라이언트)이나 서비스 계정 JSON은 웹 로그인용으로 사용할 수 없다. 파일 원문·비밀을 공유하거나 로그로 출력하지 않는다.
+### 3.1 개별 비밀 파일
 
-`ORIGIN`은 브라우저가 접근하는 단일 HTTPS Gateway 출처(마지막 슬래시 없음)다. Google OAuth 클라이언트에 아래 정확한 승인된 리디렉션 URI를 등록한다.
+개발과 통합 검증에서는 `INTEGRATION_SECRETS_DIR` 아래에 `google_client_id`와 `google_client_secret`을 둔다. 운영 Compose에는 다음 변수를 설정한다. 파일 변수에는 호스트의 파일 경로를 지정한다.
 
-```text
-https://<스테이징-공개-도메인>/api/v1/auth/google/callback
-```
+| 용도 | 회원 서비스 | 운영자 서비스 |
+|---|---|---|
+| 공개 출처 | `HAEJWO_ORIGIN` | `HAEJWO_OPERATOR_ORIGIN` |
+| 클라이언트 ID 파일 | `HAEJWO_GOOGLE_CLIENT_ID_FILE` | `HAEJWO_OPERATOR_GOOGLE_CLIENT_ID_FILE` |
+| 클라이언트 비밀 파일 | `HAEJWO_GOOGLE_CLIENT_SECRET_FILE` | `HAEJWO_OPERATOR_GOOGLE_CLIENT_SECRET_FILE` |
+| 세션 비밀 파일 | `HAEJWO_SESSION_SECRET_FILE` | `HAEJWO_OPERATOR_SESSION_SECRET_FILE` |
 
-동의 화면의 테스트 사용자와 Drive/Gmail API 활성화 여부를 확인한다. JSON의 `redirect_uris`를 사용하여 출처를 결정하지 않고 설정의 `ORIGIN`으로 콜백 URI를 생성한다. 서버가 필요한 목적별 권한만 요청하는 기존 정책은 변경하지 않았다.
+운영 Compose는 `operator-api`의 `MEMBER_ORIGIN`에 `HAEJWO_ORIGIN`을 전달한다. 각 컨테이너는 자신의 `/run/secrets`에서 `google_client_id`, `google_client_secret`, `session_secret`을 읽는다.
 
-## 2. 가상 계정 환경과 실제 연동 환경 구분
+### 3.2 웹 OAuth JSON
 
-기존 `compose.yaml`과 `scripts/run_integrated.sh`는 `APP_ENV=test`, `USE_TEST_ADAPTERS=true`, 테스트 DB/Redis/ES 및 가상 계정으로 실행한다. `.env`에 OAuth 자격증명만 추가해도 기본 Compose가 실제 연동 환경으로 바뀌지는 않는다. 실제 스테이징은 별도 인프라 설정에서 API·Worker·Beat에 동일한 필요한 환경변수를 주입한다.
+호스트에서 직접 실행할 때는 BE 루트의 `.local/google-oauth.json`에 웹 클라이언트 파일을 보관하고 `GOOGLE_OAUTH_CLIENT_FILE=.local/google-oauth.json`을 설정한다. 파일은 소유자만 읽도록 제한한다. 서버는 시작할 때 `web.client_id`와 `web.client_secret`을 읽는다. 데스크톱용 `installed` JSON과 서비스 계정 키는 사용할 수 없다.
 
-`compose.google-secrets.yaml`은 실제 스테이징용 Compose 위에 병합하는 secret 오버레이이며, 가상 계정용 `compose.yaml`과 병합하지 않는다. 기존 운영·스테이징 Compose에는 api/worker/worker-long/worker-control/beat의 실제 image 또는 build와 command가 정의되어 있어야 한다. 독립적인 운영 인프라 Compose를 제공하는 파일은 아니다.
+별도 스테이징 구성에서 [compose.google-secrets.yaml](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/compose.google-secrets.yaml)을 사용할 때는 다음 사항을 확인한다.
 
-스테이징에는 실제 PostgreSQL/Redis/ES, S3와 KMS 키 및 IAM, 강한 세션 비밀, 승인 양식 등이 필요하다. 선정 모델 사용 시 필요한 설정도 검증한다. [인프라·보안 연동 계약](system-architecture.md)을 참고한다. 이전 코드 스냅샷에서 `.env.example` 복구가 필요한 것으로 기록되었다. 현재 저장소 상태와 실행 경로는 코드 저장소에서 확인한다.
+- 호스트 파일의 기본 경로는 `.local/google-oauth.json`이다. 경로를 변경하려면 `GOOGLE_OAUTH_JSON_PATH`를 지정한다.
+- 컨테이너에서 `GOOGLE_OAUTH_CLIENT_FILE`은 `/run/secrets/google_oauth_client`를 가리킨다. 실행 사용자에게 읽기 권한이 있는지 확인한다.
+- 오버레이는 `api`, `worker`, `worker-long`, `worker-control`, `beat`에 적용된다. 운영자 API와 STT Worker는 해당 목록에 없다. 필요한 설정은 배포 구성에서 별도로 확인한다.
+- 기본 테스트 Compose나 개별 Google 비밀 파일을 이미 주입하는 구성에 이 오버레이를 중복 적용하지 않는다.
 
-운영 DB와 실제 업무 자료를 사용하지 않는 격리된 계정·버킷·DB에서 먼저 검사한다.
+### 3.3 서버 환경변수
 
-## 3. 알림 자산
+서버의 비밀 관리 체계에서 `GOOGLE_CLIENT_ID`와 `GOOGLE_CLIENT_SECRET`을 함께 주입한다. `GOOGLE_OAUTH_CLIENT_FILE`은 비워 둔다.
 
-Slack·Discord 마스코트의 공개 HTTPS 자산 설정은 [시스템 구조의 증빙 및 리마인드](system-architecture.md#25-증빙-및-리마인드-df-05)을 따른다.
+JSON 파일과 ID·비밀값을 함께 지정하거나 파일을 읽거나 해석할 수 없으면 서버 시작에 실패한다. `APP_ENV=test` 또는 `USE_TEST_ADAPTERS=true`에서도 JSON 파일을 사용할 수 없다. DB, Redis, 검색, 저장소와 키 관리 설정은 [시스템 구조](system-architecture.md)와 해당 Compose 파일을 따른다.
 
-## 4. 확인할 것
+## 4. 로그인과 추가 동의
 
-Google 로그인 시작 및 콜백, 세션 쿠키, `/api/v1/me`, 필요 권한의 동의 및 회수, 실제 Drive/Gmail, 외부 마스코트 접근을 확인한다. 개발/스테이징 UX 수정만으로 보안 검증 또는 Gate A/B 통과를 의미하지 않는다. 기존 `/privacy`는 운영 연락처·처리자 등 확정이 필요한 정책 초안이다. 실제 운영 공개·실사용 전 별도 승인을 완료한다.
+회원은 [로그인 화면](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/src/features/auth/AuthFeature.tsx)의 **추가 연결 권한 선택**에서 필요한 항목을 고른다. 기본 선택은 `identity`다. 로그인 후에는 [마이페이지](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/src/features/settings/SettingsFeature.tsx)에서 권한별로 연결하거나 다시 승인할 수 있다.
 
-## 5. 현재 운영 Compose 및 브라우저 결합 계약
+| 요청 키 | Google 범위 | 용도 |
+|---|---|---|
+| `identity` | `openid email profile` | 신원 확인 |
+| `drive_read` | `https://www.googleapis.com/auth/drive.readonly` | Drive 자료 조회·수집 |
+| `drive_write` | `https://www.googleapis.com/auth/drive.file` | 승인본과 백업 저장 |
+| `gmail_send` | `https://www.googleapis.com/auth/gmail.send` | 보고서 이메일 발송 |
 
-`backend/compose.production.yaml`은 JSON 오버레이와 달리 개별 Google ID·secret 파일을 `/run/secrets`로 공급하는 예시다. 실제 운영 구성은 개별 파일 방식 또는 JSON 방식 중 하나만 선택한다. 운영 설정의 비밀 디렉터리·필수 파일명은 Compose 원본을 확인하고 관리자 승인 후 마련한다. 해당 오버레이를 운영 Compose에 무조건 병합하지 않는다.
+| 요청 설정 | 회원 앱 | 운영 콘솔 |
+|---|---|---|
+| `access_type` | `offline` | `online` |
+| `include_granted_scopes` | `true` | `false` |
+| `prompt` | `consent` | `select_account` |
+| `return_to` | 앱 내부 경로 | `/` |
 
-실제 스테이징에서 OAuth 최초 브라우저 결합·일회성 state·만료·재사용 거절 및 설정 누락 오류를 검증한다. 쿠키 이름·수명·Redis 저장·HTTP 오류 계약은 [API 1절](api.md#1-공통-통신-계약)이 기준이다. 이 안내서는 인증 계약을 별도로 정의하지 않는다. 이전 코드의 보안 회귀 테스트는 실환경에서 재실행해야 한다.
+운영 콘솔은 `requested_scopes`에 `identity`만 허용한다. 서버는 Google 계정 식별자로 기존 활성 회원을 찾고 `service_operator_grants`의 활성 운영 권한을 검사한다. 운영 로그인은 계정을 생성하거나 회원의 Drive·Gmail 인증 정보를 변경하지 않는다. 고객 지원용 Gmail 발송 자격증명은 별도로 관리한다.
 
-## 서비스 관리자와 팀 권한
+Google 도메인, 이메일, 회사 또는 직급으로 운영자나 팀 관리자 권한을 자동 부여하지 않는다. 팀 권한은 팀 멤버십에서 확인한다.
 
-Google OAuth는 신원 확인 및 외부 연동 동의만 담당한다. Google Workspace 도메인·회사·직급·이메일로 서비스 관리자나 팀 관리자 권한을 자동 부여하지 않는다. 서버의 `service_operator_grants` 및 기존 팀 멤버십에서 별도로 확인한다. 운영 권한 부여·회수는 배포 운영 절차이며 웹 OAuth 흐름에 관리자 승격 단계를 추가하지 않는다.
+## 5. 연결 확인과 오류 진단
 
-`/privacy`, `/terms`, `/support`, `/status`의 정책·연락처·공지 내용은 실제 운영 책임자 승인 후 게시한다. 관련 시험은 AT-37~42 및 기존 OAuth 인수 조건에 연결한다.
+1. 앱별 로그인 시작 요청과 콜백 주소를 확인한다. 콜백이 일치하지 않으면 클라이언트가 속한 앱, `ORIGIN`, 등록한 URI를 대조한다.
+2. [인증 처리](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/app/modules/auth/oauth.py)에서 PKCE S256과 브라우저 결합을 확인한다. 서버는 Redis에 상태를 600초 동안 저장하고 한 번만 소비한다. 만료·재사용 또는 브라우저 불일치로 `OAUTH_STATE_INVALID`가 발생하면 같은 브라우저에서 로그인을 다시 시작한다.
+3. 서버는 ID 토큰의 서명, 발급자, 대상 클라이언트, 만료 시각과 `nonce`를 검증한다. 로그인 후 [앱별 세션 쿠키](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/app/core/surface.py)를 확인한다. 회원 앱에서는 `GET /api/v1/me`로 로그인 계정을 확인한다.
+4. 회원 앱에서 `OAUTH_SCOPE_REQUIRED`가 발생하면 해당 기능에 필요한 [권한](https://github.com/clockout-tf/haejwo-be/blob/557c2f131a97e28549d34d3503431730d0ac2512/app/modules/auth/service.py)을 다시 승인한다. 운영 로그인에서 `ACCESS_DENIED`가 발생하면 기존 계정의 활성 상태와 운영 권한을 확인한다.
 
+## 6. 확인된 연동 결과
+
+| 항목 | 확인 범위 | 근거 |
+|---|---|---|
+| 회원 로그인 | 실제 Google 계정 로그인 | [BE #251](https://github.com/clockout-tf/haejwo-be/issues/251#issuecomment-7859305694) |
+| Drive 입력 | 실제 폴더에서 자료 수집 | [AT-01 · BE #130](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) |
+| Drive 저장 | PDF 저장·재조회·삭제 | [BE #311](https://github.com/clockout-tf/haejwo-be/issues/311#issuecomment-7859306538) |
+| Gmail 전달 | 발송 접수와 첨부 PDF 수신·열람 | [AT-13 · 발송](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) · [수신](https://github.com/clockout-tf/haejwo-be/issues/251#issuecomment-7859305694) |
+| 앱 격리 | 두 앱의 독립 빌드와 실행 | [AT-22 · FE CI](https://github.com/clockout-tf/haejwo-fe/actions/runs/50724527830) |
+
+[상세 기능 명세서 13절](feature-specification.md#13-인수-기준-및-검증-계획)의 AT-14는 Drive 백업 무결성, AT-37은 운영 권한 회수 후 조회 취소와 캐시 제거를 다룬다. 위 결과로 운영자의 실제 Google 로그인, 모든 권한 철회 시나리오 또는 Google 공개 운영 심사 통과를 판정하지 않는다.
+
+공개 정책과 연락처는 운영 책임자의 승인을 확인한 뒤 게시한다. Slack·Discord 알림 자산은 [시스템 구조](system-architecture.md)에서 관리한다.
 
 ## 버전 이력
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.2 | 2026-12-21 | 회원·운영자 OAuth 분리, 환경별 비밀 주입, 추가 동의와 실제 검증 근거 반영 |
 | 1.1 | 2026-11-30 | 고정 파일명·운영 권한 분리와 ADR 참조 정리 |
 | 1.0 R1 | 2026-11-30 | 직전 설계·R1 문서 편집 기준 |
-
-## 운영 로그인 분리
-
-운영 콘솔은 사내 호스트와 전용 Google OAuth 클라이언트를 사용한다. 신원 확인 후 기존 계정의 활성 운영 권한을 검사하고 회원과 별도의 쿠키·OAuth state·세션을 발급한다. 운영 로그인은 회원의 Drive·Gmail 자격증명을 변경하지 않는다. 운영용 Gmail 발송 자격증명은 로그인에 사용하는 신원 확인과 구분한다. 실제 호스트와 클라이언트 값은 배포 환경에서 설정한다. [ADR-024](adr/ADR-024.md)
