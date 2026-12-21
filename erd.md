@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.24 |
-| 갱신일 | 2026-12-19 |
+| 현재 버전 | 1.25 |
+| 갱신일 | 2026-12-21 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.37](api.md), [OpenAPI 1.23.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준      | [상세 기능 명세 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -213,13 +213,13 @@ erDiagram
 
 ### 고객 문의 대화 — `support_messages`
 
-UUID 기본 키, `ticket_id`(support_tickets FK), 작성자 식별자(users FK, 삭제 시 NULL), 작성 주체(user·operator), 내용, `created_at`, `expires_at`, `access_state`를 가진다. 답변의 보존 기한은 문의 최초 등록부터 90일인 문의 기한을 따른다. 답변 작성은 문의 기한을 연장하지 않는다. 추가 메시지와 종료 기능은 제공하지 않는다. 문의의 내용은 애플리케이션 로그·관측 정보에 포함하지 않는다.
+UUID 기본 키, `ticket_id`(support_tickets FK), 작성자 `author_id`(uuid, NULL 허용, FK `users.id` ON DELETE SET NULL), 작성 주체 `author_kind`(text, NOT NULL, user·operator), 내용, `created_at`, `expires_at`, `access_state`를 가진다. 답변의 보존 기한은 문의 최초 등록부터 90일인 문의 기한을 따른다. 답변 작성은 문의 기한을 연장하지 않는다. 추가 메시지와 종료 기능은 제공하지 않는다. 문의의 내용은 애플리케이션 로그·관측 정보에 포함하지 않는다.
 
 <a id="table-support_email_deliveries"></a>
 
 ### 고객 문의 답변 발송 — `support_email_deliveries`
 
-운영자 답변 하나당 발송 기록 하나를 가진다. UUID 기본 키, 답변 메시지 FK(유일), 보호된 수신 주소, 발송 상태(pending·sending·accepted·unknown·failed), 제공자 메시지 식별자, `created_at`, `updated_at`, `expires_at`, `access_state`를 보관한다. 답변 저장과 발송 Job 등록은 같은 트랜잭션에서 확정한다. 발송 결과가 불명확하면 자동 재전송하지 않는다. 발송 기록의 기한은 문의 기한을 따른다. 문의 만료·삭제나 작성자 탈퇴 시 답변, 수신 주소와 관련 발송 작업을 함께 정리한다. 이 종속 보존은 고객 문의에만 적용한다. 상세 실행권·복구 계약은 [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)에서 검증한다.
+운영자 답변 하나당 발송 기록 하나를 가진다. UUID 기본 키, 답변 메시지 FK(유일), 암호화한 수신 주소 `recipient_ciphertext`(text, NOT NULL), 발송 상태(pending·sending·accepted·unknown·failed), 제공자 메시지 식별자 `provider_id`(text, NULL 허용), `created_at`, `updated_at`, `expires_at`, `access_state`를 보관한다. 답변 저장과 발송 Job 등록은 같은 트랜잭션에서 확정한다. 발송 결과가 불명확하면 자동 재전송하지 않는다. 발송 기록의 기한은 문의 기한을 따른다. 문의 만료·삭제나 작성자 탈퇴 시 답변, 수신 주소와 관련 발송 작업을 함께 정리한다. 이 종속 보존은 고객 문의에만 적용한다. 상세 실행권·복구 계약은 [BE #135](https://github.com/clockout-tf/haejwo-be/issues/135)에서 검증한다.
 
 <a id="table-sessions"></a>
 
@@ -632,7 +632,7 @@ erDiagram
 ```mermaid
 erDiagram
     USERS ||--o{ WORKFLOWS : "소유"
-    USERS ||--o| ACTIVE_SLOTS : "실행 제한"
+    USERS ||--o{ ACTIVE_SLOTS : "실행"
     USERS ||--o{ SCHEDULES : "소유"
     SCHEDULES ||--o{ SCHEDULE_OCCURRENCES : "회차 생성"
     WORKFLOWS ||--o{ WORKFLOW_RUNS : "작성 실행"
@@ -688,6 +688,9 @@ erDiagram
 erDiagram
     workflow_runs {
         uuid id PK "업무의 작성 실행 식별자"
+        text resume_status "재개할 상태 · NULL 허용"
+        text resume_blocked_stage "재개할 차단 단계 · NULL 허용"
+        boolean resume_slot_held "차단 전 슬롯 보유 여부 · NULL 허용"
         uuid workflow_id FK "업무 식별자 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         uuid owner_id FK "개인 소유 사용자 식별자 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         text kind "대상 또는 작업 종류 · 활성 기록 필수, 최소 관계 행 NULL 허용"
@@ -734,9 +737,12 @@ erDiagram
 
 ```mermaid
 erDiagram
+    users ||--o{ active_slots : "실행"
+    workflow_runs ||--o| active_slots : "점유"
+
     active_slots {
-        uuid owner_id PK, FK "개인 소유 사용자 식별자"
-        uuid run_id FK "작성 실행 식별자"
+        uuid owner_id PK, FK "실행 사용자 식별자"
+        uuid run_id PK, FK, UK "작성 실행 식별자"
         timestamptz acquired_at "획득 시각"
     }
 ```
@@ -748,9 +754,9 @@ erDiagram
 | `owner_id` → [`users`](#table-users).`id`               | RESTRICT  | 불허 | 현재 유효한 관계가 필요한 행. 부모 물리 삭제 전 해당 권한/활성 조작을 종료하고 정리. |
 | `run_id` → [`workflow_runs`](#table-workflow_runs).`id` | RESTRICT  | 불허 | 작성 실행 만료·종료와 슬롯 해제를 함께 커밋. 후속 승인 Job은 독립.                   |
 
-- UQ(run_id); 소유자 일치.
-- 획득/해제는 사용자 행 잠금과 트랜잭션.
-- 승인 전 run만 보유, 슬롯 없는 타인 검토·후속 작업 가능.
+- 기본 키는 `(owner_id, run_id)`다. `UNIQUE(run_id)`로 실행당 슬롯을 하나로 제한한다.
+- 서버는 사용자 행을 잠그고 실행 상태와 슬롯을 같은 트랜잭션에서 변경한다. 승인하거나 종료한 실행의 슬롯만 해제한다.
+- 사용자는 여러 수동 업무를 동시에 진행할 수 있다. 사용자당 LLM 동시 실행은 1개로 제한한다. 다른 사람의 검토와 후속 작업에는 작성 슬롯이 필요하지 않다.
 
 <a id="table-schedules"></a>
 
@@ -954,6 +960,8 @@ erDiagram
 
 ### 브라우저 PC 파일 조작 요청 — `pc_commands`
 
+회사 PC 자동 수집의 `list`·`read` 작업은 `jobs.input_ref.company_pc_policy_snapshot`에 지정 버전(`designation_version`)과 기밀 정책 버전(`classification_policy_version`)을 저장한다. 서버는 명령 인수와 결과 반영 시 출처, 기기, 소유자, 권한과 두 버전을 다시 확인한다. 이 값은 작업의 JSON 데이터이며 `pc_commands`에 별도 지정 외래 키를 두지 않는다.
+
 담당: `workflow`
 
 ```mermaid
@@ -964,9 +972,6 @@ erDiagram
         uuid job_id FK "서버 작업 식별자"
         uuid device_id FK "기기 식별자 · 참조 삭제 후 NULL 허용"
         uuid source_id FK "자료 출처 식별자 · 참조 삭제 후 NULL 허용"
-        uuid company_pc_input_source_id FK "회사별 개인 PC 입력 출처 지정 · NULL 허용"
-        bigint designation_version "claim 시 검증한 지정 버전 · NULL 허용"
-        bigint classification_policy_version "claim 시 검증한 회사 등급 기본값 버전 · NULL 허용"
         text action "조치"
         text status "브라우저 PC 파일 조작 요청의 처리 상태"
         text command_key "PC 조작 중복 방지 키"
@@ -988,7 +993,6 @@ erDiagram
 | `job_id` → [`jobs`](#table-jobs).`id`          | RESTRICT  | 불허              | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 | `device_id` → [`devices`](#table-devices).`id` | SET NULL  | 참조 해제 시 허용 | 기기 연결 해제 시 실행권 무효화. 시작된 쓰기는 결과 대조만 허용.                                       |
 | `source_id` → [`sources`](#table-sources).`id` | SET NULL  | 참조 해제 시 허용 | 해제·삭제 후 PC 새 조작 금지. 이미 시작한 외부 효과는 별도 확인.                                       |
-| `company_pc_input_source_id` → `company_pc_input_sources.id` | RESTRICT | 불허 | 회사 PC 출처 명령은 지정·회사·owner·정책 버전 스냅샷을 claim과 결과 commit에서 재검사한다. |
 
 - UQ(command_key), action list/read/check/write.
 - 활성 기기·사용자·권한 검사.
@@ -1315,7 +1319,6 @@ erDiagram
         text input_key "선택한 입력 자료 중복 방지 키"
         text source_kind "실제 입력 자료의 출처 종류"
         uuid document_version_id FK "원본 문서 버전 식별자 · NULL 허용"
-        uuid company_document_version_id FK "명시 선택한 회사 라이브러리 원본 버전 · NULL 허용"
         uuid transcript_id FK "전사 식별자 · NULL 허용"
         text status "실제 선택 입력 자료의 처리 상태"
         text error_code "실패 원인 식별 코드 · NULL 허용"
@@ -1340,7 +1343,6 @@ erDiagram
 | ---------------------------------------------------------------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------ |
 | `run_id` → [`workflow_runs`](#table-workflow_runs).`id`                      | RESTRICT  | 불허 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 | `document_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL  | 허용 | 필요한 입력을 실패/해결 대기로 변경. 제외된 입력은 다시 valid로 만들지 않음.                           |
-| `company_document_version_id` → [`document_versions`](#table-document_versions).`id` | SET NULL | 허용 | 회사 라이브러리 원본 접근이 끊기면 새 수집·계산을 중단하고 같은 회차의 보완/재개를 요청한다. |
 | `transcript_id` → [`transcripts`](#table-transcripts).`id`                   | SET NULL  | 허용 | 전사 근거가 사라지면 필요한 입력만 해결 대기. 성공 초안은 재생성하지 않음.                             |
 | `source_id` → [`sources`](#table-sources).`id`                               | SET NULL  | 허용 | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 | `upload_id` → [`upload_reservations`](#table-upload_reservations).`id`       | SET NULL  | 허용 | 업로드 임시 예약 삭제로 확정 원본 참조를 다시 지우지 않는다.                                           |
@@ -1352,7 +1354,8 @@ erDiagram
 - 보고서당 자료 20개 한도, 녹음 조각은 입력 자료 개수로 각각 세지 않는다.
 - 동시 추가·역할 집합 교체는 run 잠금. PATCH는 이미 같은 Run에 저장된 ID만 대상으로 한 역할의 전체 멤버십을 대체한다. 빠진 이전 ID는 role_id만 NULL로 해제하고 Item·원본·근거·source·owner 관계를 유지하며 새 행을 만들지 않는다. ID들은 같은 run_id에 속하고 제외·inaccessible 상태가 아니어야 한다. 역할별 파일은 최대 하나이며 고정 양식의 format/schema/required column/key/time/duplicate 규칙을 검증한다. expected_state_version과 현재 write authority·source access·content digest를 직렬화 경계에서 재확인해 all-or-none으로 반영한다. 실제 변화는 Run state_version을 한 번 증가시키며 no-op은 증가시키지 않는다. 생성 snapshot 후 role_id 변경 금지.
 - 실패 원인 보존.
-- 생성 경계에서 drive/pc는 소유·종류·활성 상태의 `source_id`와 `external_id`, direct는 `client_filename`, recording은 같은 실행에 속한 `recording_id`, company_library는 회사 소유·동일 owner 범위의 `company_document_version_id`를 필수 검증한다. 역할 연결은 고정 양식 버전의 `role_id`와 허용 형식·열로 검사한다. 명시 제외 경계는 신뢰된 수행자와 `excluded_at`을 함께 기록한다. DB CHECK는 출처 종류, 상태·제외 시각 및 valid 상태의 본문/전사 참조 일관성을 검증한다. 참조 FK는 부모 물리 삭제 시 `SET NULL`을 허용하므로 CHECK에서 필수로 만들지 않는다. `excluded_by`가 NULL이어도 제외 사실과 시각은 유지한다. `input_items`는 필수 `run_id` 참조가 남아 있는 동안 만료 삭제를 대기하며, 자체 최소 행으로 축소하지 않는다. 생성 snapshot 후 입력 변경 금지. upload_id는 예약 연결 후 기록하고 역참조는 명시적으로 해제한다.
+- `source_kind=company_library`이면 서버는 요청의 `company_document_version_id`로 회사 소유권과 접근 권한을 검증한다. 실행과 같은 회사의 버전 ID를 `input_items.document_version_id`에 저장한다. 원본 접근을 잃으면 새 수집과 계산을 중단한다.
+- 생성 경계에서 drive/pc는 소유·종류·활성 상태의 `source_id`와 `external_id`, direct는 `client_filename`, recording은 같은 실행에 속한 `recording_id`를 필수 검증한다. 역할 연결은 고정 양식 버전의 `role_id`와 허용 형식·열로 검사한다. 명시 제외 경계는 신뢰된 수행자와 `excluded_at`을 함께 기록한다. DB CHECK는 출처 종류, 상태·제외 시각 및 valid 상태의 본문/전사 참조 일관성을 검증한다. 참조 FK는 부모 물리 삭제 시 `SET NULL`을 허용하므로 CHECK에서 필수로 만들지 않는다. `excluded_by`가 NULL이어도 제외 사실과 시각은 유지한다. `input_items`는 필수 `run_id` 참조가 남아 있는 동안 만료 삭제를 대기하며, 자체 최소 행으로 축소하지 않는다. 생성 snapshot 후 입력 변경 금지. upload_id는 예약 연결 후 기록하고 역참조는 명시적으로 해제한다.
 - 같은 실행에서 정규화 전 원본 바이트의 SHA-256이 같으면 계산 입력은 한 번만 집계하지만 각 `input_items`·source·owner·권한·근거 출처는 유지한다. 이는 기존 독립 논리 파일 참조별 저장량 산정을 변경하지 않는다. 서로 다른 바이트의 입력은 별도 버전으로 남기고, 교차 파일 업무 레코드는 고정 업무 키·계산 규칙으로 중복 제거한다. 불명확하면 입력 준비를 보류한다.
 - 보존: [R90](#r90).
 
@@ -1822,6 +1825,7 @@ erDiagram
 erDiagram
     review_requests {
         uuid id PK "보고서 검토 요청 식별자"
+        uuid sender_user_id FK "발송 담당자 · NULL 허용"
         uuid revision_id FK "정식 보고서 버전 식별자 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         uuid workflow_id FK "업무 식별자 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         uuid reviewer_id FK "업무별 독립 보고서 검토자 식별자 · 정상 등록 시 필수, 참조 삭제 또는 최소 관계 행 NULL 허용"
@@ -1847,6 +1851,7 @@ erDiagram
 | `revision_id` → [`report_revisions`](#table-report_revisions).`id`    | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 | `workflow_id` → [`workflows`](#table-workflows).`id`                  | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 | `reviewer_id` → [`users`](#table-users).`id`                          | SET NULL  | 참조 해제 시 허용   | 배정 검토자 탈퇴 시 미결 요청을 종료/대체. 권한 있는 신규 배정 전 승인 금지.                           |
+| `sender_user_id` → [`users`](#table-users).`id` | SET NULL | 허용 | 사용자 삭제 시 발송 담당자 참조를 해제한다. |
 | `superseded_by_id` → [`review_requests`](#table-review_requests).`id` | SET NULL  | 허용                | 부모 접근 차단 직후 관련 신규 처리·권한 검사. 허용된 이력만 유지하고 물리 삭제 시 연결 해제.           |
 
 - 업무당 pending 하나 partial unique.
@@ -2029,6 +2034,7 @@ erDiagram
 erDiagram
     delivery_messages {
         uuid id PK "대상별 발송 메시지 식별자"
+        uuid sender_user_id FK "발송 담당자 · NULL 허용"
         uuid approval_id FK "승인 식별자 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         text audience_key "동일 공개 범위·수신자 가시성 그룹 식별 키 · 활성 기록 필수, 최소 관계 행 NULL 허용"
         text message_key "동일 승인본 메시지의 중복 방지 키 · 활성 기록 필수, 최소 관계 행 NULL 허용"
@@ -2052,6 +2058,7 @@ erDiagram
 | -------------------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
 | `approval_id` → [`approvals`](#table-approvals).`id`                 | RESTRICT  | 최소 관계 행만 허용 | 부모 만료 시 비내용 최소 관계 행만 유지. 유효 자식 자체 기한을 적용하며 마지막 참조 종료 후 부모 삭제. |
 | `sender_integration_id` → [`integrations`](#table-integrations).`id` | SET NULL  | 참조 해제 시 허용   | 발신 계정 철회·삭제 시 새 발송 금지. 접수한 메일을 회수하지 않는다.                                    |
+| `sender_user_id` → [`users`](#table-users).`id` | SET NULL | 허용 | 사용자 삭제 시 발송 담당자 참조를 해제한다. |
 
 - UQ(approval_id,message_key).
 - MIME 공유는 공개 범위 및 수신자 가시성이 동일한 경우만.
@@ -2875,7 +2882,7 @@ erDiagram
 
 | 불변 조건           | 구현 기준                                                                                                           |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 사용자 슬롯 1개     | active_slots.owner_id PK, 동일 사용자 잠금, run 상태와 함께 갱신                                                    |
+| 실행별 슬롯 | `active_slots`의 복합 기본 키는 `(owner_id, run_id)`다. `run_id`는 고유하다. 사용자 행을 잠그고 해당 실행만 갱신한다. |
 | 예약/업무 중복 방지 | UQ 일정+예정 시각, owner+start_key, 대기 순서 잠금                                                                  |
 | 편집·승인 경합      | report 잠금 및 base Revision/draft_version/현재 검토·dirty 검사, 승인과 후속 Job/슬롯 동일 커밋                     |
 | 승인 불변성         | approvals·report_revisions·approval_files 내용은 수정하지 않고 새 Revision/승인. 접근 상태는 별도로 차단 가능.      |
@@ -3031,8 +3038,8 @@ erDiagram
 | <code>companies</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>name</code> · text · NOT NULL<br><code>status</code> · text · NOT NULL · DEFAULT "active"<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>authz_revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>quota_bytes</code> · bigint · NOT NULL · DEFAULT 2147483648<br><code>created_at</code> · timestamptz · NOT NULL<br><code>retired_at</code> · timestamptz · NULL<br><code>purge_due_at</code> · timestamptz · NULL | CHECK <code>status IN ('active','admin_vacant','retired')</code><br>CHECK <code>revision >= 1 AND authz_revision >= 1</code><br>CHECK <code>quota_bytes >= 0</code><br>CHECK <code>(status='retired') = (retired_at IS NOT NULL AND purge_due_at IS NOT NULL)</code> |
 | <code>company_memberships</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>company_id</code> · uuid · NOT NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>user_id</code> · uuid · NOT NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>active</code> · boolean · NOT NULL<br><code>is_admin</code> · boolean · NOT NULL<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>created_at</code> · timestamptz · NOT NULL<br><code>updated_at</code> · timestamptz · NOT NULL | UNIQUE (<code>company_id</code>, <code>user_id</code>)<br>CHECK <code>NOT is_admin OR active</code><br>CHECK <code>revision >= 1</code> |
 | <code>company_storage_usage</code> | <code>company_id</code> · uuid · NOT NULL · PK · FK <code>companies.id ON DELETE RESTRICT</code><br><code>used_bytes</code> · bigint · NOT NULL · DEFAULT 0<br><code>reserved_bytes</code> · bigint · NOT NULL · DEFAULT 0 | CHECK <code>used_bytes >= 0 AND reserved_bytes >= 0</code> |
-| <code>company_purge_tasks</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>company_id</code> · uuid · NOT NULL<br><code>status</code> · text · NOT NULL<br><code>purge_due_at</code> · timestamptz · NOT NULL<br><code>impact_digest</code> · text · NOT NULL<br><code>lease_epoch</code> · bigint · NOT NULL · DEFAULT 0<br><code>lease_owner</code> · text · NULL<br><code>lease_until</code> · timestamptz · NULL<br><code>next_attempt_at</code> · timestamptz · NULL<br><code>attempt_count</code> · bigint · NOT NULL · DEFAULT 0<br><code>stage</code> · text · NOT NULL<br><code>error_code</code> · text · NULL<br><code>created_at</code> · timestamptz · NOT NULL<br><code>completed_at</code> · timestamptz · NULL<br><code>expires_at</code> · timestamptz · NULL | UNIQUE (<code>company_id</code>)<br>CHECK <code>status IN ('pending','running','retry_wait','succeeded','failed')</code> |
-| <code>template_registration_drafts</code> | <code>owner_kind</code> · text · NOT NULL<br><code>owner_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>id</code> · uuid · NOT NULL · PK<br><code>title</code> · text · NOT NULL<br><code>source_kind</code> · text · NOT NULL<br><code>source_ref_id</code> · uuid · NULL · FK <code>file_refs.id ON DELETE SET NULL</code><br><code>clone_from_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>previous_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>example_ref_ids</code> · jsonb · NOT NULL · DEFAULT []<br><code>candidate_definition</code> · jsonb · NULL<br><code>questions</code> · jsonb · NOT NULL · DEFAULT []<br><code>answers</code> · jsonb · NOT NULL · DEFAULT {}<br><code>issues</code> · jsonb · NOT NULL · DEFAULT []<br><code>status</code> · text · NOT NULL<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>candidate_digest</code> · text · NULL<br><code>validated_digest</code> · text · NULL<br><code>validation_result</code> · jsonb · NULL<br><code>failed_stage</code> · text · NULL<br><code>active_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>created_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>created_at</code> · timestamptz · NOT NULL<br><code>expires_at</code> · timestamptz · NOT NULL<br><code>access_state</code> · text · NOT NULL · DEFAULT "active" | CHECK <code>owner_active_xor</code><br>CHECK <code>source_kind IN ('upload','clone','revision_fork')</code><br>CHECK <code>status IN ('draft','analyzing','needs_confirmation','validating','ready','active','failed','cancelled','expired')</code><br>CHECK <code>revision>=1</code><br>CHECK <code>status <> 'ready' OR (validated_digest IS NOT NULL AND candidate_digest IS NOT NULL)</code> |
+| <code>company_purge_tasks</code> | <code>asset_kind</code> · text · NULL<br><code>asset_id</code> · uuid · NULL<br><code>purge_manifest</code> · jsonb · NULL<br><code>id</code> · uuid · NOT NULL · PK<br><code>company_id</code> · uuid · NOT NULL<br><code>status</code> · text · NOT NULL<br><code>purge_due_at</code> · timestamptz · NOT NULL<br><code>impact_digest</code> · text · NOT NULL<br><code>lease_epoch</code> · bigint · NOT NULL · DEFAULT 0<br><code>lease_owner</code> · text · NULL<br><code>lease_until</code> · timestamptz · NULL<br><code>next_attempt_at</code> · timestamptz · NULL<br><code>attempt_count</code> · bigint · NOT NULL · DEFAULT 0<br><code>stage</code> · text · NOT NULL<br><code>error_code</code> · text · NULL<br><code>created_at</code> · timestamptz · NOT NULL<br><code>completed_at</code> · timestamptz · NULL<br><code>expires_at</code> · timestamptz · NULL | UNIQUE (<code>company_id</code>)<br>CHECK <code>status IN ('pending','running','retry_wait','succeeded','failed')</code> |
+| <code>template_registration_drafts</code> | <code>validated_authz_revision</code> · bigint · NULL<br><code>owner_kind</code> · text · NOT NULL<br><code>owner_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>id</code> · uuid · NOT NULL · PK<br><code>title</code> · text · NOT NULL<br><code>source_kind</code> · text · NOT NULL<br><code>source_ref_id</code> · uuid · NULL · FK <code>file_refs.id ON DELETE SET NULL</code><br><code>clone_from_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>previous_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>example_ref_ids</code> · jsonb · NOT NULL · DEFAULT []<br><code>candidate_definition</code> · jsonb · NULL<br><code>questions</code> · jsonb · NOT NULL · DEFAULT []<br><code>answers</code> · jsonb · NOT NULL · DEFAULT {}<br><code>issues</code> · jsonb · NOT NULL · DEFAULT []<br><code>status</code> · text · NOT NULL<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>candidate_digest</code> · text · NULL<br><code>validated_digest</code> · text · NULL<br><code>validation_result</code> · jsonb · NULL<br><code>failed_stage</code> · text · NULL<br><code>active_template_id</code> · uuid · NULL · FK <code>report_templates.id ON DELETE SET NULL</code><br><code>created_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>created_at</code> · timestamptz · NOT NULL<br><code>expires_at</code> · timestamptz · NOT NULL<br><code>access_state</code> · text · NOT NULL · DEFAULT "active" | CHECK <code>owner_active_xor</code><br>CHECK <code>source_kind IN ('upload','clone','revision_fork')</code><br>CHECK <code>status IN ('draft','analyzing','needs_confirmation','validating','ready','active','failed','cancelled','expired')</code><br>CHECK <code>revision>=1</code><br>CHECK <code>status <> 'ready' OR (validated_digest IS NOT NULL AND candidate_digest IS NOT NULL)</code> |
 | <code>personal_finalizations</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>run_id</code> · uuid · NOT NULL · FK <code>workflow_runs.id ON DELETE RESTRICT</code><br><code>revision_id</code> · uuid · NOT NULL · FK <code>report_revisions.id ON DELETE RESTRICT</code><br><code>owner_id</code> · uuid · NOT NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>finalized_by</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code><br><code>finalized_at</code> · timestamptz · NOT NULL<br><code>snapshot_sha256</code> · text · NOT NULL<br><code>created_at</code> · timestamptz · NOT NULL<br><code>expires_at</code> · timestamptz · NOT NULL<br><code>access_state</code> · text · NOT NULL · DEFAULT "active" | UNIQUE (<code>run_id</code>)<br>UNIQUE (<code>revision_id</code>) |
 
 ### 13.2 기존 테이블 물리 변경
@@ -3062,7 +3069,7 @@ erDiagram
 | <code>job_attempts</code> | <code>usage_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>usage_actor_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE SET NULL</code> | CHECK <code>usage attribution: usage_company_id nonnull => usage_user_id null; existing personal/unattributed semantics preserved</code> |
 | <code>resource_grants</code> | <code>owner_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code> | CHECK <code>owner_company_id when company resource; active membership and same owner verified in TX</code> |
 | <code>report_outputs</code> | <code>purpose</code> · text · NULL · DEFAULT "review"<br><code>render_spec_digest</code> · text · NULL<br><code>document_digest</code> · text · NULL<br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL | CHECK <code>purpose IN ('review','personal_export') for live rows</code> |
-| <code>input_items</code> | <code>role_id</code> · text · NULL<br><code>company_document_version_id</code> · uuid · NULL · FK <code>document_versions.id ON DELETE SET NULL</code><br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL | company_library source must reference a company-owned version matching the run owner |
+| <code>input_items</code> | <code>role_id</code> · text · NULL<br><code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL | 회사 라이브러리 입력의 기존 `document_version_id`는 실행과 같은 회사가 소유한 버전을 참조한다. |
 | <code>schedule_occurrences</code> | <code>settings_snapshot</code> · jsonb · NOT NULL for new live rows | snapshot contains schedule/template/scope/source/role-mapping versions; no authorization grant |
 | <code>edit_sessions</code> | <code>assignment_epoch</code> · bigint · NULL<br><code>authz_revision</code> · bigint · NULL |  |
 | <code>audio_chunks</code> | <code>ownership_user_id</code> · uuid · NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>ownership_company_id</code> · uuid · NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>ownership_kind</code> · text · NULL |  |
@@ -3108,7 +3115,7 @@ erDiagram
 ### 13.4 교차 테이블 트랜잭션 불변식
 
 1. company admin invariant active requires >=1 active admin; withdrawal exception admin_vacant
-2. active_slots.owner_id remains user actor PK; run_id unique; reassign releases old slot and acquires new slot explicitly
+2. 담당자를 변경할 때 해당 실행의 기존 슬롯을 해제한다. 후임자가 재개를 요청하면 필요한 슬롯을 확보한다.
 3. company work context company_id equals owner_company_id and optional org belongs to same company
 4. legacy standalone team owner remains user, no backfill of past membership into company
 5. child scope checked at insert and on reads/operations even if parent purged
@@ -3130,12 +3137,17 @@ erDiagram
 
 실제 DDL과 적용된 revision의 기준은 Backend migrations 및 app/platform/database/schema.py다. 이 문서의 delta는 구현 완료나 migration 적용 증거가 아니다.
 
+| 마이그레이션 | 적용 | 롤백 |
+|---|---|---|
+| `0047_concurrent_workflows` | `active_slots`를 잠그고 기본 키를 `(owner_id, run_id)`로 변경한다. | 한 사용자에게 슬롯이 2개 이상 있으면 중단한다. 그 외에는 기본 키를 `owner_id`로 복원한다. |
+| `0048_company_pc_input_source_designations` | 회사별 PC 출처 지정과 기밀 기본값을 별도 테이블로 관리한다. | 기본값 테이블을 먼저 삭제한 후 지정 테이블을 삭제한다. 두 테이블의 데이터가 삭제된다. |
+
 
 `owner_id`는 사용자 FK로 유지하고 회사 UUID를 넣지 않는다. 회사 소유 자원은 별도의 `owner_company_id`와 `owner_kind`로 구분하며 정상 데이터의 소유자 XOR, 공용 양식 예외, 최소 보존 행의 기존 NULL 예외를 적용한다. 실제 실행자·검토자·수신자는 자원의 owner와 구분한다.
 
 companies·company_memberships·company_storage_usage·company_purge_tasks, template_registration_drafts와 personal_finalizations를 추가한다. 자식 출력·승인·백업은 독립 만료와 소유 snapshot을 유지한다. 회사 파일 참조와 개인 파일 참조는 같은 물리 blob을 사용하더라도 별도 논리 용량과 삭제 권한을 갖는다.
 
-`active_slots.owner_id`는 실행 사용자 기준이다. 개인·여러 회사 업무를 합쳐 사용자당 하나의 활성 실행을 유지한다. 담당 인계는 이전 슬롯·실행권을 회수하고 새 담당자의 명시 실행으로 연결한다. 기존 migration revision ID, 물리 테이블명, stored body_format, 과거 Revision·승인 bytes를 이름 정리 때문에 재작성하지 않는다.
+`active_slots.owner_id`는 실행 사용자 기준이다. 개인·회사 업무의 슬롯은 실행별로 관리한다. 담당 인계는 이전 슬롯·실행권을 회수하고 새 담당자의 명시 실행으로 연결한다. 기존 migration revision ID, 물리 테이블명, stored body_format, 과거 Revision·승인 bytes를 이름 정리 때문에 재작성하지 않는다.
 
 ### 13.6 소유자 스냅샷과 보호 규칙
 
@@ -3155,21 +3167,59 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 
 - 입력 role_id는 고정된 양식 정의와 일치해야 한다. 원본 hash·version·선택·업로드 owner가 허용된 관계인지 확인한다.
 - 회사 리소스의 owner_company_id와 actor_scope.company_id가 일치해야 한다. 조직 FK가 있다면 저장 시 해당 조직이 같은 회사에 속하는지 검사한다. 기존 독립 조직의 과거 기록은 회사 소유로 바꾸지 않고, 이전 work_context의 조직 UUID는 역사 정보로 유지한다.
-- active_slots.owner_id는 업무 실행자 사용자 ID다. 개인·여러 회사 업무를 합쳐 사용자당 활성 실행 하나를 유지한다. 담당 변경은 기존 슬롯과 실행권을 회수하고 후임의 명시 인수 때 새 슬롯을 확보한다.
+- active_slots.owner_id는 업무 실행자 사용자 ID다. 동일 사용자가 서로 다른 실행의 슬롯을 보유할 수 있다. 담당 변경은 기존 슬롯과 실행권을 회수하고 후임의 명시 인수 때 새 슬롯을 확보한다.
 - 다른 테이블 권한을 DB CHECK만으로 판정하지 않는다. FK·유일성·CHECK와 잠금이 있는 트랜잭션에서 교차 관계를 확인한다. 최소 보존 관계 행의 형태는 현재 schema 규칙을 따른다.
 - 양식 활성화 digest는 후보 정의, 자산 hash, 규칙 버전, 검증 사례와 출력 환경을 포함한다. report_template_assets의 Markdown·DOCX 역할을 유지하고 upload/clone 출처별 필수 자산을 검사한다. 고정 schema JSON이 등록 정의의 원본이다.
 - 파일 다운로드·외부 호출·Worker 결과 확정 전에 현재 권한·lease·epoch를 다시 검사한다. 회사 범위 인덱스는 owner_company_id와 실제 필터·시각, 활성 membership, purge 기한 등 조회 경로에 맞춘다. 디렉터리명으로 소유권을 추정하지 않는다.
 
 ## 14. 문서 기밀 등급 정책 데이터
 
-분류 정책은 기존 owner·조직 멤버십·resource_grants 위에 추가되는 제한이다. 권한을 만들거나 소유권을 바꾸지 않는다. 아래는 신규 구현 전에 확정한 논리 데이터 계약이며 실제 DDL·마이그레이션 적용을 의미하지 않는다.
+분류 정책은 기존 owner·조직 멤버십·resource_grants 위에 추가되는 제한이다. 권한을 만들거나 소유권을 바꾸지 않는다. 아래 구조는 BE 스키마 기준이다. 운영 DB 적용 여부는 마이그레이션 이력으로 확인한다.
+
+### 회사별 PC 입력 출처
+
+```mermaid
+erDiagram
+    companies ||--o{ company_pc_input_source_designations : "지정"
+    sources ||--o{ company_pc_input_source_designations : "연결"
+    company_pc_input_source_designations ||--o| company_pc_input_source_defaults : "기본값"
+
+    company_pc_input_source_designations {
+        uuid id PK
+        uuid company_id FK
+        uuid source_id FK
+        text display_alias
+        text status
+        bigint designation_version
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz revoked_at
+    }
+
+    company_pc_input_source_defaults {
+        uuid id PK
+        uuid designation_id FK, UK
+        text classification_default
+        bigint policy_version
+        uuid updated_by FK
+        timestamptz updated_at
+    }
+```
+
+출처 소유자는 `sources.user_id`로 확인한다. 회사와 출처의 조합은 철회 후에도 고유하다. 다시 지정하면 기존 행을 활성화하고 지정 버전을 증가시킨다. 기본값 행이 없으면 L2 미확정으로 처리하며 논리 정책 버전은 1이다. 저장한 정책 버전은 2 이상이다.
+
+| 테이블 | 고유 제약과 값 | 참조와 삭제 |
+|---|---|---|
+| `company_pc_input_source_designations` | `UNIQUE(company_id, source_id)`. 상태는 `active` 또는 `revoked`다. 지정 버전은 1 이상이다. `revoked_at`만 NULL을 허용한다. | `company_id`는 `companies.id`, `source_id`는 `sources.id`를 참조한다. 두 FK 모두 ON DELETE CASCADE를 적용한다. |
+| `company_pc_input_source_defaults` | `UNIQUE(designation_id)`. `classification_default`는 L1·L2·L3 또는 NULL이다. 이 컬럼과 `updated_by`만 NULL을 허용한다. | `designation_id`는 지정 행의 `id`를 참조한다(ON DELETE CASCADE). `updated_by`는 `users.id`를 참조한다(ON DELETE SET NULL). |
+
+### 등급 정책과 변경 요청
 
 | 테이블 | 주요 필드 | 제약 및 관계 |
 |---|---|---|
-| `company_pc_input_sources` | `id`, `company_id`, `source_id`, `owner_user_id`, `display_alias`, `status`(active/revoked), `designation_version`, nullable `classification_default`(L1/L2/L3), `classification_policy_version`, `created_at`, `updated_at`, nullable `revoked_at` | 회사별 개인 `sources.kind=pc,purpose=input` 연결; UQ(active company_id,source_id); source owner만 지정·철회; source owner/회사 활성 멤버십과 source/device 권한은 서비스/TX에서 검증; 최초 기본값은 NULL·L2 unconfirmed, 버전은 1; 기본값 쓰기는 활성 회사 관리자 또는 기존 회사 등급 관리 권한자만, 소유자는 읽기만; 변경은 새 수집물에만 적용; 기존 `classification_source_defaults` 행은 자동 복사·적용하지 않고 상세 이관 결정 전 fail-closed |
-| `classification_policies` | `id`, `resource_type`, `resource_id`, `classification`(L1/L2/L3), `confirmation_state`(confirmed/unconfirmed), `owner_only_read`, `sole_viewer_user_id`, `policy_version`, `updated_by`, `updated_at` | UQ(resource_type, resource_id); policy_version ≥ 1; 단독 열람은 L3에서만 가능하며 지정 사용자는 자원 경계 안의 활성 사용자이자 기존 자원 권한 보유자. 대상은 document, recording, transcript, report |
+| `classification_policies` | `id`, `resource_type`, `resource_id`, `classification`(L1/L2/L3), `confirmation_state`(confirmed/unconfirmed), `owner_only_read`, `sole_viewer_user_id`, `policy_version`, `updated_by`, `updated_at`, `reassessment_state`(text, NOT NULL) | UQ(resource_type, resource_id); policy_version ≥ 1; 단독 열람은 L3에서만 가능하며 지정 사용자는 자원 경계 안의 활성 사용자이자 기존 자원 권한 보유자. 대상은 document, recording, transcript, report |
 | `classification_source_defaults` | `id`, `source_id`, `scope_type`(personal/company/organization), `scope_id`, nullable `classification_default`(L1/L2/L3), `policy_version`, `updated_by`, `updated_at` | UQ(source_id, scope_type, scope_id); scope_id의 활성 owner·멤버십은 서비스/TX에서 검증; null 또는 설정 없음은 미확정 L2; 변경은 새 수집물에만 적용 |
-| `classification_requests` | `id`, `resource_type`, `resource_id`, `requested_by`, `requested_classification`, 단독 열람 목표, `previous_policy` JSONB, `expected_policy_version`, `status`, `reason`, `decision_due_at`, `decided_by`, `decision_reason`, `created_at`, `decided_at` | 상태 pending/approved/rejected/expired/owner_confirmed; Preview `change_mode`는 서버 계산값이며 저장 컬럼이 아님; 개인 전용 자료는 입력의 `owner_confirmation=true`와 owner 확인으로 owner_confirmed 처리하고 독립 승인자를 두지 않으며 `decided_by`는 null; 그 밖의 상향은 즉시 강화 후 독립 사후 승인, 하향은 독립 승인 전 기존 정책 유지; 24시간 경과 시 높은 정책 유지 및 재알림; 요청자 자기 승인을 금지; resource 참조는 다형성이므로 자원 존재·소유자 일치는 서비스와 같은 TX에서 확인 |
+| `classification_requests` | `id`, `resource_type`, `resource_id`, `requested_by`, `requested_classification`, `requested_owner_only_read`(boolean, NOT NULL), `requested_sole_viewer_user_id`(uuid, NULL 허용, FK `users.id` ON DELETE SET NULL), `previous_policy` JSONB, `expected_policy_version`, `status`, `reason`, `decision_due_at`, `decided_by`, `decision_reason`, `created_at`, `decided_at` | 상태 pending/approved/rejected/expired/owner_confirmed; Preview `change_mode`는 서버 계산값이며 저장 컬럼이 아님; 개인 전용 자료는 입력의 `owner_confirmation=true`와 owner 확인으로 owner_confirmed 처리하고 독립 승인자를 두지 않으며 `decided_by`는 null; 그 밖의 상향은 즉시 강화 후 독립 사후 승인, 하향은 독립 승인 전 기존 정책 유지; 24시간 경과 시 높은 정책 유지 및 재알림; 요청자 자기 승인을 금지; resource 참조는 다형성이므로 자원 존재·소유자 일치는 서비스와 같은 TX에서 확인 |
 | `classification_audit_events` | `id`, `resource_type`, `resource_id`, `actor_user_id`, `request_id`, `event_type`, `policy_version`, `before_policy` JSONB, `after_policy` JSONB, 사유, `created_at`, `expires_at` | 추가 전용; 정책 변경과 같은 TX에서 기록; `resource_type=company_pc_input_source`의 지정·철회·기본값 변경은 불투명 designation ID와 전후 정책 값만 기록; owner 본인 확인은 `event_type=owner_confirmed`와 owner actor로 독립 승인과 구분; 180일 뒤 파기; 제목·본문·파일명·경로·기기 ID·자격 증명·보호 값 미저장. 탈퇴 시 사용자 접근은 즉시 회수하고 유효한 감사 기록은 만료까지 보존 |
 
 일반 source의 자동 수집 기본 등급은 `classification_source_defaults`에서 관리한다. 회사에 지정한 개인 PC 입력 출처는 지정 관계 안에 별도 회사별 기본값을 둔다. 기존 generic company default를 새 지정으로 자동 복사·승계하지 않는다. 기본값 미설정·기존 데이터의 등급 미확정은 `unconfirmed` L2로 판정하고 확인 전 외부 AI·전달을 차단한다. 기본값 변경은 새 수집물에만 적용한다. 문서·보고서 파생물은 실제 입력 중 최고 등급과 모든 열람 제한을 상속한다. 단독 열람자가 다른 입력끼리는 결합할 수 없다. 새 원본 버전은 현재 정책을 상속한다.
@@ -3182,6 +3232,7 @@ owner를 갖는 부모에서 생성되는 report_outputs, input_items, audio_chu
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.25 | 2026-12-21 | 실행별 슬롯, 회사 PC 출처와 정책 버전, 회사 입력 참조, 재개·분류·발송·문의·양식·삭제 컬럼 및 0047·0048 롤백 조건 반영 |
 | 1.24 | 2026-12-19 | 회사별 개인 PC 출처 binding/default, command 권한 snapshot 및 최소 감사 계약 추가 |
 | 1.23 | 2026-12-18 | 입력 후보 역할 집합 교체·input_collection 보완 대기와 공통 준비 게이트 무결성 추가 |
 | 1.22 | 2026-12-18 | 예약 회차 설정 snapshot과 입력 역할·회사 라이브러리 원본 관계 추가 |
