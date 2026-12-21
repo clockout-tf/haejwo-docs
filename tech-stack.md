@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.16 |
-| 갱신일 | 2026-12-18 |
+| 현재 버전 | 1.17 |
+| 갱신일 | 2026-12-21 |
 | 책임 | 선정 기술·버전·모델 ID·적용 범위 |
-| 기준 | [FE dev package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py) |
+| 기준 | [회원 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/user/package.json), [운영자 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/operator/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE uv.lock](https://github.com/clockout-tf/haejwo-be/blob/dev/uv.lock), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -24,6 +24,15 @@
 
 ## 1. 프런트엔드
 
+각 앱은 자체 `package.json`과 `package-lock.json`으로 의존성을 관리한다. 아래 수는 개발 도구를 포함한 직접 의존성 수다.
+
+| 앱 | 경로와 잠금 파일 | 직접 의존성 |
+|---|---|---|
+| 회원 | [apps/user/package-lock.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/user/package-lock.json) | 공통 18개와 회원 전용 10개 |
+| 운영자 | [apps/operator/package-lock.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/operator/package-lock.json) | 공통 18개 |
+
+두 앱은 Next.js, React, TanStack Query, Axios, Tailwind CSS, React Hook Form, Zod와 개발 도구를 공유한다. 회원 앱만 `driver.js`, `zustand`와 3.4절의 계측 패키지 8개를 직접 선언한다.
+
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
 | 런타임 | `Node.js` | **26.13.1** | R01 |
@@ -31,11 +40,11 @@
 | 프레임워크(App Router·CSR 중심) | `next` | **16.4.6** | F08, v1.2 변경 이력 |
 | UI | `react` | **19.3.1** | F01 |
 | UI | `react-dom` | **19.3.1** | F02 |
-| 단계별 실습 가이드 UI (FE 코드로 정의한 단계) | `driver.js` | **1.14.0** | F28, ADR-030 |
+| 회원 앱의 단계별 실습 가이드 | `driver.js` | **1.14.0** | F28, ADR-030 |
 | 언어·타입 | `typescript` | **7.0.2** | F17 |
 | 서버 데이터 조회 상태·캐시·갱신(Axios로 HTTP 요청) | `@tanstack/react-query` | **5.108.4** | F03 |
 | 브라우저 → FastAPI HTTP 요청·공통 오류 처리·파일 업로드(v1.4 추가 선정) | `axios` | **1.21.1** | F27 |
-| 화면 구성 요소 간 공유 UI 상태 | `zustand` | **5.1.0** | F04 |
+| 회원 앱의 공유 UI 상태 | `zustand` | **5.1.0** | F04 |
 | 스타일 | `tailwindcss` | **4.3.5** | F20 |
 | 스타일 | `@tailwindcss/postcss` | **4.3.5** | F24 |
 | CSS 처리 | `postcss` | **8.5.33** | F25 |
@@ -47,6 +56,16 @@
 | 타입 정의 | `@types/node` | **26.6.11** | F23 |
 
 ## 2. 백엔드
+
+`pyproject.toml`은 직접 의존성 41개를 다음과 같이 구분한다. 설치 버전은 `uv.lock`으로 고정한다.
+
+| 설치 범위 | 선언 위치 | 개수 | 용도 |
+|---|---|---:|---|
+| 기본 런타임 | `project.dependencies` | 26 | API, 데이터 처리, 인증, 작업 실행과 보고서 출력 |
+| 선택 설치 | `models` | 1 | 전사 전용 이미지의 음성 인식 |
+| 선택 설치 | `observability` | 8 | Python 서버와 작업자 계측 |
+| 개발·테스트 | `dependency-groups.dev` | 5 | 테스트 실행, 영향 분석, HTTP 테스트와 코드 검사 |
+| 보안 감사 | `dependency-groups.audit` | 1 | Python 패키지 취약점 조회 |
 
 ### 2.1 API·데이터 접근·작업 실행
 
@@ -71,22 +90,29 @@
 
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
-| 인증 | `authlib` | **1.9.10** | B10 |
+| Google 로그인 ID 토큰 검증과 저장 데이터 암호화 | `joserfc` | **1.8.0** | B10, C14 |
 | 인증 보조 | `itsdangerous` | **2.2.0** | B12 |
 | Python 서버 측 외부 API HTTP 통신 | `httpx2` | **2.16.2** | B11 |
 | Python 서버 측 OpenAI SDK(보고서 생성·검수) | `openai` | **3.60.0** | B13 |
 | Python 서버 측 AWS SDK | `boto3` | **1.44.12** | B14 |
-| 검색 클라이언트 | `elasticsearch` | **9.5.1** | B15 |
+| Elasticsearch Python 클라이언트 | `elasticsearch` | **9.5.1** | B15 |
 | DOCX 처리·출력 양식 필드 및 반복 행 매핑 | `python-docx` | **1.2.0** | B17 |
 | 보고서 PDF 생성(양식별 DOCX 매핑 결과와 한글 레이아웃 대조 필요) | `reportlab` | **5.1.2** | B18 |
 | OpenAPI YAML 처리 | `PyYAML` | **6.0.3** | B36 |
 | 요청·응답 스키마 검증 | `jsonschema[format]` | **4.26.0** | B37 |
+| 정형 데이터 처리와 보고서 계산 | `polars` | **1.44.2** | B39 |
+| 차트 글꼴 분석과 SVG 경로 생성 | `fonttools` | **4.69.1** | B40 |
+| PDF 워터마크 처리와 양식 후보 PDF 검증 | `pypdf` | **7.2.0** | B16 |
+
+`app/modules/auth/oauth.py`는 `joserfc`로 ID 토큰의 서명과 클레임을 검증한다. `app/core/local_credentials.py`와 `app/modules/support/address.py`는 JWE로 각각 개인 자격증명과 고객 문의 답변의 수신 주소를 암호화하고 복호화한다.
+
+`pdfplumber`는 원문을 추출한다. `pypdf`는 런타임에 PDF 사본의 워터마크와 양식 후보를 처리하며 출력 무결성 테스트에도 사용한다.
 
 ### 2.3 음성 인식·문서 변환·생성·검수
 
 | 구분 | 기술·모델 | 선정 버전·모델 ID | 참조 |
 |---|---|---|---|
-| STT 실행기(v1.1 추가 선정) | `faster-whisper` | **1.2.1** | B34, ADR-003 |
+| 전사 실행기(`models` 선택 설치) | `faster-whisper` | **1.2.1** | B34, ADR-003 |
 | STT 기본 모델 | Whisper `large-v3-turbo` | `large-v3-turbo` · CPU INT8 | M01, ADR-003, BE `stt_model` 기본값 |
 | STT 조건부 전환 대안(ADR-003) | Whisper 다국어 `small` | `small` · CPU INT8 | M02, ADR-003 |
 | 텍스트 PDF 본문·문단·표·원문 위치 추출 | `pdfplumber` | **0.11.11** | B35, ADR-017 |
@@ -108,7 +134,7 @@
 | 로컬·통합 Compose 검색 | `Elasticsearch` | **9.5.7** | I03 |
 | 로컬·통합 Compose 검색 플러그인 | `analysis-nori` | **9.5.7** | I06 |
 
-BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으로 받는다. 운영 Compose 파일은 각 외부 서비스 버전을 고정하지 않는다.
+검색 클라이언트는 Python 패키지 `elasticsearch` 9.5.1이다. 로컬·통합 Compose와 EKS 데이터 매니페스트의 검색 서버와 `analysis-nori`는 9.5.7이다. BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch의 연결 정보를 외부에서 받으며 서버 버전을 고정하지 않는다.
 
 ### 3.2 실행·배포
 
@@ -119,17 +145,36 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | FE·BE 앱 실행 구성 | Docker Compose | Compose 파일에서 버전 미고정 | FE·BE `compose*.yaml` |
 | HTTPS 종료·공개 라우팅 | 외부 Ingress | 배포 환경에서 설정 | FE·BE production Compose 설명 |
 
+**배포 환경별 실행 방식**
+
+- 운영 Compose는 회원과 운영자 앱에 각각 Gateway와 Next.js 서버를 둔다.
+- AWS 배포 정의에서 회원 앱의 정적 빌드 결과는 S3와 CloudFront로 제공한다. 운영자 앱은 별도 CloudFront를 거쳐 EKS의 운영자 Pod로 연결한다. 이 Pod는 Gateway, Next.js 서버와 운영자 API를 함께 실행한다.
+- Argo CD는 인프라 저장소의 Kubernetes 매니페스트를 기준으로 배포를 동기화한다. 구성과 실제 적용 여부는 [시스템 구조도 v2.33 §5](system-architecture.md#5-인프라-배포-구조-arch-04)에서 구분한다.
+
+**Celery 작업 큐**
+
+| 큐 | 처리 대상 | 소비 Worker |
+|---|---|---|
+| `control` | 작업 전달·복구와 예약 검사 | `worker-control`, `worker` |
+| `short` | 전사와 문서 추출을 제외한 일반 업무 작업 | `worker` |
+| `long` | 문서 추출(`extract_document`) | `worker-long` |
+| `stt` | 음성 전사(`transcribe`) | `worker-stt` |
+
+[BE Dockerfile](https://github.com/clockout-tf/haejwo-be/blob/dev/Dockerfile)은 `INSTALL_MODELS=1`일 때 `models`를 설치한다. 운영 Compose는 전사 전용 이미지에 이 설정을 적용한다. EKS의 전사 Worker는 전용 CPU 노드와 모델 캐시를 사용하며 기본 복제본 수는 0이다.
+
 ### 3.3 계측·모니터링
 
 | 구분 | 기술·패키지 | 버전·설정 | 참조 |
 |---|---|---|---|
-| FE 계측 | `@vercel/otel` 및 OpenTelemetry JS 패키지 | §3.4절 버전 | package.json |
+| 회원 앱의 Next.js 서버 계측 | `@vercel/otel`과 OpenTelemetry JS | §3.4 | `apps/user/package.json` |
 | BE 계측 | OpenTelemetry Python SDK·자동 계측 | §3.5절 버전 | `pyproject.toml`의 `observability` 선택 그룹 |
-| OTLP 수신 주소 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Compose 환경 변수 | BE Compose |
+| OTLP 수신 주소 | `OTEL_EXPORTER_OTLP_ENDPOINT` | 환경 변수 | BE `compose.yaml` |
 
 ※ 261213 결정: 배포 환경의 보안 대시보드는 Grafana 보안 전용 Organization으로 구성한다. 부록 B.4의 `Kibana`(I04)·`Logstash`(I05)는 배포 환경에서 사용하지 않고 로컬 실습 용도로만 버전 기준을 유지한다. `Elasticsearch`(I03)는 문서 검색 전용이다.
 
 ### 3.4 Next.js 서버 계측
+
+회원 앱의 `instrumentation.ts`가 서버 계측을 초기화한다. S3에서 제공하는 정적 페이지에는 Next.js 서버 프로세스가 없다. 운영자 앱은 아래 패키지를 직접 선언하지 않는다.
 
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
@@ -143,6 +188,8 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | 서버 계측 | `@opentelemetry/sdk-trace-base` | **2.12.1** | F16 |
 
 ### 3.5 Python 서버·작업 계측 (`observability` 선택 그룹)
+
+BE Dockerfile은 `INSTALL_OBSERVABILITY=1`일 때 `observability`를 설치한다. 기본값은 `0`이며 확인한 BE 이미지 빌드 워크플로도 `0`을 지정한다. `compose.yaml`의 OTLP 주소 설정만으로 계측 패키지가 설치되거나 데이터 전송이 보장되지는 않는다. 배포 이미지의 설치 상태와 수집기의 수신 여부는 별도로 확인한다.
 
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
@@ -166,7 +213,9 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | BE 개발·테스트 HTTP 클라이언트 | `httpx` | **0.28.1** | B38 |
 | Python 테스트 | `pytest` | **9.2.0** | B30 |
 | Python 비동기 테스트 | `pytest-asyncio` | **1.5.0** | B31 |
-| PDF 출력 무결성 검증 전용 테스트 의존성 | `pypdf` | **7.2.0** | B16, ADR-017 |
+| 변경 영향 기반 Python 테스트 선택 | `pytest-testmon` | **2.4.2** | B41 |
+
+`be` 저장소의 `scripts/run_isolated_tests.py`에서 `--record-testmon`은 전체 테스트를 실행하며 영향 정보를 기록한다. `--testmon`은 변경의 영향을 받는 테스트를 선택한다.
 
 ## 5. 보안
 
@@ -212,14 +261,14 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | 분류 | 기존 참조 | 이번 추가 | 부록 참조 합계 |
 |---|---:|---:|---:|
 | 런타임·관리 도구 | 4 | 0 | 4 |
-| npm 패키지 | 27 | 1(F28) | 28 |
-| Python 패키지 | 38 | 0 | 38 |
+| npm 패키지 | 28 | 0 | 28 |
+| Python 패키지 | 38 | 3(B39~B41) | 41 |
 | 인프라·보안 제품 | 15 | 0 | 15 |
 | OS 계열 | 1 | 0 | 1 |
-| 버전·계열 선정 항목 합계 | **85** | **1** | **86** |
-| 모델 ID(별도 집계) | 0 | 4(M01~M04) | 4 |
+| 버전·계열 선정 항목 합계 | **86** | **3** | **89** |
+| 모델 ID(별도 집계) | 4 | 0 | 4 |
 
-버전별 참조 목록은 런타임·npm·Python·인프라·보안·OS 패키지를 보존한다. PDF 추출은 [ADR-017](adr/ADR-017.md)의 선정 기준을 따른다. `docling`과 PDF 추출용 모델 의존성은 제거한다. `pypdf`는 PDF 출력 무결성 검증 테스트에만 사용한다. 음성 전사용 `faster-whisper`와 모델 설정은 유지한다. 모델 ID는 기본·대안·후속 목표로 구분한다. 실제 잠금·호환성·보안 검증은 후속 구현에서 관리한다.
+npm 패키지는 두 앱의 공통 의존성을 한 번만 집계한다. Python 참조 B10은 `joserfc`로 교체하고 B16은 런타임으로 분류한다. PDF 본문 추출은 [ADR-017](adr/ADR-017.md)을 따른다. `docling`과 PDF 추출용 모델은 사용하지 않는다. 음성 전사 모델과 생성·검수 모델은 기본값, 대안과 후속 목표를 구분한다.
 
 참조 링크는 패키지 배포 정보, 지원 정책 또는 공식 릴리스다.
 
@@ -278,13 +327,13 @@ BE 운영 Compose는 PostgreSQL·Redis·Elasticsearch 연결을 외부 설정으
 | B07 | `redis` | **8.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/redis/8.2.0/), [요구 조건 JSON](https://pypi.org/pypi/redis/8.2.0/json) |
 | B08 | `kombu` | **5.7.0** | 백엔드 | [버전 페이지](https://pypi.org/project/kombu/5.7.0/), [요구 조건 JSON](https://pypi.org/pypi/kombu/5.7.0/json) |
 | B09 | `python-multipart` | **0.0.34** | 백엔드 | [버전 페이지](https://pypi.org/project/python-multipart/0.0.34/), [요구 조건 JSON](https://pypi.org/pypi/python-multipart/0.0.34/json) |
-| B10 | `authlib` | **1.9.10** | 백엔드 | [버전 페이지](https://pypi.org/project/authlib/1.9.10/), [요구 조건 JSON](https://pypi.org/pypi/authlib/1.9.10/json) |
+| B10 | `joserfc` | **1.8.0** | 백엔드 런타임 | [PyPI 버전](https://pypi.org/project/joserfc/1.8.0/), [요구 조건 JSON](https://pypi.org/pypi/joserfc/1.8.0/json) |
 | B11 | `httpx2` | **2.16.2** | 백엔드 | [버전 페이지](https://pypi.org/project/httpx2/2.16.2/), [요구 조건 JSON](https://pypi.org/pypi/httpx2/2.16.2/json) |
 | B12 | `itsdangerous` | **2.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/itsdangerous/2.2.0/), [요구 조건 JSON](https://pypi.org/pypi/itsdangerous/2.2.0/json) |
 | B13 | `openai` | **3.60.0** | 백엔드 | [버전 페이지](https://pypi.org/project/openai/3.60.0/), [요구 조건 JSON](https://pypi.org/pypi/openai/3.60.0/json) |
 | B14 | `boto3` | **1.44.12** | 백엔드 | [버전 페이지](https://pypi.org/project/boto3/1.44.12/), [요구 조건 JSON](https://pypi.org/pypi/boto3/1.44.12/json) |
 | B15 | `elasticsearch` | **9.5.1** | 백엔드 | [버전 페이지](https://pypi.org/project/elasticsearch/9.5.1/), [요구 조건 JSON](https://pypi.org/pypi/elasticsearch/9.5.1/json) |
-| B16 | `pypdf` | **7.2.0** | 테스트 | [버전 페이지](https://pypi.org/project/pypdf/7.2.0/), [요구 조건 JSON](https://pypi.org/pypi/pypdf/7.2.0/json), [릴리스](https://github.com/py-pdf/pypdf/releases/tag/7.2.0) |
+| B16 | `pypdf` | **7.2.0** | 백엔드 런타임·테스트 | [버전 페이지](https://pypi.org/project/pypdf/7.2.0/), [요구 조건 JSON](https://pypi.org/pypi/pypdf/7.2.0/json), [릴리스](https://github.com/py-pdf/pypdf/releases/tag/7.2.0) |
 | B17 | `python-docx` | **1.2.0** | 백엔드 | [버전 페이지](https://pypi.org/project/python-docx/1.2.0/), [요구 조건 JSON](https://pypi.org/pypi/python-docx/1.2.0/json) |
 | B18 | `reportlab` | **5.1.2** | 백엔드 | [버전 페이지](https://pypi.org/project/reportlab/5.1.2/), [요구 조건 JSON](https://pypi.org/pypi/reportlab/5.1.2/json) |
 | B19 | `SQLAlchemy[asyncio]` | **2.0.58** | 백엔드 | [버전 페이지](https://pypi.org/project/SQLAlchemy/2.0.58/), [요구 조건 JSON](https://pypi.org/pypi/SQLAlchemy/2.0.58/json) |
@@ -309,7 +358,7 @@ B34는 v1.1에서 추가했다. B35는 v1.14에서 PDF 추출 기술을 교체�
 
 | 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
 |---|---|---|---|---|
-| B34 | `faster-whisper` | **1.2.1** | 백엔드 | [PyPI 버전](https://pypi.org/project/faster-whisper/1.2.1/), [공식 저장소](https://github.com/SYSTRAN/faster-whisper) |
+| B34 | `faster-whisper` | **1.2.1** | 전사 전용 선택 설치 | [PyPI 버전](https://pypi.org/project/faster-whisper/1.2.1/), [공식 저장소](https://github.com/SYSTRAN/faster-whisper) |
 | B35 | `pdfplumber` | **0.11.11** | 백엔드 | [PyPI 버전](https://pypi.org/project/pdfplumber/0.11.11/), [공식 저장소](https://github.com/jsvine/pdfplumber) |
 
 **현행 선언 패키지**
@@ -319,6 +368,9 @@ B34는 v1.1에서 추가했다. B35는 v1.14에서 PDF 추출 기술을 교체�
 | B36 | `PyYAML` | **6.0.3** | 백엔드 | [PyPI 버전](https://pypi.org/project/PyYAML/6.0.3/), [요구 조건 JSON](https://pypi.org/pypi/PyYAML/6.0.3/json) |
 | B37 | `jsonschema[format]` | **4.26.0** | 백엔드 | [PyPI 버전](https://pypi.org/project/jsonschema/4.26.0/), [요구 조건 JSON](https://pypi.org/pypi/jsonschema/4.26.0/json) |
 | B38 | `httpx` | **0.28.1** | 테스트 | [PyPI 버전](https://pypi.org/project/httpx/0.28.1/), [요구 조건 JSON](https://pypi.org/pypi/httpx/0.28.1/json) |
+| B39 | `polars` | **1.44.2** | 백엔드 런타임 | [PyPI 버전](https://pypi.org/project/polars/1.44.2/), [요구 조건 JSON](https://pypi.org/pypi/polars/1.44.2/json) |
+| B40 | `fonttools` | **4.69.1** | 백엔드 런타임 | [PyPI 버전](https://pypi.org/project/fonttools/4.69.1/), [요구 조건 JSON](https://pypi.org/pypi/fonttools/4.69.1/json) |
+| B41 | `pytest-testmon` | **2.4.2** | 개발·테스트 | [PyPI 버전](https://pypi.org/project/pytest-testmon/2.4.2/), [요구 조건 JSON](https://pypi.org/pypi/pytest-testmon/2.4.2/json) |
 
 #### B.4 인프라·보안 제품·운영체제
 
@@ -371,7 +423,7 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 | C11 | OAuth 2.0 | OAuth 2.0 기본 프로토콜 규격 | [문서 1](https://www.rfc-editor.org/info/rfc6749/) |
 | C12 | OpenID Connect 1.0 | OpenID Connect Core 1.0 규격 | [문서 1](https://openid.net/specs/openid-connect-core-1_0.html) |
 | C13 | Next 실행 위치·배포 | CSR 우선 구성의 Client Component와 선택적 Server Component, standalone 출력·자체 호스팅 | [문서 1](https://nextjs.org/docs/app/getting-started/server-and-client-components), [문서 2](https://nextjs.org/docs/app/api-reference/config/next-config-js/output), [문서 3](https://nextjs.org/docs/app/guides/self-hosting) |
-| C14 | 인증·브라우저 권한 | 인증 연동·세션 책임과 브라우저 폴더 접근 조건 | [문서 1](https://docs.authlib.org/en/stable/basic/install.html), [문서 2](https://nextjs.org/docs/app/guides/authentication), [문서 3](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker) |
+| C14 | 인증·브라우저 권한 | 인증 연동·세션 책임과 브라우저 폴더 접근 조건 | [joserfc JWT](https://jose.authlib.org/en/guide/jwt/), [joserfc JWE](https://jose.authlib.org/en/guide/jwe/), [Next.js 인증](https://nextjs.org/docs/app/guides/authentication), [브라우저 폴더 선택](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker) |
 | C15 | 국립국어원 문장 부호 | 문장 종결, 열거, 쌍점, 빗금, 따옴표, 소괄호 및 날짜 표기의 기준 | [국립국어원 『문장 부호 해설』](https://www.korean.go.kr/front/etcData/etcDataView.do?etc_seq=431) |
 | C16 | Responses API·Structured Outputs | 보고서 구조화 생성·검수 및 모델별 추론 설정 | [Responses API](https://developers.openai.com/api/docs/guides/responses), [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [모델 설정](https://developers.openai.com/api/docs/models/gpt-6-luna) |
 
@@ -380,6 +432,7 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.17 | 2026-12-21 | 앱별 의존성, 인증과 PDF 처리, 선택 설치, 전사 큐, AWS 배포 경로 및 B10·B16·B39~41·C14 갱신 |
 | 1.16 | 2026-12-18 | FE 가이드 실습 UI용 `driver.js` 1.14.0을 ADR-030에 따라 선정 |
 | 1.15 | 2026-12-02 | DOCX 출력 양식 필드 매핑과 PDF 검증의 기술 적용 범위 명시 |
 | 1.14 | 2026-11-30 | PDF 추출을 pdfplumber로 변경하고 pypdf를 출력 검증 테스트로 한정 |
