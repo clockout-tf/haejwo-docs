@@ -149,7 +149,7 @@
 
 - 운영 Compose는 회원과 운영자 앱에 각각 Gateway와 Next.js 서버를 둔다.
 - AWS 배포 정의에서 회원 앱의 정적 빌드 결과는 S3와 CloudFront로 제공한다. 운영자 앱은 별도 CloudFront를 거쳐 EKS의 운영자 Pod로 연결한다. 이 Pod는 Gateway, Next.js 서버와 운영자 API를 함께 실행한다.
-- Argo CD는 인프라 저장소의 Kubernetes 매니페스트를 기준으로 배포를 동기화한다. 구성과 실제 적용 여부는 [시스템 구조도 v2.33 §5](system-architecture.md#5-인프라-배포-구조-arch-04)에서 구분한다.
+- Argo CD는 인프라 저장소의 Kubernetes 매니페스트를 기준으로 배포를 동기화한다. 구성과 실제 적용 여부는 [시스템 구조도 v2.34 §5](system-architecture.md#5-인프라-배포-구조-arch-04)에서 구분한다.
 
 **Celery 작업 큐**
 
