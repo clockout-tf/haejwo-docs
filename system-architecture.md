@@ -4,8 +4,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.33 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 2.34 |
+| 갱신일 | 2026-12-22 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
 | 기준 | [상세 기능 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
@@ -1101,7 +1101,9 @@ DF-07: 사내 운영 브라우저 → 운영 Gateway → 운영 FastAPI → 독�
 
 ## 5. 인프라 배포 구조 (ARCH-04)
 
-> 2026-12-21 기준 [인프라 저장소](https://github.com/clockout-tf/haejwo-infra/tree/5a59cb797451273aea8616990117e4f97c2c1e2d)의 Terraform과 Kubernetes 매니페스트를 기준으로 작성했다. 실제 AWS 적용 상태와 운영 중인 리소스 수는 별도로 확인한다.
+> 2026-12-22 기준 [인프라 저장소](https://github.com/clockout-tf/haejwo-infra/tree/6e68095361ab73cd69266815486b35e0c485d7c3)의 Terraform과 Kubernetes 매니페스트를 기준으로 작성했다. 실제 AWS 적용 상태와 운영 중인 리소스 수는 별도로 확인한다.
+>
+> 공식 회원·운영자 트래픽과 데이터는 DEV(`haejwo-dev`)에 있다. PROD(`haejwo-prod`)는 분리해 구축했으며 공식 전환 전이다. 따로 적지 않은 내용은 DEV 기준이고, PROD의 차이는 5.3절 표에 정리한다.
 
 ### 5.1 배포 구조도
 
@@ -1110,8 +1112,8 @@ flowchart TB
     U["회원 브라우저"]
     O["운영자 브라우저"]
 
-    U --> CF["회원 CloudFront"]
-    O --> OC["운영자 CloudFront"]
+    U --> CF["회원 CloudFront · WAF"]
+    O --> OC["운영자 CloudFront · WAF"]
 
     CF -->|정적 페이지| S3[("회원 FE S3")]
     CF -->|API · SSE| ALB["내부 ALB"]
@@ -1133,7 +1135,7 @@ flowchart TB
     class U,O,ALB entry
 ```
 
-회원과 운영자 CloudFront는 내부 ALB와 VPC 오리진을 공유한다. 운영자 CloudFront는 모든 경로의 캐시를 끄고 Host와 쿠키를 전달한다. 운영자 Pod는 Gateway(8080)만 Service에 노출한다. Gateway가 루프백으로 Next.js(3000)와 FastAPI(8000)를 호출한다. 세 컨테이너는 함께 배포된다. 작업자와 저장소의 배치는 5.2절에 정리한다.
+회원과 운영자 CloudFront는 내부 ALB와 VPC 오리진을 공유한다. 두 배포에는 AWS WAF의 IP별 요청 제한을 적용하고, 운영자 배포는 허용한 IPv4 주소만 통과시킨다. 운영자 CloudFront는 모든 경로의 캐시를 끄고 Host와 쿠키를 전달한다. 운영자 Pod는 Gateway(8080)만 Service에 노출한다. Gateway가 루프백으로 Next.js(3000)와 FastAPI(8000)를 호출한다. 세 컨테이너는 함께 배포된다. 작업자와 저장소의 배치는 5.2절에 정리한다.
 
 ### 5.2 구성 요소와 배치
 
@@ -1146,27 +1148,46 @@ flowchart TB
 | 업무 DB | RDS PostgreSQL 18.7, Multi-AZ DB 인스턴스(대기 1), 7일 자동 백업, 저장 암호화, 비공개 | 대기 DB는 장애 전환용이며 읽기를 처리하지 않음 |
 | Redis | `apps/haejwo-data/redis.yaml`의 Deployment, TLS | `emptyDir`은 Pod 삭제 시 사라진다. PostgreSQL의 미완료 작업을 기준으로 복구한다. |
 | Elasticsearch | `apps/haejwo-data/elasticsearch.yaml`의 StatefulSet, TLS | `haejwo-data-gp3` 영속 볼륨 20Gi, JVM 초기·최대 힙 각 1GiB |
-| 업무 파일 | 업무 전용 S3 + 파일 암호화 KMS 키. 백업 manifest 서명 키는 별도 비대칭 KMS 키 | 암호화 키와 서명 키는 용도가 다름 |
+| 업무 파일 | 업무 전용 S3 + 파일 암호화 KMS 키. 백업 manifest 서명 키는 별도 비대칭 KMS 키 | 암호화 키와 서명 키는 용도가 다름. AWS Backup 연속 백업으로 7일 보관하며 볼트 암호화 키는 따로 둔다 |
 | 배포 도구 | Argo CD(`haejwo-service`·`haejwo-infra` AppProject), AWS Load Balancer Controller(Ingress → ALB) | 서비스 API Ingress는 `haejwo-api` Application에서, ALB Controller·기반 IAM/네트워크는 인프라에서 관리하기로 결정. 실제 동기화 상태는 별도 확인 |
-| 관측성 | kube-prometheus-stack을 `observability` 네임스페이스에 설치, gp3 EBS(`2a` 고정·Retain) | 지표 우선. 보안 대시보드는 Grafana 보안 전용 Organization을 사용하고 Prometheus 지표·Alertmanager Discord 알림을 설계한다(261213 결정). 보안팀의 운영 지표 조회 권한까지 분리할지는 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)에서 확인 중이다(인프라 측 이해는 분리 필요). 답을 받기 전에는 보안팀에 공용 Prometheus 데이터 소스 접근을 주지 않으며, 조회 경계 구현·검증은 미결이다. 배포 환경에는 ELK/Kibana를 두지 않으며 Elasticsearch는 문서 검색 전용이다 |
+| AWS 관측 | CloudWatch 컨테이너 지표·앱 로그·EKS 감사 로그·VPC REJECT 로그, 대시보드와 경보 | DEV·PROD에 각각 구성한다. 로그는 14일 보관한다 |
+| 키 위험 조작 알림 | CloudTrail → EventBridge → SNS → 이메일·Lambda(Discord) | 감시 대상 KMS 키의 비활성화·삭제 예약·정책 변경 등을 알린다. DEV에만 구성한다 |
+| 관측성 | kube-prometheus-stack을 전용 관측 노드의 `observability` 네임스페이스에 설치, gp3 EBS(`2a` 고정·Retain) | 지표 우선. 보안 대시보드는 Grafana 보안 전용 Organization을 사용하고 Prometheus 지표·Alertmanager Discord 알림을 설계한다(261213 결정). 보안팀의 운영 지표 조회 권한까지 분리할지는 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)에서 확인 중이다(인프라 측 이해는 분리 필요). 답을 받기 전에는 보안팀에 공용 Prometheus 데이터 소스 접근을 주지 않으며, 조회 경계 구현·검증은 미결이다. 배포 환경에는 ELK/Kibana를 두지 않으며 Elasticsearch는 문서 검색 전용이다 |
 | Terraform State | State 전용 S3(버전 관리·암호화·S3 잠금 파일) | 업무 S3·FE S3와 분리 |
 
 ### 5.3 네트워크와 접근 경계
 
-- **VPC:** `10.42.0.0/16`, AZ `ap-northeast-2a`·`2c`. 공개 서브넷 2개와 인터넷 기본 경로가 없는 DB용 비공개 서브넷 `2a`·`2c` 2개를 구분한다. 워커용 비공개 서브넷 `2a`·`2c`와 전용 라우트 테이블은 별도로 코드에 준비했으며, 내부 ALB는 두 워커용 서브넷에 두도록 설계한다.
-- **워커:** 기존 공개 `2a` 공용 워커에서 비공개 `2a`로 옮기고, 해당 워커 라우트 테이블에만 NAT Gateway 1개를 연결한다. 워커용 `2c`에는 초기 NAT 경로와 워커가 없다. NAT 1개는 `2a` 단일 장애점이다.
-- **관리 접근:** EKS API는 비공개 endpoint를 켜고, 공개 endpoint는 허용된 관리자 `/32`만 받는다. 관리자 권한은 지정한 IAM 주체에 Access Entry로 명시적으로 부여한다. Bastion은 두지 않는다. SSM Session Manager는 비공개 워커 OS 진단 전용으로 결정했으며 노드 IAM 정책·Agent·접속 검증은 워커 이전 때 수행한다. Argo CD 관리자 접속은 localhost port-forward로 준비했으며 미검증이다.
-- **노드:** SSH 키를 두지 않고 IMDSv2를 필수로 설정한다. VPC REJECT 흐름 로그를 CloudWatch에 7일 보존한다.
+- **VPC:** `10.42.0.0/16`, AZ `ap-northeast-2a`·`2c`. 공개 서브넷 2개와 인터넷 기본 경로가 없는 DB용 비공개 서브넷 `2a`·`2c` 2개를 구분한다. 워커용 비공개 서브넷 `2a`·`2c`는 AZ별 전용 라우트 테이블을 쓰며, 내부 ALB는 두 워커용 서브넷에 둔다. 워커의 S3 접근은 Gateway Endpoint를 거친다.
+- **워커:** 비공개 서브넷에서 용도별 노드 그룹으로 나눈다. 서비스(`general-private`)·STT(`stt-cpu`)·관측(`observability`) 노드는 `2a`에 두고, 시험용 GPU Spot(`gpu-spot`)은 `2a`·`2c` 중 확보되는 곳에 둔다. 그룹별 최대 노드 수는 1대다.
+- **NAT:** AZ마다 NAT Gateway를 1개씩 두고, 각 워커 라우트 테이블은 같은 AZ의 NAT를 쓴다. DEV 서비스 노드는 `2a` 1대라서 NAT를 이중화해도 `2a` 장애 때 앱은 중단된다.
+- **관리 접근:** EKS API는 비공개 endpoint를 켜고, 공개 endpoint는 허용된 관리자 `/32`만 받는다. 관리자 권한은 지정한 IAM 주체에 Access Entry로 명시적으로 부여한다. Bastion은 두지 않는다. SSM Session Manager는 비공개 워커 OS 진단 전용이며, 필요한 노드 IAM 정책은 DEV에만 연결돼 있다. Argo CD는 공개 주소 없이 관리자 본인의 localhost port-forward로만 접속한다.
+- **노드:** SSH 키를 두지 않고 IMDSv2를 필수로 설정한다. VPC REJECT 흐름 로그를 CloudWatch에 14일 보존한다.
 - **DB 접근:** RDS 보안 그룹은 EKS 클러스터 보안 그룹에서 오는 5432만 허용하고, 앱은 RDS CA로 `verify-full` TLS 연결을 쓴다.
-- **오리진 보호:** 내부 ALB + CloudFront VPC origin으로 결정했다. CloudFront→ALB는 HTTPS, ALB→API Pod는 HTTP이다. 실제 인증서·DNS·VPC origin·직접 접근 차단·SSE 상태는 배포 환경에서 확인한다.
+- **오리진 보호:** 내부 ALB를 CloudFront VPC origin으로 연결한다. CloudFront→ALB는 HTTPS, ALB→API Pod는 HTTP이다. 실제 인증서·DNS·VPC origin·직접 접근 차단·SSE 상태는 배포 환경에서 확인한다.
+
+**DEV와 PROD의 차이**
+
+| 항목 | DEV `haejwo-dev` | PROD `haejwo-prod` |
+|---|---|---|
+| 역할 | 현재 공식 서비스와 데이터 | 분리 구축, 공식 전환 전 |
+| VPC | `10.42.0.0/16` | `10.43.0.0/16` |
+| 서비스 노드 | `2a` 최대 1대 | `2a`·`2c` 각 최대 1대 |
+| 운영자 서비스 | 있음 | 없음 |
+| STT | 전용 CPU 노드 그룹 | 매니페스트만 있고 복제본 0, 전용 노드 그룹 없음 |
+| GPU | 시험용 Spot 노드 그룹 | 없음 |
+| 관측 | CloudWatch, Prometheus·Grafana | CloudWatch |
+| WAF | IP별 요청 제한, Anti-DDoS | IP별 요청 제한 |
+| Terraform State | `dev/terraform.tfstate` | `prod/terraform.tfstate` |
+
+두 환경은 VPC·EKS·RDS·업무 S3·KMS 키를 공유하지 않는다. PROD의 API와 워커도 복제본이 1개라 노드 2대만으로 무중단이 보장되지는 않는다. Redis와 Elasticsearch도 환경마다 1개씩이다.
 
 ### 5.4 배포·복구 흐름
 
 1. BE `main` CI가 회귀 검사를 통과한 이미지를 GHCR에 발행한다. 배포 매니페스트는 보안 검증을 마친 불변 태그 또는 digest를 쓴다.
 2. Argo CD가 `haejwo-infra` Git의 매니페스트를 수동 Sync한다. DB migration은 별도 승인 Job으로 실행하며 API Application에 포함하지 않는다.
 3. 회원 FE는 정적 산출물을 S3에 올리고 CloudFront 캐시를 무효화한다. 해시 자산을 먼저 올리고 HTML과 CSP의 일치 여부를 확인한다. 이전 자산은 캐시·롤백 기간 동안 보존한다.
-4. 근무시간 외에는 공용 노드 수를 0으로 줄이는 운영을 검토한다. 이때 앱·Argo CD·관측성이 함께 멈춘다. EKS control plane·NAT·EBS·RDS 저장 공간은 계속 과금된다.
-5. DB 인스턴스·AZ 장애는 RDS Multi-AZ 자동 전환으로, 잘못된 삭제·손상은 7일 자동 백업의 시점 복원(새 인스턴스)으로 다룬다. 공용 워커 1대의 장애는 DB 이중화로 해결되지 않는다.
+4. 근무시간 외에는 서비스·STT·GPU 노드를 0대로 줄이고 DB를 중지한다. 이때 앱과 Argo CD는 멈추고, 전용 노드의 관측성은 유지된다. EKS control plane·NAT·EBS·RDS 저장 공간과 관측 노드는 계속 과금된다.
+5. DB 인스턴스·AZ 장애는 RDS Multi-AZ 자동 전환으로, 잘못된 삭제·손상은 7일 자동 백업의 시점 복원(새 인스턴스)으로 다룬다. 업무 파일은 AWS Backup의 7일 연속 백업에서 복원한다. DB와 파일의 실제 복원 시험은 남아 있다. 서비스 노드 1대의 장애는 DB 이중화로 해결되지 않는다.
 
 ### 5.5 구현 상태와 남은 결정
 
@@ -1178,7 +1199,8 @@ flowchart TB
 | 웹 진입점 | `frontend.tf`, `operator.tf`, 회원 API Kustomize에 포함된 `ingress.internal.yaml` | 인증서·DNS, 오리진 접근 차단, 로그인, SSE와 캐시 동작 |
 | API·운영자·작업자 | `apps/haejwo-api`, `apps/haejwo-operator`, `apps/haejwo-workers` | Argo CD 동기화, 이미지 digest, Worker·Beat 복제본과 STT 별도 기동 |
 | 데이터·파일 | `apps/haejwo-data`의 Redis·Elasticsearch, 업무 S3와 KMS 접근 정책 | 내부 TLS, 볼륨 연결, 색인 재구축, 파일 읽기·쓰기·삭제 및 백업 서명 |
-| 관측·복구 | kube-prometheus-stack 설정과 운영 스크립트 | 지표 수집, 경보 전달, 계획 정지·재기동 및 복원 결과 |
+| PROD | `terraform/prod`, `apps/prod` | 공식 도메인·데이터 전환 계획, 이미지 버전, 보고서 생성에 필요한 AI 설정 |
+| 관측·복구 | kube-prometheus-stack·CloudWatch 설정과 운영 스크립트 | 지표 수집, 경보 전달, 계획 정지·재기동 및 복원 결과 |
 
 **ARCH-05(보안·관측 구조도)**는 [6절](#6-보안관측-구조-arch-05)에 둔다. 보안 이벤트는 BE HTTP 지표의 `error_code` 속성과 내용 없는 요청 로그로 집계하며(be #226), 보안팀·인프라·개발자는 같은 Grafana·Prometheus를 쓰고 서비스 사용자와 외부에서는 접근할 수 없게 한다([인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7) 답변).
 
@@ -1382,6 +1404,7 @@ flowchart LR
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.34 | 2026-12-22 | DEV·PROD 분리, AZ별 NAT, 용도별 노드 그룹, WAF·CloudWatch·AWS Backup 구성을 인프라 배포 구조에 반영 |
 | 2.33 | 2026-12-21 | 회원·운영자 배포 경로, 실행별 슬롯, 회사 업무 인계, STT 큐, 앱·모듈 구성과 GitOps 배포 정의 갱신 |
 | 2.32 | 2026-12-19 | 회사별 개인 PC 출처 designation·안전 목록·회사 관리자 default와 PC command 재인가 모듈 경계 연결 |
 | 2.31 | 2026-12-18 | 화면 개인화 테마 수를 FE 코드(10종)에 맞춰 정정 |
