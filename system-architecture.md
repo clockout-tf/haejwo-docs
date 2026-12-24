@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 2.34 |
-| 갱신일 | 2026-12-22 |
+| 현재 버전 | 2.35 |
+| 갱신일 | 2026-12-24 |
 | 책임 | 실행 구성, 모듈 경계, 신뢰 경계와 데이터 흐름 |
-| 기준 | [상세 기능 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [상세 기능 v3.28](feature-specification.md), [유스케이스 v2.23](use-cases.md), [API v1.39](api.md), [OpenAPI 1.25.0](openapi.yaml), [기술 스택 v1.17](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [ADR-030](adr/ADR-030.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -307,6 +307,17 @@ flowchart TB
 
 후속 증빙은 결재 라인/후속 담당자(둘 다 메일 대상에 없으면 지정 일반 필수 대상)의 접수 이벤트로 활성화한다. 참조만 접수·결과 불명확이면 대기한다. 가입 이전 전달 건에 수신 확인을 소급하지 않는다.
 
+#### 목록 조회와 공용 양식 준비
+
+| 시점 | 처리 방식 | 결과 |
+|---|---|---|
+| 업무 이력 조회 | `GET /workflows?projection=history`에서 보고서 열람 권한을 검사한다. | 허용된 보고서만 `history_summary`에 제목과 최근 승인 시각을 담는다. 승인 이력이 없으면 시각은 `null`이다. 상세 정보는 항목을 선택할 때 조회한다. |
+| 회사 구성원 조회 | 활성 회사 관리자가 `GET /admin/companies/{company_id}/members`를 호출한다. | 페이지당 기본 20명, 최대 1,000명이다. 다음 페이지는 `next_cursor`로 조회한다. 다른 목록의 한도는 유지한다. |
+| 회원 API 기동 | 기본 카탈로그를 설치한 뒤 공용 양식 34개에 실제 요청과 같은 변환 함수와 `Dashboard.templates` 검증을 적용한다. | 첫 요청 전에 변환 결과와 검증 성공 기록을 준비한다. |
+| 대시보드 조회 | DB에서 공용 양식별 최신 버전을 집계한다. 최신 버전이 비활성이면 구버전을 노출하지 않는다. | 동일한 원본의 변환 결과와 동일한 응답의 검증 성공만 재사용한다. 같은 버전이라도 원본이 바뀌면 다시 변환한다. 개인·회사 접근 권한은 별도로 확인한다. |
+
+근거는 [API 계약](api.md), BE [#410](https://github.com/clockout-tf/haejwo-be/pull/410) [#412](https://github.com/clockout-tf/haejwo-be/pull/412) [#415](https://github.com/clockout-tf/haejwo-be/pull/415) [#418](https://github.com/clockout-tf/haejwo-be/pull/418)이다.
+
 ### 2.2 주요 업무 데이터와 관계
 
 수동 업무는 실행별 슬롯을 확보하고 입력 수집을 시작한다. 정기 보고는 회차가 대기 순서와 슬롯 조건을 충족할 때 실행한다. 독립 승인 시 승인 스냅샷과 후속 작업을 저장하고 해당 슬롯을 해제한다. 기존 승인본의 전달과 새 버전 작성은 독립적으로 진행한다.
@@ -344,7 +355,8 @@ flowchart TB
     D -->|파일·파일 정보| DOC
     V -->|5초 음성 조각| VOICE
     DOC -->|본문·근거| VALID
-    VOICE -->|전사·발화 시간 구간| VALID
+    VOICE -->|VAD 적용| SEG["무음·범위 밖 구간 제외"]
+    SEG -->|마지막 유효 발화 시각 보정| VALID
     VALID -->|선택 종료·전체 준비·유효 입력 존재| GEN
     TEMPLATE["settings · 고정 버전의 DB 정의와 S3 작성 기준"] -->|무결성 검증| GEN
     GEN -->|허용 입력·양식| AI
@@ -718,6 +730,14 @@ BE `app/workers/engine.py`의 `dispatch_options`는 전사(`transcribe`)를 `stt
 
 외부 테스트 대역은 실제 Elasticsearch 선택과 계속 분리한다. 물리 삭제 예약 테이블은 기존 DB/저장소 경계 안의 staged 객체 삭제 복구 기록이다. 실제 통합 프로세스 동작·큐 공정성·운영 계측은 아직 검증되지 않았다.
 
+#### STT 작업자의 전사 처리
+
+전사 장치와 연산 형식은 각각 설정한다. 기본값은 `cpu`와 `int8`이다. CPU 전사는 음성 활동 감지(VAD)를 켜고 이전 구간의 전사 결과를 다음 구간의 조건으로 사용하지 않는다. 긴 무음 뒤에 발화하지 않은 문장이나 이전 문장이 반복되는 현상을 줄인다.
+
+구간 형식을 검사한 뒤 무음과 녹음 범위 밖의 구간을 제외한다. 원래 구간 번호를 보존하고 남은 발화 순서로 마지막 유효 발화를 판별한다. 마지막 발화의 종료 시각이 녹음 길이를 넘으면 녹음 끝으로 보정한다. 중간 구간에는 기존 검증 기준을 적용한다.
+
+근거는 BE [#402](https://github.com/clockout-tf/haejwo-be/pull/402) [#403](https://github.com/clockout-tf/haejwo-be/pull/403) [#408](https://github.com/clockout-tf/haejwo-be/pull/408)이다.
+
 ### 3.4 진행 상황 표시와 알림 관리
 
 | 대상 | 처리 방법 |
@@ -755,6 +775,10 @@ flowchart TB
     end
 
     US --> API["회원 API"]
+    UA --> SESSION["로그인 세션 공통 영역"]
+    SESSION -->|SSE 연결 유지| API
+    UF --> QUERY["계정별 조회 캐시"]
+    QUERY -->|목록·선택 항목 상세| API
     OS --> OAPI["운영자 API"]
     classDef app fill:#EFF6FF,stroke:#526A9B,color:#172033
     class UA,UF,US,OA,OF,OS,API,OAPI app
@@ -820,6 +844,12 @@ flowchart TB
 
 10종의 테마를 한 선택창에서 제공한다. 카드 크기·달력 스티커·월별 낙서와 테마·마스코트 선택은 브라우저에서 유지하며 카드 배치와 달력 꾸미기는 계정별로 격리한다. 브라우저 간 동기화는 요구하지 않는다. 마스코트 비행·끄기 및 동작 줄이기는 업무 데이터와 독립적이다. Tailwind CSS 4와 CSS 변수를 사용하고 색상 등 브랜드 값을 업무 코드에 직접 지정하지 않는다. 자동 생성된 CSS는 직접 수정하지 않는다.
 
+#### 회원 앱의 화면 전환
+
+로그인 세션의 공통 영역이 SSE 연결을 관리한다. 메뉴를 옮길 때 기존 연결을 유지하고, 연결이 끊기면 3.4절의 REST 동기화와 재연결 절차를 따른다. 로그아웃하거나 계정을 바꾸면 이전 연결과 해당 계정의 조회 상태를 정리한다.
+
+메뉴 이동에 필요한 파일과 데이터를 미리 가져온다. 조회 결과는 같은 계정에서만 재사용한다. 서비스 워커는 현재 정적 빌드와 일치하는 공개 HTML만 최대 120초 재사용하며 API 응답은 저장하지 않는다. 근거는 FE [#263](https://github.com/clockout-tf/haejwo-fe/pull/263) [#265](https://github.com/clockout-tf/haejwo-fe/pull/265)이다.
+
 ### 4.2 백엔드 내부 구조
 
 ```mermaid
@@ -864,7 +894,7 @@ flowchart TB
 
 **현행 조율 코드:** `app/use_cases/`의 `delivery_flow`, `input_flow`, `pc_flow`, `review_flow`, `settings_flow`, `workflow_flow`를 FastAPI 진입점에서 사용한다. `company_flow`는 회사 권한과 업무 인계를, `personal_completion`은 개인 완료를 조율한다. `input_flow`는 역할별 후보 선택과 입력 보완, 생성 준비 조건을 검사한다. 모듈 간 직접 접근은 후속 구조 개선에서 검토한다. FastAPI의 비동기 엔드포인트는 동기 DB 작업을 별도 스레드에서 실행하고, Celery Worker는 동기 DB를 사용한다. 실제 또는 재현 가능한 부하에서 DB 대기로 인한 스레드 포화가 API 지연의 원인으로 확인되면 API의 비동기 DB 전환을 검토한다.
 
-외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.38](api.md) 및 [클래스 v1.17](class-diagram.md)를 따른다.
+외부 호출 전 사전 검증과 최종 TX 재검증은 [API v1.39](api.md) 및 [클래스 v1.17](class-diagram.md)를 따른다.
 
 ### 4.3 모듈별 책임과 관리 데이터
 
@@ -996,7 +1026,7 @@ Job의 등록·전달·실행·복구 원칙은 [3절](#3-비동기-작업-처�
 |---|---|
 | [상태 전이 v1.24](state-machine.md) | 상태·경합·재시도·복구·완료 조건 |
 | [ERD v1.25](erd.md) | 데이터 관계·보존·권한·무결성·동시 변경 제약 |
-| [API v1.38](api.md) / [OpenAPI 1.24.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
+| [API v1.39](api.md) / [OpenAPI 1.25.0](openapi.yaml) | HTTP·오류·SSE·PC 요청/결과 계약 |
 | [클래스 v1.17](class-diagram.md) / [시퀀스 v1.19](sequence-diagram.md) | 공개 기능·실제 호출·트랜잭션·브라우저 책임 |
 | 백로그·인프라·보안 문서 | MVP 1차 구현 이후 품질·통합·보안·운영 검증. ARCH-04/05 담당 팀 위임. |
 
@@ -1152,15 +1182,15 @@ flowchart TB
 | 배포 도구 | Argo CD(`haejwo-service`·`haejwo-infra` AppProject), AWS Load Balancer Controller(Ingress → ALB) | 서비스 API Ingress는 `haejwo-api` Application에서, ALB Controller·기반 IAM/네트워크는 인프라에서 관리하기로 결정. 실제 동기화 상태는 별도 확인 |
 | AWS 관측 | CloudWatch 컨테이너 지표·앱 로그·EKS 감사 로그·VPC REJECT 로그, 대시보드와 경보 | DEV·PROD에 각각 구성한다. 로그는 14일 보관한다 |
 | 키 위험 조작 알림 | CloudTrail → EventBridge → SNS → 이메일·Lambda(Discord) | 감시 대상 KMS 키의 비활성화·삭제 예약·정책 변경 등을 알린다. DEV에만 구성한다 |
-| 관측성 | kube-prometheus-stack을 전용 관측 노드의 `observability` 네임스페이스에 설치, gp3 EBS(`2a` 고정·Retain) | 지표 우선. 보안 대시보드는 Grafana 보안 전용 Organization을 사용하고 Prometheus 지표·Alertmanager Discord 알림을 설계한다(261213 결정). 보안팀의 운영 지표 조회 권한까지 분리할지는 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)에서 확인 중이다(인프라 측 이해는 분리 필요). 답을 받기 전에는 보안팀에 공용 Prometheus 데이터 소스 접근을 주지 않으며, 조회 경계 구현·검증은 미결이다. 배포 환경에는 ELK/Kibana를 두지 않으며 Elasticsearch는 문서 검색 전용이다 |
+| 관측성 | kube-prometheus-stack을 전용 관측 노드의 `observability` 네임스페이스에 설치, gp3 EBS(`2a` 고정·Retain) | DEV API·Worker 지표는 Prometheus가 OTLP로 수신한다. Grafana 화면과 알림 경로는 6.4절을 따른다. 보안 전용 Organization을 사용하는 설계는 유지한다. 조회 경계를 확인하기 전에는 보안팀에 공용 Prometheus 데이터 소스 접근을 부여하지 않는다. 조회 범위는 [인프라 #7](https://github.com/clockout-tf/haejwo-infra/issues/7)에서 별도로 검증한다. 배포 환경에 ELK/Kibana를 두지 않으며 Elasticsearch는 문서 검색 전용이다. |
 | Terraform State | State 전용 S3(버전 관리·암호화·S3 잠금 파일) | 업무 S3·FE S3와 분리 |
 
 ### 5.3 네트워크와 접근 경계
 
 - **VPC:** `10.42.0.0/16`, AZ `ap-northeast-2a`·`2c`. 공개 서브넷 2개와 인터넷 기본 경로가 없는 DB용 비공개 서브넷 `2a`·`2c` 2개를 구분한다. 워커용 비공개 서브넷 `2a`·`2c`는 AZ별 전용 라우트 테이블을 쓰며, 내부 ALB는 두 워커용 서브넷에 둔다. 워커의 S3 접근은 Gateway Endpoint를 거친다.
-- **워커:** 비공개 서브넷에서 용도별 노드 그룹으로 나눈다. 서비스(`general-private`)·STT(`stt-cpu`)·관측(`observability`) 노드는 `2a`에 두고, 시험용 GPU Spot(`gpu-spot`)은 `2a`·`2c` 중 확보되는 곳에 둔다. 그룹별 최대 노드 수는 1대다.
+- **워커:** 비공개 서브넷에서 용도별 노드 그룹으로 나눈다. 서비스(`general-private`)·STT(`stt-cpu`)·관측(`observability`) 노드는 `2a`에 두고, 시험용 GPU Spot(`gpu-spot`)은 `2a`·`2c` 중 확보되는 곳에 둔다. 그룹별 최대 노드 수는 1대다. DEV에는 선택 가능한 온디맨드 그룹 `gpu-ondemand`도 있다. T4 기반 `g4dn.xlarge`를 0~1대로 구성한다. EXAONE 시험 서버는 StatefulSet이 관리하며 Pod가 사라지면 다시 생성한다. 노드 확보와 모델 준비가 끝나야 추론을 재개할 수 있다. ([#58](https://github.com/clockout-tf/haejwo-infra/pull/58))
 - **NAT:** AZ마다 NAT Gateway를 1개씩 두고, 각 워커 라우트 테이블은 같은 AZ의 NAT를 쓴다. DEV 서비스 노드는 `2a` 1대라서 NAT를 이중화해도 `2a` 장애 때 앱은 중단된다.
-- **관리 접근:** EKS API는 비공개 endpoint를 켜고, 공개 endpoint는 허용된 관리자 `/32`만 받는다. 관리자 권한은 지정한 IAM 주체에 Access Entry로 명시적으로 부여한다. Bastion은 두지 않는다. SSM Session Manager는 비공개 워커 OS 진단 전용이며, 필요한 노드 IAM 정책은 DEV에만 연결돼 있다. Argo CD는 공개 주소 없이 관리자 본인의 localhost port-forward로만 접속한다.
+- **관리 접근:** EKS API는 비공개 endpoint를 켜고, 공개 endpoint는 허용된 관리자 `/32`만 받는다. 관리자 권한은 지정한 IAM 주체에 Access Entry로 명시적으로 부여한다. Bastion은 두지 않는다. SSM Session Manager는 비공개 워커 OS 진단 전용이며, DEV 노드에 관리 정책을 연결했다. PROD 노드 역할에도 `AmazonSSMManagedInstanceCore`를 Terraform으로 정의했다. 실제 연결과 접속 성공 여부는 별도 확인한다. ([#56](https://github.com/clockout-tf/haejwo-infra/pull/56)) Argo CD는 공개 주소 없이 관리자 본인의 localhost port-forward로만 접속한다.
 - **노드:** SSH 키를 두지 않고 IMDSv2를 필수로 설정한다. VPC REJECT 흐름 로그를 CloudWatch에 14일 보존한다.
 - **DB 접근:** RDS 보안 그룹은 EKS 클러스터 보안 그룹에서 오는 5432만 허용하고, 앱은 RDS CA로 `verify-full` TLS 연결을 쓴다.
 - **오리진 보호:** 내부 ALB를 CloudFront VPC origin으로 연결한다. CloudFront→ALB는 HTTPS, ALB→API Pod는 HTTP이다. 실제 인증서·DNS·VPC origin·직접 접근 차단·SSE 상태는 배포 환경에서 확인한다.
@@ -1174,7 +1204,7 @@ flowchart TB
 | 서비스 노드 | `2a` 최대 1대 | `2a`·`2c` 각 최대 1대 |
 | 운영자 서비스 | 있음 | 없음 |
 | STT | 전용 CPU 노드 그룹 | 매니페스트만 있고 복제본 0, 전용 노드 그룹 없음 |
-| GPU | 시험용 Spot 노드 그룹 | 없음 |
+| GPU | 시험용 Spot 그룹 및 선택형 온디맨드 T4 그룹 | 없음 |
 | 관측 | CloudWatch, Prometheus·Grafana | CloudWatch |
 | WAF | IP별 요청 제한, Anti-DDoS | IP별 요청 제한 |
 | Terraform State | `dev/terraform.tfstate` | `prod/terraform.tfstate` |
@@ -1183,11 +1213,36 @@ flowchart TB
 
 ### 5.4 배포·복구 흐름
 
+#### DEV 자동 배포
+
+```mermaid
+flowchart TB
+    B["BE main 회귀 검사 통과"] --> IMG["이미지 발행·매니페스트 갱신"]
+    IMG --> SYNC["Argo CD 자동 동기화"]
+    SYNC --> PRE{"의존성·DB·API 계약 검사"}
+    PRE -->|통과| API["회원 API 교체"]
+    API --> WAIT["동일 이미지 교체 완료 및 진행 작업 종료 대기"]
+    WAIT --> WK["Worker 교체"]
+    PRE -->|실패| STOP["동기화 중단·기존 Pod 유지"]
+    STOP --> NOTIFY["배포 실패 알림"]
+    F["FE main push"] --> CI{"필수 검사 4개 통과·최신 커밋·회원 화면 변경"}
+    CI -->|아니요| SKIP["배포 생략"]
+    CI -->|예| GATE{"직전 배포 성공·API 계약 동일"}
+    GATE -->|예| S3["S3 업로드"]
+    S3 --> CF["CloudFront 캐시 무효화·CSP 확인"]
+    GATE -->|아니요| MAN["자동 배포 중단·BE 확인 후 수동 배포"]
+```
+
+자동 동기화 대상은 DEV의 `haejwo-api`와 `haejwo-workers`다. 회원 FE도 DEV에서만 자동 배포한다. 운영자 앱과 PROD에는 이 규칙을 적용하지 않는다.
+
+#### 배포 조건과 복구
+
 1. BE `main` CI가 회귀 검사를 통과한 이미지를 GHCR에 발행한다. 배포 매니페스트는 보안 검증을 마친 불변 태그 또는 digest를 쓴다.
-2. Argo CD가 `haejwo-infra` Git의 매니페스트를 수동 Sync한다. DB migration은 별도 승인 Job으로 실행하며 API Application에 포함하지 않는다.
-3. 회원 FE는 정적 산출물을 S3에 올리고 CloudFront 캐시를 무효화한다. 해시 자산을 먼저 올리고 HTML과 CSP의 일치 여부를 확인한다. 이전 자산은 캐시·롤백 기간 동안 보존한다.
-4. 근무시간 외에는 서비스·STT·GPU 노드를 0대로 줄이고 DB를 중지한다. 이때 앱과 Argo CD는 멈추고, 전용 노드의 관측성은 유지된다. EKS control plane·NAT·EBS·RDS 저장 공간과 관측 노드는 계속 과금된다.
-5. DB 인스턴스·AZ 장애는 RDS Multi-AZ 자동 전환으로, 잘못된 삭제·손상은 7일 자동 백업의 시점 복원(새 인스턴스)으로 다룬다. 업무 파일은 AWS Backup의 7일 연속 백업에서 복원한다. DB와 파일의 실제 복원 시험은 남아 있다. 서비스 노드 1대의 장애는 DB 이중화로 해결되지 않는다.
+2. Argo CD는 새 이미지의 의존성·모듈 로딩과 DB 버전이 이미지의 마이그레이션 head와 일치하는지 검사한다. 실행 중인 버전과 새 이미지의 `docs/openapi.yaml`이 다르거나 비교할 수 없으면 자동 동기화를 중단한다. 수동 동기화에서는 계약 차이를 경고한다. DB 마이그레이션은 별도 승인 Job으로 실행한다.
+3. Worker는 API가 같은 태그와 digest로 교체되고 진행 중인 작업이 끝날 때까지 기다린다. 주기적인 dispatch·recover는 대기 대상에서 제외한다. 동기화로 복제본 수를 변경하지 않는다. 근거는 인프라 [#68](https://github.com/clockout-tf/haejwo-infra/pull/68) [#70](https://github.com/clockout-tf/haejwo-infra/pull/70) [#71](https://github.com/clockout-tf/haejwo-infra/pull/71)이다.
+4. 회원 FE는 `main` push 후 필수 검사 4개를 통과한 최신 커밋에 회원 화면 변경이 있을 때 배포를 검토한다. API 계약 변경, 직전 배포 실패 또는 배포 기록 누락 시 자동 배포를 중단한다. BE 확인 후 수동으로 배포한다. 회원 FE는 정적 산출물을 S3에 올리고 CloudFront 캐시를 무효화한다. 해시 자산을 먼저 올리고 HTML과 CSP의 일치 여부를 확인한다. 이전 자산은 캐시·롤백 기간 동안 보존한다. 근거는 FE [#262](https://github.com/clockout-tf/haejwo-fe/pull/262) [#267](https://github.com/clockout-tf/haejwo-fe/pull/267)이다.
+5. DEV는 근무시간 외에 서비스·STT·GPU 노드를 0대로 줄이고 DB를 중지한다. 이때 앱과 Argo CD는 멈추고, 전용 노드의 관측성은 유지된다. EKS control plane·NAT·EBS·RDS 저장 공간과 관측 노드는 계속 과금된다.
+6. DB 인스턴스·AZ 장애는 RDS Multi-AZ 자동 전환으로, 잘못된 삭제·손상은 7일 자동 백업의 시점 복원(새 인스턴스)으로 다룬다. 업무 파일은 AWS Backup의 7일 연속 백업에서 복원한다. DB와 파일의 실제 복원 시험은 남아 있다. 서비스 노드 1대의 장애는 DB 이중화로 해결되지 않는다.
 
 ### 5.5 구현 상태와 남은 결정
 
@@ -1262,22 +1317,35 @@ flowchart LR
 
 ### 6.4 관측·알림 구조
 
+DEV의 지표·로그·트레이스는 각 저장소로 보낸다. 아래 화살표는 구성한 전송 경로를 나타낸다. 실제 수신 근거는 6.5절에서 구분한다.
+
 ```mermaid
-flowchart LR
-    BE[API·Worker] -->|HTTP 지표 error_code| PR[(Prometheus)]
-    BE -->|요청 로그 error_code·request_id<br/>내용 없음| LOG[(로그)]
-    PR --> GF[Grafana<br/>보안 대시보드 폴더]
-    PR --> AM[Alertmanager]
-    AM -->|상 등급 즉시·중 등급 반복| DC[비공개 Discord 채널]
-    OPS[보안·인프라·개발자] -->|내부 경로만| GF
+flowchart TB
+    BE["회원 API·Worker 4종"] -->|OTLP 지표| P[(Prometheus)]
+    BE -->|요청 로그| C[(CloudWatch)]
+    GPU["T4·EXAONE"] -->|DCGM·vLLM 지표| P
+    GPU -->|운영 로그| C
+    GPU -->|OTLP 추론 트레이스| R["트레이스 수신기"]
+    R --> X[(AWS X-Ray)]
+    X --> G["Grafana"]
+    P --> G
+    P --> A["Alertmanager"]
+    A -->|운영 경보 6종·복구| D["비공개 Discord 채널"]
+    N["Argo CD Notifications"] -->|배포 실패| D
 ```
+
+- **서비스 지표** — 회원 API와 `short`, `control`, `long`, `stt` Worker는 프로세스별 `service.instance.id`를 사용한다. Prometheus의 OTLP 수신기를 활성화하고 각 배포에 전송 주소를 설정했다. (BE [#408](https://github.com/clockout-tf/haejwo-be/pull/408), 인프라 [#64](https://github.com/clockout-tf/haejwo-infra/pull/64))
+- **GPU 시험 환경** — DCGM과 vLLM 보조 컨테이너가 지표를 제공한다. 모델 서버는 계측 패키지가 준비된 경우에만 추론 트레이스를 전송한다. 수신기가 속성을 필터링해 X-Ray로 보내며 모델 Pod에는 AWS 권한을 주지 않는다. 시험에는 가상 데이터를 사용한다. (인프라 [#59](https://github.com/clockout-tf/haejwo-infra/pull/59) [#60](https://github.com/clockout-tf/haejwo-infra/pull/60) [#61](https://github.com/clockout-tf/haejwo-infra/pull/61) [#62](https://github.com/clockout-tf/haejwo-infra/pull/62) [#63](https://github.com/clockout-tf/haejwo-infra/pull/63))
+- **대시보드** — Grafana에서 전체·서비스·노드·보안 차단 현황을 구분한다. 보안 화면은 오류 코드와 위험 등급별 추이를 표시한다. 정상 404와 구분하기 어려운 `RESOURCE_NOT_FOUND`는 제외하고 WAF 차단은 별도로 집계한다. (인프라 [#65](https://github.com/clockout-tf/haejwo-infra/pull/65) [#66](https://github.com/clockout-tf/haejwo-infra/pull/66) [#67](https://github.com/clockout-tf/haejwo-infra/pull/67))
+- **운영 경보** — Alertmanager는 API 중단, 상태 지표 누락, 계획 정지 만료, GPU 지표 누락, EXAONE 지표 누락, GPU XID 오류의 발생과 복구를 알린다. KMS 키 위험 조작 알림은 5.2절의 별도 경로를 유지한다. (인프라 [#69](https://github.com/clockout-tf/haejwo-infra/pull/69))
+- **배포 경보** — Argo CD Notifications는 동기화·사전 검사·리소스 생성 실패가 확정되면 즉시 알린다. 비교 오류, 잘못된 명세 또는 비정상 상태(`Degraded`)는 10분 이상 지속할 때 알린다. 운영 경보와 다른 웹훅을 사용하고 오류 원문과 로그는 전송하지 않는다. (인프라 [#70](https://github.com/clockout-tf/haejwo-infra/pull/70) [#71](https://github.com/clockout-tf/haejwo-infra/pull/71))
 
 | 항목 | 기준 |
 |---|---|
 | 집계 | `error_code` → 규칙(G-01~08)·위험 등급 매핑으로 규칙별·등급별 건수 ([보안 산출물 3부](산출물/haejwo-security.md)) |
 | 식별자 | `request_id`·사용자·업무 ID는 지표 라벨과 알림에 넣지 않는다. 상세 추적은 로그에서 `request_id`로 한다 |
-| 접근 | 보안·인프라·개발자는 같은 Grafana·Prometheus 사용. 공개 ALB·CloudFront에 연결하지 않고 익명 접근을 끈다 |
-| 알림 | 규칙 ID·등급·건수·시각만. 이메일·문서 ID·원문·토큰 제외 |
+| 접근 | Grafana를 공개 ALB·CloudFront에 연결하지 않고 익명 접근을 끈다. 대시보드 표시 권한과 데이터 소스 조회 권한을 구분한다. |
+| 보안 알림 설계 | 규칙 ID·등급·건수·시각만 전달한다. 상 등급 즉시·중 등급 반복 알림은 운영 경보 6종과 별도로 검증한다. |
 
 문서 기밀 등급 관측도 기존 권한과 최신 정책 버전을 기준으로 판정한다. 보안 지표에는 error_code, 규칙, 등급, 건수, 시각만 남기며 제목·본문·파일명·개인 식별값·보호값은 로그·지표 라벨·알림에 넣지 않는다. 등급 변경 감사는 업무 최소 감사와 분리한 추가 전용 기록으로 180일 보존한다. 이 설계는 구현 완료를 뜻하지 않으며 Grafana 표시 권한과 Prometheus 데이터 접근 제한을 함께 검증한다.
 
@@ -1286,7 +1354,10 @@ flowchart LR
 | 항목 | 상태 | 추적 |
 |---|---|---|
 | HTTP 지표 `error_code` | 구현 | be #226 |
-| 보안 대시보드·알림 | 인프라 설정과 실제 지표 수집·알림 수신 여부를 구분해 검증한다. | 인프라 #7 |
+| DEV 자동 동기화 | 12월 23일 회원 API·Worker의 Synced / Healthy 상태와 배포 실패·재실패·비교 오류의 Discord 수신을 확인한 기록이 있다. | [#71](https://github.com/clockout-tf/haejwo-infra/pull/71) |
+| 운영 경보 | 경보 전달·제외 규칙과 발생·복구 템플릿 시험을 통과했다. 채널 수신은 별도 확인한다. | [#69](https://github.com/clockout-tf/haejwo-infra/pull/69) |
+| GPU 관측 | 지표·로그·트레이스와 Grafana 조회 경로를 정의했다. 실제 데이터 유입과 조회 성공은 배포 환경에서 확인한다. | [#60](https://github.com/clockout-tf/haejwo-infra/pull/60) [#62](https://github.com/clockout-tf/haejwo-infra/pull/62) [#63](https://github.com/clockout-tf/haejwo-infra/pull/63) |
+| 보안 대시보드 | 화면 정의를 추가했다. 보안팀 조회 권한과 등급별 알림은 별도 확인한다. | [#65](https://github.com/clockout-tf/haejwo-infra/pull/65) [#67](https://github.com/clockout-tf/haejwo-infra/pull/67) |
 | 민감정보 검사 | `report/sensitive_guard.py`와 Worker·보고서 처리 코드에 검사 호출이 있다. 전체 탐지 단계의 운영 검증은 별도다. | sec #6, BE #243 |
 | 문맥 판단 LLM | 모델·런타임 구성과 운영 호출 성공 여부를 별도로 검증한다. | sec #6 |
 | 런타임 오류와 관측 | BE는 `SENSITIVE_DATA_BLOCKED`(422)와 `SENSITIVE_CHECK_UNAVAILABLE`(503)를 구분한다. 지표·대시보드 연결은 배포 환경에서 확인한다. | sec #6 |
@@ -1404,6 +1475,7 @@ flowchart LR
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 2.35 | 2026-12-24 | 업무 이력·회사 구성원 조회, 공용 양식 준비, STT 보정, 회원 앱 연결·캐시, DEV 자동 배포와 GPU·관측 경로, PROD SSM 정책 반영 |
 | 2.34 | 2026-12-22 | DEV·PROD 분리, AZ별 NAT, 용도별 노드 그룹, WAF·CloudWatch·AWS Backup 구성을 인프라 배포 구조에 반영 |
 | 2.33 | 2026-12-21 | 회원·운영자 배포 경로, 실행별 슬롯, 회사 업무 인계, STT 큐, 앱·모듈 구성과 GitOps 배포 정의 갱신 |
 | 2.32 | 2026-12-19 | 회사별 개인 PC 출처 designation·안전 목록·회사 관리자 default와 PC command 재인가 모듈 경계 연결 |
