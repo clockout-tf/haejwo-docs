@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.17 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 1.18 |
+| 갱신일 | 2026-12-24 |
 | 책임 | 선정 기술·버전·모델 ID·적용 범위 |
-| 기준 | [회원 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/user/package.json), [운영자 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/operator/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE uv.lock](https://github.com/clockout-tf/haejwo-be/blob/dev/uv.lock), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py) |
+| 기준 | [회원 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/user/package.json), [운영자 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/operator/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE uv.lock](https://github.com/clockout-tf/haejwo-be/blob/dev/uv.lock), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py), [BE 배포 빌드](https://github.com/clockout-tf/haejwo-be/blob/main/.github/workflows/ci.yml), [DEV 관측 구성](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/argocd/applications/observability.yaml) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -54,6 +54,15 @@
 | 타입 정의 | `@types/react` | **19.3.3** | F18 |
 | 타입 정의 | `@types/react-dom` | **19.3.0** | F19 |
 | 타입 정의 | `@types/node` | **26.6.11** | F23 |
+
+**앱별 실행 설정**
+
+| 적용 범위 | 기술 | 설정과 용도 |
+|---|---|---|
+| 회원·운영자 | Zod | 두 앱의 폼 검증에서 `z.config({ jitless: true })`로 동적 코드 생성을 끈다. CSP에서 `unsafe-eval`을 허용할 필요가 없다. [회원 설정](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/shared/api/schema.ts) · [운영자 설정](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/operator/src/shared/api/schema.ts) |
+| 회원 | EventSource · SSE | 로그인 세션의 공통 영역에서 실시간 알림 연결을 관리한다. 메뉴 이동 시 기존 연결을 유지한다. [fe #265](https://github.com/clockout-tf/haejwo-fe/pull/265) |
+| 회원 | TanStack Query | 화면에 필요한 데이터를 미리 조회하고 같은 계정에서만 결과를 재사용한다. 로그아웃·계정 전환 시 이전 계정 캐시를 정리한다. [fe #263](https://github.com/clockout-tf/haejwo-fe/pull/263) [fe #265](https://github.com/clockout-tf/haejwo-fe/pull/265) |
+| 회원 | 서비스 워커 | 현재 정적 빌드와 일치하는 공개 HTML을 최대 120초 재사용한다. API 응답은 저장하지 않는다. [fe #265](https://github.com/clockout-tf/haejwo-fe/pull/265) |
 
 ## 2. 백엔드
 
@@ -113,11 +122,23 @@
 | 구분 | 기술·모델 | 선정 버전·모델 ID | 참조 |
 |---|---|---|---|
 | 전사 실행기(`models` 선택 설치) | `faster-whisper` | **1.2.1** | B34, ADR-003 |
-| STT 기본 모델 | Whisper `large-v3-turbo` | `large-v3-turbo` · CPU INT8 | M01, ADR-003, BE `stt_model` 기본값 |
+| STT 기본 모델 | Whisper `large-v3-turbo` | `large-v3-turbo` · 기본 `cpu` · `int8` | M01, ADR-003, BE `stt_model` 기본값 |
 | STT 조건부 전환 대안(ADR-003) | Whisper 다국어 `small` | `small` · CPU INT8 | M02, ADR-003 |
 | 텍스트 PDF 본문·문단·표·원문 위치 추출 | `pdfplumber` | **0.11.11** | B35, ADR-017 |
 | 보고서 생성·검수 코드 기본 모델 | GPT-5.4 mini | **`gpt-5.4-mini`** | M04, BE `generation_model`·`review_model` 기본값 |
 | 보고서 생성·검수 후속 목표 모델 | GPT-6 Luna | **`gpt-6-luna`** | M03, ADR-004 |
+| DEV 보안 시험 | EXAONE 3.5 7.8B Instruct AWQ · vLLM | `LGAI-EXAONE/EXAONE-3.5-7.8B-Instruct-AWQ` · **0.10.2** | M05, I18 |
+
+**전사 실행 설정**
+
+| 항목 | 지원 값 | 기본값 또는 적용 방식 |
+|---|---|---|
+| `STT_DEVICE` | `cpu`, `cuda` | `cpu` |
+| `STT_COMPUTE_TYPE` | `int8`, `float16`, `int8_float16` | `int8` |
+| 음성 활동 감지 | `vad_filter=True` | 무음 구간을 걸러 낸다. |
+| 이전 구간 참조 | `condition_on_previous_text=False` | 이전 전사문을 다음 구간에 전달하지 않아 반복 전사를 줄인다. |
+
+[장치·연산 설정](https://github.com/clockout-tf/haejwo-be/blob/main/app/core/config.py)의 허용 값과 [전사 실행기](https://github.com/clockout-tf/haejwo-be/blob/main/app/platform/speech_recognition.py)의 옵션을 구분한다. 장치별 연산 형식 호환성은 실행 환경에서 확인한다. DEV의 EXAONE은 보안 시험용이며 보고서 생성·검수의 기본 모델은 GPT-5.4 mini다.
 
 ### 서비스 운영 기능 적용 범위
 
@@ -149,7 +170,12 @@
 
 - 운영 Compose는 회원과 운영자 앱에 각각 Gateway와 Next.js 서버를 둔다.
 - AWS 배포 정의에서 회원 앱의 정적 빌드 결과는 S3와 CloudFront로 제공한다. 운영자 앱은 별도 CloudFront를 거쳐 EKS의 운영자 Pod로 연결한다. 이 Pod는 Gateway, Next.js 서버와 운영자 API를 함께 실행한다.
-- Argo CD는 인프라 저장소의 Kubernetes 매니페스트를 기준으로 배포를 동기화한다. 구성과 실제 적용 여부는 [시스템 구조도 v2.34 §5](system-architecture.md#5-인프라-배포-구조-arch-04)에서 구분한다.
+- DEV 회원 API와 Worker는 Argo CD가 자동 동기화한다. API 교체 전에 의존성·DB 버전·OpenAPI 계약을 검사한다. Worker는 동일 이미지의 API 교체와 진행 중인 작업 종료를 기다린다. [infra #68](https://github.com/clockout-tf/haejwo-infra/pull/68) [infra #71](https://github.com/clockout-tf/haejwo-infra/pull/71)
+- DEV 회원 FE는 [GitHub Actions](https://github.com/clockout-tf/haejwo-fe/blob/main/.github/workflows/deploy-member-static.yml)가 `main` push 후 필수 검사 4개를 확인한다. 최신 커밋에 회원 화면 변경이 있고 직전 배포가 성공했으며 API 계약이 같을 때 자동 배포한다. 계약 변경·직전 배포 실패·기록 누락 시 수동 확인이 필요하다. [fe #262](https://github.com/clockout-tf/haejwo-fe/pull/262)
+- DEV 보안 시험은 기존 Spot 그룹 외에 온디맨드 `gpu-ondemand` 그룹을 선택할 수 있다. NVIDIA T4 기반 `g4dn.xlarge` 0~1대를 사용한다. [StatefulSet](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/exaone-dev/inference.yaml)이 EXAONE Pod를 다시 생성한다. [infra #58](https://github.com/clockout-tf/haejwo-infra/pull/58)
+- PROD 회원 FE 배포 설정은 GitHub OIDC와 `prod-member-fe` 환경을 사용하는 전용 IAM 역할로 S3 업로드와 CloudFront 캐시 무효화 권한을 제한한다. PROD 노드 역할에는 SSM 진단용 `AmazonSSMManagedInstanceCore` 정책을 Terraform으로 정의했다. 실제 권한 적용과 접속은 별도 확인한다. [infra #55](https://github.com/clockout-tf/haejwo-infra/pull/55) [infra #56](https://github.com/clockout-tf/haejwo-infra/pull/56)
+
+자동 배포 범위와 환경별 검증 결과는 [시스템 구조도 v2.35 §5](system-architecture.md#5-인프라-배포-구조-arch-04)를 따른다.
 
 **Celery 작업 큐**
 
@@ -168,9 +194,18 @@
 |---|---|---|---|
 | 회원 앱의 Next.js 서버 계측 | `@vercel/otel`과 OpenTelemetry JS | §3.4 | `apps/user/package.json` |
 | BE 계측 | OpenTelemetry Python SDK·자동 계측 | §3.5절 버전 | `pyproject.toml`의 `observability` 선택 그룹 |
-| OTLP 수신 주소 | `OTEL_EXPORTER_OTLP_ENDPOINT` | 환경 변수 | BE `compose.yaml` |
+| DEV 지표 전송 | OTLP/HTTP · Prometheus | `OTEL_EXPORTER_OTLP_ENDPOINT` · `enableOTLPReceiver: true` | [회원 API](https://github.com/clockout-tf/haejwo-infra/blob/main/apps/haejwo-api/deployment.yaml) · [Worker 4종](https://github.com/clockout-tf/haejwo-infra/blob/main/apps/haejwo-workers/workers.yaml) · I11 |
+| DEV 관측 배포 | kube-prometheus-stack | **94.4.0** | I16 |
+| DEV 관측 구성 요소 | Prometheus · Alertmanager · Grafana OSS | **3.13.5** · **0.35.1** · **13.3.2** | I11~I13 · [이미지 태그](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/kube-prometheus-stack/values.yaml) |
+| DEV GPU 지표 | NVIDIA DCGM · vLLM 보조 컨테이너 | T4 장치 및 EXAONE 추론 지표를 Prometheus로 수집 | [infra #59](https://github.com/clockout-tf/haejwo-infra/pull/59) [infra #60](https://github.com/clockout-tf/haejwo-infra/pull/60) |
+| DEV GPU 로그·추적 | CloudWatch Logs · AWS X-Ray | 운영 로그는 CloudWatch로, 추론 트레이스는 OTLP/gRPC 수신기를 거쳐 X-Ray로 전송 | [infra #60](https://github.com/clockout-tf/haejwo-infra/pull/60) [infra #62](https://github.com/clockout-tf/haejwo-infra/pull/62) |
+| DEV 트레이스 조회 | Grafana X-Ray 데이터 소스 플러그인 | **2.17.9** | I17 · [infra #63](https://github.com/clockout-tf/haejwo-infra/pull/63) |
+| DEV 운영 경보 | Alertmanager → Discord | API 중단, 상태 지표 누락, 계획 정지 만료, GPU·EXAONE 지표 누락 각 1종, GPU XID 오류의 발생·복구 | I12 · [infra #69](https://github.com/clockout-tf/haejwo-infra/pull/69) |
+| DEV 배포 경보 | Argo CD Notifications → Discord | 동기화·사전 검사·리소스 생성 실패와 지속되는 비교 오류·명세 오류·비정상 상태를 알린다. 운영 경보와 웹훅을 분리한다. | [infra #70](https://github.com/clockout-tf/haejwo-infra/pull/70) [infra #71](https://github.com/clockout-tf/haejwo-infra/pull/71) |
 
-※ 261213 결정: 배포 환경의 보안 대시보드는 Grafana 보안 전용 Organization으로 구성한다. 부록 B.4의 `Kibana`(I04)·`Logstash`(I05)는 배포 환경에서 사용하지 않고 로컬 실습 용도로만 버전 기준을 유지한다. `Elasticsearch`(I03)는 문서 검색 전용이다.
+Grafana에서 전체·서비스·노드·보안 차단 현황을 구분한다. 위 표는 저장소 설정 기준이다. 지표 수신과 경보 전달의 검증 범위는 [시스템 구조도 §6.5](system-architecture.md#65-구현-상태와-남은-결정)를 따른다.
+
+보안 대시보드는 Grafana 보안 전용 Organization으로 분리하도록 설계했다. 데이터 소스 조회 권한은 별도로 검증한다. 부록 B.4의 `Kibana`(I04)·`Logstash`(I05)는 배포 환경에서 사용하지 않고 로컬 실습 용도로만 버전 기준을 유지한다. `Elasticsearch`(I03)는 문서 검색 전용이다.
 
 ### 3.4 Next.js 서버 계측
 
@@ -189,7 +224,9 @@
 
 ### 3.5 Python 서버·작업 계측 (`observability` 선택 그룹)
 
-BE Dockerfile은 `INSTALL_OBSERVABILITY=1`일 때 `observability`를 설치한다. 기본값은 `0`이며 확인한 BE 이미지 빌드 워크플로도 `0`을 지정한다. `compose.yaml`의 OTLP 주소 설정만으로 계측 패키지가 설치되거나 데이터 전송이 보장되지는 않는다. 배포 이미지의 설치 상태와 수집기의 수신 여부는 별도로 확인한다.
+[BE Dockerfile](https://github.com/clockout-tf/haejwo-be/blob/main/Dockerfile)의 `INSTALL_OBSERVABILITY` 기본값은 `0`이다. [CI 워크플로](https://github.com/clockout-tf/haejwo-be/blob/main/.github/workflows/ci.yml)는 API·STT 배포 이미지를 빌드할 때 `INSTALL_OBSERVABILITY=1`로 지정해 `observability` 선택 그룹을 설치한다. [be #408](https://github.com/clockout-tf/haejwo-be/pull/408)
+
+프로세스마다 `service.instance.id`를 부여해 같은 서비스에서 발생한 지표를 구분한다. DEV 회원 API와 `short`, `control`, `long`, `stt` Worker는 Prometheus의 OTLP 수신 주소를 사용한다. 로컬 Compose의 주소 설정만으로는 패키지가 설치되지 않는다. [infra #64](https://github.com/clockout-tf/haejwo-infra/pull/64)
 
 | 구분 | 기술·패키지 | 고정 버전 | 참조 |
 |---|---|---|---|
@@ -262,15 +299,15 @@ BE Dockerfile은 `INSTALL_OBSERVABILITY=1`일 때 `observability`를 설치한�
 |---|---:|---:|---:|
 | 런타임·관리 도구 | 4 | 0 | 4 |
 | npm 패키지 | 28 | 0 | 28 |
-| Python 패키지 | 38 | 3(B39~B41) | 41 |
-| 인프라·보안 제품 | 15 | 0 | 15 |
+| Python 패키지 | 41 | 0 | 41 |
+| 인프라·보안 제품 | 15 | 3(I16~I18) | 18 |
 | OS 계열 | 1 | 0 | 1 |
-| 버전·계열 선정 항목 합계 | **86** | **3** | **89** |
-| 모델 ID(별도 집계) | 4 | 0 | 4 |
+| 버전·계열 선정 항목 합계 | **89** | **3** | **92** |
+| 모델 ID(별도 집계) | 4 | 1(M05) | 5 |
 
 npm 패키지는 두 앱의 공통 의존성을 한 번만 집계한다. Python 참조 B10은 `joserfc`로 교체하고 B16은 런타임으로 분류한다. PDF 본문 추출은 [ADR-017](adr/ADR-017.md)을 따른다. `docling`과 PDF 추출용 모델은 사용하지 않는다. 음성 전사 모델과 생성·검수 모델은 기본값, 대안과 후속 목표를 구분한다.
 
-참조 링크는 패키지 배포 정보, 지원 정책 또는 공식 릴리스다.
+참조 링크는 패키지 배포 정보, 지원 정책, 공식 릴리스 또는 저장소의 버전 고정 설정을 가리킨다.
 
 #### B.1 런타임·의존성 관리 도구
 
@@ -374,7 +411,7 @@ B34는 v1.1에서 추가했다. B35는 v1.14에서 PDF 추출 기술을 교체�
 
 #### B.4 인프라·보안 제품·운영체제
 
-| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 공식 참조 |
+| 참조 ID | 기술·패키지 | 선택 버전 | 본문 분류 | 참조 근거 |
 |---|---|---|---|---|
 | I01 | `PostgreSQL` | **18.7** | 인프라 | [공식 근거](https://www.postgresql.org/support/versioning/), [추가 근거 2](https://www.postgresql.org/docs/18/release-18-7.html) |
 | I02 | `Redis Open Source` | **8.2.11** | 인프라 | [공식 근거](https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/), [추가 근거 2](https://github.com/redis/redis/releases/tag/8.2.11) |
@@ -391,18 +428,22 @@ B34는 v1.1에서 추가했다. B35는 v1.14에서 PDF 추출 기술을 교체�
 | I13 | `Grafana OSS` | **13.3.2** | 인프라 | [공식 근거](https://github.com/grafana/grafana/releases/tag/v13.3.2), [추가 근거 2](https://grafana.com/grafana/download/13.3.2?edition=oss) |
 | I14 | `Trivy` | **0.76.2** | 보안 | [공식 근거](https://github.com/aquasecurity/trivy/releases/tag/v0.76.2) |
 | I15 | `OWASP ZAP` | **2.17.0** | 보안 | [공식 근거](https://www.zaproxy.org/download/), [추가 근거 2](https://github.com/zaproxy/zaproxy/releases/tag/v2.17.0) |
+| I16 | `kube-prometheus-stack` | **94.4.0** | 인프라 | [Argo CD 차트 버전](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/argocd/applications/observability.yaml) |
+| I17 | `grafana-x-ray-datasource` | **2.17.9** | 인프라 | [Grafana 플러그인 설정](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/kube-prometheus-stack/values.yaml) |
+| I18 | `vLLM` | **0.10.2** | DEV 보안 시험 | [이미지 digest와 추적 설정](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/exaone-dev/inference.yaml) |
 | OS01 | `Ubuntu` | **24.04 LTS** | 인프라 | [공식 근거](https://ubuntu.com/about/release-cycle) |
 
 #### B.5 모델 ID 및 공식 참조(immutable revision은 별도 검증)
 
-| 참조 ID | 기술·모델 | 선택 ID | 적용 상태 | 공식 참조 |
+| 참조 ID | 기술·모델 | 선택 ID | 적용 상태 | 참조 근거 |
 |---|---|---|---|---|
 | M01 | Whisper large-v3-turbo | `large-v3-turbo` | 기본 음성 전사 모델 | [실행기 1.2.1](https://pypi.org/project/faster-whisper/1.2.1/), [Whisper 원본](https://github.com/openai/whisper) |
 | M02 | Whisper 다국어 small | `small` | ADR-003 조건부 전환 대안 | [Whisper 원본](https://github.com/openai/whisper), [실행기 1.2.1](https://pypi.org/project/faster-whisper/1.2.1/) |
 | M03 | GPT-6 Luna | `gpt-6-luna` | 보고서 생성·검수 목표 모델(API 접근 승인 즉시 전환) | [OpenAI 모델 문서](https://developers.openai.com/api/docs/models/gpt-6-luna) |
 | M04 | GPT-5.4 mini | `gpt-5.4-mini` | 보고서 생성·검수 코드 기본값 | [OpenAI 모델 문서](https://developers.openai.com/api/docs/models/gpt-5.4-mini) |
+| M05 | EXAONE 3.5 7.8B Instruct AWQ | `LGAI-EXAONE/EXAONE-3.5-7.8B-Instruct-AWQ` | DEV 보안 시험 전용 | [모델 revision 고정 설정](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/exaone-dev/inference.yaml) |
 
-위 배포·모델 문서는 2026년 11월 28일 조회 기록이다. 접근 가능 여부 및 품질·보안 검증은 별도다.
+M01~M04의 외부 문서는 2026년 11월 28일 조회 기록이다. M05는 2026년 12월 24일 DEV 매니페스트의 고정 revision을 확인했다. 모델 접근 가능 여부와 품질·보안 검증은 별도다.
 
 STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·메모리 감소 재현 조건을 충족하지 못할 경우 small로 전환하는 대안을 검토한다. small의 핵심값 품질 미달은 별도 보완·검토 사항이다. 보고서 생성·검수의 공통 기본 모델은 GPT-5.4 mini이며, GPT-6 Luna는 ADR-004의 전환 조건을 충족한 뒤 적용한다. 모델을 병행 실행하도록 정한 것이 아니다.
 
@@ -432,6 +473,7 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.18 | 2026-12-24 | 회원·운영자 폼 검증, 회원 앱 연결·캐시, STT 실행 설정, 배포 이미지 계측, DEV 자동 배포·GPU·관측, PROD 권한과 I16~I18·M05 반영 |
 | 1.17 | 2026-12-21 | 앱별 의존성, 인증과 PDF 처리, 선택 설치, 전사 큐, AWS 배포 경로 및 B10·B16·B39~41·C14 갱신 |
 | 1.16 | 2026-12-18 | FE 가이드 실습 UI용 `driver.js` 1.14.0을 ADR-030에 따라 선정 |
 | 1.15 | 2026-12-02 | DOCX 출력 양식 필드 매핑과 PDF 검증의 기술 적용 범위 명시 |
