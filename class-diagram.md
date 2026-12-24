@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.17 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 1.18 |
+| 갱신일 | 2026-12-24 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [상세 기능 명세 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [ERD v1.25](erd.md), [상태 전이 v1.24](state-machine.md), [시퀀스 v1.19](sequence-diagram.md), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [상세 기능 명세 v3.28](feature-specification.md), [유스케이스 v2.23](use-cases.md), [시스템 구조도 v2.35](system-architecture.md), [API v1.39](api.md), [OpenAPI 1.25.0](openapi.yaml), [ERD v1.25](erd.md), [상태 전이 v1.24](state-machine.md), [시퀀스 v1.20](sequence-diagram.md), [기술 스택 v1.18](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -16,13 +16,17 @@
 
 - [1. 코드 책임과 배치 기준](#1-코드-책임과-배치-기준)
 - [2. 인증·설정·업무 실행](#2-인증설정업무-실행)
+  - [업무 이력과 회사 구성원 조회](#업무-이력과-회사-구성원-조회)
+  - [공용 양식 변환과 검증](#공용-양식-변환과-검증)
 - [3. Job·파일 처리 및 전사](#3-job파일-처리-및-전사)
+  - [음성 인식과 발화 구간 검증](#음성-인식과-발화-구간-검증)
 - [4. 보고서·편집·결재](#4-보고서편집결재)
 - [5. AI·렌더링 연결 코드](#5-ai렌더링-연결-코드)
 - [6. 전달·증빙·알림](#6-전달증빙알림)
 - [7. 백업·삭제·공통 트랜잭션](#7-백업삭제공통-트랜잭션)
 - [8. 공개 의존 관계와 Worker 진입점](#8-공개-의존-관계와-worker-진입점)
 - [9. 프런트엔드 함수·컴포넌트 책임](#9-프런트엔드-함수컴포넌트-책임)
+  - [회원 세션과 화면별 조회](#회원-세션과-화면별-조회)
   - [서비스 운영자 앱](#서비스-운영자-앱)
   - [서비스 운영 관리 책임](#서비스-운영-관리-책임)
 - [10. 추적 관계와 검증 범위](#10-추적-관계와-검증-범위)
@@ -128,6 +132,83 @@ classDiagram
 | `ActiveSlot` | 기본 키는 `(owner_id, run_id)`다. `owner_id`는 실행 사용자다. `run_id`는 고유하다. |
 
 실행과 예약 함수는 `app/modules/workflow/service.py`에 있다. 한 사용자는 여러 수동 업무를 동시에 진행할 수 있다. 선순위 대기 실행이나 실행 가능한 예약 회차가 있으면 새 수동 업무를 시작할 수 없다. 예약 회차는 사용 중인 슬롯이 모두 해제될 때까지 기다린다. 사용자당 LLM 동시 실행은 1개로 제한한다.
+
+### 업무 이력과 회사 구성원 조회
+
+```mermaid
+classDiagram
+    direction TB
+    class WorkflowFlow {
+        +list_workflows()
+        -_history_report_id()
+    }
+    class WorkflowPageReads {
+        +attach_history(items)
+    }
+    class Workflow {
+        latest_report_id
+        history_summary
+    }
+    class HistorySummary {
+        title
+        latest_approved_at
+    }
+    WorkflowFlow ..> WorkflowPageReads : 페이지 단위 조회
+    WorkflowFlow ..> Workflow : 목록 응답 구성
+    WorkflowPageReads ..> Workflow : 허용된 요약 추가
+    Workflow "1" *-- "0..1" HistorySummary : 선택 응답
+    CompanyFlow ..> Companies : list_members
+    Companies ..> Contracts : page
+    WorkflowFlow ..> Contracts : page
+```
+
+| 구현 | 책임 |
+|---|---|
+| [workflow_flow.py](https://github.com/clockout-tf/haejwo-be/blob/main/app/use_cases/workflow_flow.py) | `list_workflows()`가 본인 업무와 배정받은 검토 업무를 페이지로 나눈다. `_history_report_id()`가 열람 가능한 보고서 ID를 결정한다. `projection=history`인 경우에만 요약을 요청한다. |
+| [workflow_page.py](https://github.com/clockout-tf/haejwo-be/blob/main/app/use_cases/workflow_page.py) | `WorkflowPageReads`는 같은 페이지에서 조건이 일치하는 조회만 재사용한다. 잠금 조회는 저장소에 맡긴다. `attach_history()`는 이미 허용된 보고서 ID에 대해서만 제목과 최근 승인 시각을 일괄 조회한다. |
+| [Workflow 응답](api.md#schema-Workflow) | `history_summary`는 조회 응답의 선택 필드다. 필드가 있으면 `title`과 `latest_approved_at`을 포함한다. 승인 이력이 없으면 시각은 `null`이다. 별도 테이블이나 저장 컬럼을 추가하지 않는다. |
+| [company_flow.py](https://github.com/clockout-tf/haejwo-be/blob/main/app/use_cases/company_flow.py) · [companies.py](https://github.com/clockout-tf/haejwo-be/blob/main/app/modules/auth/companies.py) | `list_members()`가 회사 관리자 권한과 대상 회사를 확인하고 `companies.members()`에 회사 ID와 상한 1,000을 전달한다. 구성원 조회와 응답 변환은 회사 모듈이 맡는다. |
+| [contracts.py](https://github.com/clockout-tf/haejwo-be/blob/main/app/core/contracts.py) | `page()`가 커서와 페이지 크기를 검사한다. 기본 크기는 20, 기본 `max_limit`은 100이다. [회사 관리자 구성원 조회](api.md#op-listCompanyMembers)에서만 상한을 1,000으로 높인다. |
+
+### 공용 양식 변환과 검증
+
+```mermaid
+classDiagram
+    direction TB
+    class DefaultCatalog {
+        +prepare_dashboard_templates()
+    }
+    class SettingsService {
+        +enabled_templates()
+        +public_template_responses()
+        -_public_template_json()
+    }
+    class UnitOfWork {
+        +latest_enabled_public_templates()
+    }
+    class Contracts {
+        +validate()
+        -_dashboard_reference()
+    }
+    MemberAPI ..> DefaultCatalog : 기동 시 준비
+    DefaultCatalog ..> UnitOfWork : 최신 공용 양식
+    DefaultCatalog ..> SettingsService : 응답 변환
+    DefaultCatalog ..> Contracts : 양식 검증
+    SettingsService ..> UnitOfWork : 요청 시 조회
+    SettingsService ..> ConversionCache : 변환 결과
+    Contracts ..> ValidationCache : 검증 성공 기록
+```
+
+[회원 API](https://github.com/clockout-tf/haejwo-be/blob/main/app/main.py)는 기본 카탈로그 설치 후 [prepare_dashboard_templates()](https://github.com/clockout-tf/haejwo-be/blob/main/app/use_cases/default_catalog.py)를 호출한다. 기동 시 실제 요청과 같은 변환 함수와 `Dashboard.templates` 검증 규칙을 사용한다. 준비가 실패해도 실제 요청에서 조회와 검증을 수행한다.
+
+| 책임 | 구현과 재사용 조건 |
+|---|---|
+| 최신 버전 선택 | [UnitOfWork](https://github.com/clockout-tf/haejwo-be/blob/main/app/platform/database/store.py)가 공용 양식별 최신 버전을 집계한 뒤 활성 상태를 검사한다. 최신 버전이 비활성이면 구버전을 노출하지 않는다. |
+| 응답 구성 | [enabled_templates()](https://github.com/clockout-tf/haejwo-be/blob/main/app/modules/settings/service.py)가 조회 결과를 구성한다. `public_template_responses()`는 카탈로그 허용 조건을 통과한 공용 양식을 변환하고 호출마다 새 객체를 반환한다. |
+| 변환 캐시 | `_public_template_json()`은 ID·양식 키·버전·원본 JSON을 키로 사용한다. LRU 캐시에 최대 64개를 보관한다. 버전이 같아도 원본이 바뀌면 다시 변환한다. |
+| 검증 캐시 | [validate()](https://github.com/clockout-tf/haejwo-be/blob/main/app/core/contracts.py)의 대시보드 전용 `_dashboard_reference()`는 개별 `Template` 응답 전체의 해시로 검증 성공 여부를 확인한다. 성공 기록만 최대 128개 보관하며 다른 스키마 참조는 일반 검증기에 맡긴다. |
+
+두 캐시는 구현 책임을 나타낸다. 사용자별 접근 권한은 요청마다 별도로 확인한다.
 
 ### 회사 업무 인계
 
@@ -318,6 +399,32 @@ classDiagram
 - `InputItem`: 실제 입력 출처·참조·실패·제외 기록. `get_input_readiness`는 잠긴 실행에서 선택 종료, 목록 확정, 모든 비제외 입력과 전사 유효성, 방식별 0건 해결 여부를 반환한다.
 - `input_flow.try_generation`은 현재 실행의 입력과 준비 상태를 검사한다. 준비가 끝나면 입력 정보를 고정하고 같은 트랜잭션에서 생성 작업을 등록한다.
 - `read_bytes`는 서버 내부 기능이다. HTTP 다운로드는 자원 권한과 기한을 검사한 뒤 호출한다.
+
+### 음성 인식과 발화 구간 검증
+
+```mermaid
+classDiagram
+    direction TB
+    class FasterWhisperAdapter {
+        device
+        compute_type
+        +preload()
+        +transcribe()
+    }
+    class TranscriptionService {
+        +transcribe_job()
+        +correct_segments()
+        +validated_segments()
+        -_speech_candidates()
+    }
+    FasterWhisperAdapter ..> SpeechSegments : 인식 결과
+    TranscriptionService ..> SpeechSegments : 보정 및 검증
+    TranscriptionService ..> Transcript : 유효한 결과 저장
+```
+
+- [FasterWhisperAdapter](https://github.com/clockout-tf/haejwo-be/blob/main/app/platform/speech_recognition.py)는 장치와 연산 형식을 모델에 전달한다. 기본값은 `cpu`와 `int8`이다. `vad_filter=True`로 무음을 걸러 내고 `condition_on_previous_text=False`로 이전 전사문을 다음 구간의 조건에서 제외한다.
+- [전사 서비스](https://github.com/clockout-tf/haejwo-be/blob/main/app/modules/transcription/service.py)의 `transcribe_job()`은 단어집 보정 후 `validated_segments()`로 구간을 검사한다. `_speech_candidates()`는 원래 구간 번호를 유지하면서 무음과 녹음 범위 밖 구간을 제외한다.
+- `validated_segments()`는 남은 발화 순서로 마지막 구간을 판단한다. 녹음 길이를 100ms 넘게 초과한 중간 발화는 검증에 실패한다. 마지막 유효 발화는 종료 시각을 녹음 끝으로 보정할 수 있다. 유효한 원문이 없으면 `EXTRACTION_FAILED`로 처리한다.
 
 ### 회사 자료와 입력 역할
 
@@ -724,6 +831,34 @@ classDiagram
 
 현재 FE `SettingsFeature.tsx`의 부재 종료/시작 비교는 `resolveInput` 반환 ISO 문자열을 `Date.parse`에 전달하고 허용 열거형만 선택한다. 기존 BR-13과 날짜/부재 상태 정책은 유지한다. 변경은 타입·입력 검증 보완이며 실브라우저/DST 회귀는 미실행이다.
 
+### 회원 세션과 화면별 조회
+
+```mermaid
+classDiagram
+    direction TB
+    Providers --> SessionSync
+    SessionSync ..> QueryClient : getMe 구독
+    SessionSync --> Sync : 활성 계정별 마운트
+    Sync ..> connectSessionEvents : 실시간 연결 관리
+    History --> WorkflowHistoryEntry
+    WorkflowHistoryEntry --> HistoryHeader : 기본 요약
+    WorkflowHistoryEntry --> HistoryDetails : 상세 또는 검색
+    HistoryDetails --> HistoryHeader
+    CompanyAdministration ..> companyMemberOptions
+    prefetchWorkspace ..> QueryClient : 메뉴별 사전 조회
+```
+
+| 구현 | 책임과 분기 |
+|---|---|
+| [SessionSync · Sync](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/features/auth/Sync.tsx) | 공통 `Providers`의 `SessionSync`가 `getMe` 캐시를 구독한다. 활성 사용자 ID를 키로 `Sync`를 마운트한다. `Sync`는 `connectSessionEvents()`와 REST 동기화를 관리한다. 메뉴 이동 시 연결을 유지하고 계정 교체나 로그아웃 시 기존 연결과 이벤트 구독을 해제한다. |
+| [WorkflowHistoryEntry](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/features/workflow/WorkflowFeature.tsx) | `history_summary`가 있고 기간 검색과 상세 펼치기가 모두 꺼져 있으면 `HistoryHeader`에 제목과 최근 승인 시각을 전달한다. 승인 시각이 `null`이면 승인 이력이 없다고 표시한다. |
+| [HistoryDetails](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/features/workflow/WorkflowFeature.tsx) | 기간 검색, 상세 펼치기 또는 요약 누락 시 보고서와 승인 이력을 조회한다. 조건에 맞는 승인 내역을 계산하고 제목과 시각 표시는 `HistoryHeader`에 맡긴다. |
+| [companyMemberOptions()](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/features/company-admin/companyMemberOptions.ts) | 회사 ID별로 목록 캐시를 분리한다. 한 페이지에 최대 1,000명을 요청한다. 다음 커서가 없거나 이미 사용한 커서면 다음 페이지 요청을 중단한다. |
+| [prefetchWorkspace()](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/features/auth/workspace-prefetch.ts) | 선택한 메뉴에 필요한 자료·부재·검토·이력 데이터를 TanStack Query로 미리 조회한다. |
+| [prepareNavigation()](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/shared/api/navigation-reads.ts) | 페이지 진입 시 저장된 계정과 경로를 기준으로 초기 GET 요청을 준비한다. `takeNavigationRead()`는 같은 계정과 요청 키에만 결과를 한 번 전달한다. 미사용 요청 기록은 1초 후 비운다. |
+| [rememberAccount() · discardNavigationReads()](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/src/shared/api/navigation-reads.ts) | 계정이 달라지면 이전 요청 기록을 비운다. 로그아웃 시 세션 저장소의 계정과 조회 범위를 제거한다. `discardNavigationReads()`는 대기 중인 조회 기록을 비운다. |
+| [서비스 워커](https://github.com/clockout-tf/haejwo-fe/blob/main/apps/user/scripts/shell-worker.js) | 현재 정적 빌드와 일치하는 공개 HTML만 최대 120초 재사용한다. API 응답은 서비스 워커 캐시에 저장하지 않는다. |
+
 ### 서비스 운영자 앱
 
 ```mermaid
@@ -840,22 +975,24 @@ classDiagram
 
 | 모듈 | 기존 UC 그룹 | 핵심 상세 설계 |
 |---|---|---|
-| auth / settings | UC-00-01~10, UC-05-11, UC-06-05 | 세션·연동·설정·부재·가이드, 표시 방식 |
+| auth / settings | UC-00-01~10, UC-05-11, UC-06-05, SQ-01·11 | 세션·연동·설정·부재·가이드, 공용 양식 준비·세션 동기화 |
 | workflow / document | UC-01-01~12, UC-00-07, UC-09-05 | 예약·슬롯·Job·실제 입력/파일·추적 |
-| transcription | UC-02-01~05, UC-05-13 | 녹음·전사·단어집 |
+| 업무 이력 / 회원 앱 | UC-01-05, [SQ-18](sequence-diagram.md#sq-18-업무-이력-조회) | 열람 범위·선택 요약·기간 검색·상세 조회 |
+| transcription | UC-02-01~05, UC-05-13, SQ-05 | 녹음·전사·발화 구간 검증·단어집 |
 | report / review | UC-03-01~03, UC-04-01~15, UC-04-22 | 정식/임시 버전·AI·개인 완료·결재·PDF |
 | delivery | UC-04-16~21 | 승인별 메시지·목적지·수신 |
 | evidence / reminder | UC-05-01~12 | 규칙 및 독립 사람 판정·요청·알림·정정 |
 | lifecycle | UC-06-01~09 | 백업·복원·삭제·탈퇴 |
-| 회사 관리 / 서비스 운영 | UC-09-01~05, SQ-17 | 회사 관리, 자료 접근, 업무 인계와 예약 재배정 |
+| 회사 관리 / 서비스 운영 | UC-09-01~05, SQ-14·17 | 회사 관리·구성원 페이지 조회, 자료 접근, 업무 인계와 예약 재배정 |
 
-정책·상태·데이터·HTTP 계약은 연결된 원본을 따른다. 실제 ORM/Repository, Pydantic 모델·타입 생성 및 테스트는 구현 후 검증한다.
+정책·상태·데이터·HTTP 계약은 연결된 원본을 따른다. v1.18에서는 BE·FE `main`의 조회, 양식 변환·검증, 전사 및 회원 화면 코드와 공개 API 계약을 대조했다. 실행 시험 결과는 해당 버전의 테스트 기록에서 확인한다.
 
 
 ## 버전 이력
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.18 | 2026-12-24 | 업무 이력과 회사 구성원 조회, 공용 양식 캐시, 전사 구간 검증, 회원 세션·화면별 조회 책임과 SQ-18 연결 반영 |
 | 1.17 | 2026-12-21 | 실행별 슬롯과 회사 인계, 입력 역할, 생성·검수 계약, PDF 출력, 개인 완료와 사용자·운영자 앱 구성 반영 |
 | 1.16 | 2026-12-17 | 개인 전용 owner 확인과 불변 맥락 판정 책임 반영 |
 | 1.15 | 2026-12-16 | 공통 분류 정책 서비스·요청·감사 책임과 기존 권한 결합 반영 |
