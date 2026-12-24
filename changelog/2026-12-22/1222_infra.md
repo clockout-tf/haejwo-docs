@@ -48,4 +48,5 @@
 | STT 재시험 | 긴 녹음과 낮은 음량 처리 | 긴 녹음 전사 성공, 작은 소리는 무음 처리 | 일부 확인 |
 | GPU Spot | 회수 후 추론 복구 확인 | 수동 재기동 후 가상 요청 6건의 출력 형식 검증 통과. 회수를 동반한 지속 가용성은 확인하지 못함 | 복구 통과 |
 
-- **근거** · [CSP #5](https://github.com/clockout-tf/haejwo-infra/issues/5) · [경보 #49](https://github.com/clockout-tf/haejwo-infra/pull/49) · [STT #16](https://github.com/clockout-tf/haejwo-infra/issues/16) · [GPU #34](https://github.com/clockout-tf/haejwo-infra/issues/34)
+- **근거** · [CSP #5](https://github.com/clockout-tf/haejwo-infra/issues/5) · [경보 #49](https://github.com/clockout-tf/haejwo-infra/pull/49) · [STT #16](https://github.com/clockout-tf/haejwo-infra/issues/16) · [STT 전사 오류 BE #397](https://github.com/clockout-tf/haejwo-be/issues/397) · [GPU #34](https://github.com/clockout-tf/haejwo-infra/issues/34)
+- **남은 작업** · STT 후속 과제: 작은 뉴스 음성과 1분 무음을 녹음한 96.3초 파일이 전부 무음으로 제외됐다. 무음 감지(VAD)가 지나치게 거른 것인지 녹음 음량이 너무 작았던 것인지는 확인하지 못했다. 같은 음성을 음량별로 녹음하고 VAD 켬·끔을 비교해 원인을 확인한다.
