@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.38 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 1.39 |
+| 갱신일 | 2026-12-24 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [OpenAPI 1.24.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [OpenAPI 1.25.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -68,7 +68,7 @@
 
 브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 회원 앱은 `apps/user/src/shared/api/generated/`, 운영 앱은 `apps/operator/src/shared/api/generated/`에 각각 생성한다. 각 앱의 `scripts/openapi-source.json`에서 원본 리비전과 SHA-256을 확인한다. FE `c200d937` 기준 회원 앱은 BE 1.23.0 작업 트리의 해시를, 운영 앱은 Docs 1.22.3 커밋 `752f9e9c`를 사용한다. 계약 변경 시 두 앱의 생성 결과를 각각 검증한다.
 
-`openapi.yaml` 1.24.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자·요청 상태·독립 승인 범위와 회사 PC 미확정 문서의 회사 관리자/등급 관리 권한을 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. 보고서 검토 상세는 현재 Revision의 안전한 WARN 요약·확인 상태·`can_acknowledge`를 제공하며 배정 검토자의 확인은 승인과 별개다. 미확인 WARN 전달은 같은 Job으로 대기하고 일반 Dispatcher가 현재 정책을 재검사한 뒤 재개한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 앱별 생성 계약은 해당 앱이 사용하는 BE 작업과 스키마를 기준으로 대조한다.
+`openapi.yaml` 1.25.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자·요청 상태·독립 승인 범위와 회사 PC 미확정 문서의 회사 관리자/등급 관리 권한을 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. 보고서 검토 상세는 현재 Revision의 안전한 WARN 요약·확인 상태·`can_acknowledge`를 제공하며 배정 검토자의 확인은 승인과 별개다. 미확인 WARN 전달은 같은 Job으로 대기하고 일반 Dispatcher가 현재 정책을 재검사한 뒤 재개한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 앱별 생성 계약은 해당 앱이 사용하는 BE 작업과 스키마를 기준으로 대조한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -908,9 +908,9 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 화면: 허용 업무 이력 및 커서를 갱신한다.
 
-- query: `cursor?:str limit?:int`
-- 허용 업무 전체 이력.
-- 최근 업무 UI 제거와 별개.
+- 쿼리 매개변수는 `cursor`, `limit`, `projection`이며 모두 선택 사항이다.
+- `GET /workflows?projection=history`는 열람 가능한 보고서에만 `history_summary`를 포함한다. 열람 권한이 없으면 해당 필드를 생략한다.
+- `projection`은 `history`만 허용한다. 생략하면 기존 목록 형식을 유지하며 요약을 반환하지 않는다.
 
 <a id="op-startWorkflow"></a>
 #### 즉시 작성 업무 시작
@@ -3269,6 +3269,16 @@ data: {"state_version":42,"areas":["all"],"server_time":"2026-11-28T08:30:00Z"}
 
 - 예상 버전 검사, 변경·비활성·배포는 새 버전, 과거 전사 불변.
 
+<a id="op-listCompanyMembers"></a>
+#### 회사 구성원 목록 조회
+
+`GET /admin/companies/{company_id}/members` · `listCompanyMembers`
+
+- 활성 회사 관리자는 해당 회사의 구성원만 조회할 수 있다.
+- `limit`은 1~1000 사이의 정수이며 기본값은 20이다. 이 범위는 이 경로에만 적용한다. 공통 `QueryLimit`은 1~100, 기본값 20을 유지한다.
+- 200 응답의 `data`는 `CompanyMemberList`다. `items`는 최대 1000개다. 다음 페이지는 `next_cursor`를 `cursor`로 전달해 조회한다. 값이 `null`이면 마지막 페이지다.
+- 유효하지 않은 커서 또는 범위를 벗어난 `limit`에는 422 `VALIDATION_ERROR`를 반환한다.
+
 ### 3.7 백업·삭제
 
 | 기능 | 메서드·경로 |
@@ -3998,7 +4008,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.24.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.25.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4447,6 +4457,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `owner_id` | UUID | 필수 / 불허 | 개인 소유 사용자 식별자 |
 | `active_run_id` | UUID / null | 필수 / 허용 | 현재 활성 작성 실행 식별자 |
 | `latest_report_id` | UUID / null | 필수 / 허용 | 최신 보고서 식별자 |
+| `history_summary` | 객체 | 선택 / 불허 | 요약이 있으면 `title`(문자열)과 `latest_approved_at`(최근 승인 시각)을 모두 포함한다. 승인 이력이 없으면 시각은 `null`이다. |
 | `created_at` | UTC 시각 | 필수 / 불허 | 생성 시각 |
 
 <a id="schema-Run"></a>
@@ -7035,7 +7046,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 - 계약의 UUID·시각·필수 값·enum은 OpenAPI 기반 타입으로 검증하되 서버가 업무별 인가·상태·무결성을 다시 검증한다. `json` 조건/설정/양식의 세부 허용 규칙은 실제 양식과 제공자 계약에 맞춰 구체화한다.
 - P-01~12는 확정 정책이다. 입력 유형별 필수 식별자, 반려 입력, 증빙 rule_key별 rule_parameters는 OpenAPI의 조건부 스키마와 서버 검사로 확인한다. 기본 제공 양식 4종은 [상세 기능 §2](feature-specification.md#2-반복-보고-업무와-양식)를 따르며 운영 자원·시간 설정은 별도 검증한다.
 - OAuth redirect/cookie/CSRF, actual MIME/첨부·파일 검증·OpenAPI 생성 타입, 오류 응답·SSE·PC·다중 탭은 실제 구현 후 통합 검증한다. /health는 최소 상태만 제공하며 배포·보안 상세는 ARCH-04/05 담당 팀 범위다.
-- 경로·메서드·스키마는 BE dev `89a394d4`를 기준으로 대조했다. `openapi.yaml`을 HTTP 입력/출력 기준으로 사용한다. 실제 FastAPI router/OpenAPI 생성 결과와 일치시키고 계약 변경 시 두 문서를 함께 갱신한다.
+- 경로·메서드·스키마는 BE dev `89a394d4`를 기준으로 대조하고 [BE #412](https://github.com/clockout-tf/haejwo-be/pull/412)와 [#413](https://github.com/clockout-tf/haejwo-be/pull/413)의 조회 계약을 반영했다. `openapi.yaml`을 HTTP 입력/출력 기준으로 사용한다. 실제 FastAPI router/OpenAPI 생성 결과와 일치시키고 계약 변경 시 두 문서를 함께 갱신한다.
 
 ## 7. OpenAPI 읽는 법과 용어
 
@@ -7106,184 +7117,185 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 | GET | [`/templates/{template_id}`](openapi.yaml#L2265) | [`getTemplate`](#op-getTemplate) |
 | GET | [`/dashboard`](openapi.yaml#L2344) | [`getDashboard`](#op-getDashboard) |
 | GET | [`/workflows`](openapi.yaml#L2400) | [`listWorkflows`](#op-listWorkflows) |
-| POST | [`/workflows`](openapi.yaml#L2469) | [`startWorkflow`](#op-startWorkflow) |
-| GET | [`/workflows/{workflow_id}`](openapi.yaml#L2571) | [`getWorkflow`](#op-getWorkflow) |
-| GET | [`/workflows/{workflow_id}/runs`](openapi.yaml#L2647) | [`listRuns`](#op-listRuns) |
-| GET | [`/runs/{run_id}`](openapi.yaml#L2726) | [`getRun`](#op-getRun) |
-| POST | [`/runs/{run_id}/resume`](openapi.yaml#L2778) | `resumeCompanyRun` |
-| POST | [`/runs/{run_id}/end`](openapi.yaml#L2849) | [`endRun`](#op-endRun) |
-| GET | [`/runs/{run_id}/jobs`](openapi.yaml#L2917) | [`listRunJobs`](#op-listRunJobs) |
-| GET | [`/jobs/{job_id}`](openapi.yaml#L3014) | [`getJob`](#op-getJob) |
-| POST | [`/jobs/{job_id}/retry`](openapi.yaml#L3106) | [`retryJob`](#op-retryJob) |
-| GET | [`/schedules`](openapi.yaml#L3190) | [`listSchedules`](#op-listSchedules) |
-| POST | [`/schedules`](openapi.yaml#L3258) | [`createSchedule`](#op-createSchedule) |
-| PATCH | [`/schedules/{schedule_id}`](openapi.yaml#L3346) | [`updateSchedule`](#op-updateSchedule) |
-| GET | [`/schedules/{schedule_id}/occurrences`](openapi.yaml#L3439) | [`listOccurrences`](#op-listOccurrences) |
-| POST | [`/occurrences/{occurrence_id}/cancel`](openapi.yaml#L3516) | [`cancelOccurrence`](#op-cancelOccurrence) |
-| POST | [`/uploads`](openapi.yaml#L3613) | [`reserveUpload`](#op-reserveUpload) |
-| PUT | [`/uploads/{upload_id}/content`](openapi.yaml#L3706) | [`uploadContent`](#op-uploadContent) |
-| DELETE | [`/uploads/{upload_id}`](openapi.yaml#L3804) | [`releaseUpload`](#op-releaseUpload) |
-| GET | [`/runs/{run_id}/inputs`](openapi.yaml#L3868) | [`listInputs`](#op-listInputs) |
-| POST | [`/runs/{run_id}/inputs`](openapi.yaml#L3951) | [`selectInput`](#op-selectInput) |
-| PATCH | [`/runs/{run_id}/inputs/role-selection`](openapi.yaml#L4054) | [`replaceInputRoleSelection`](#op-replaceInputRoleSelection) |
-| POST | [`/inputs/{input_id}/upload`](openapi.yaml#L4144) | [`attachInputUpload`](#op-attachInputUpload) |
-| POST | [`/inputs/{input_id}/actions`](openapi.yaml#L4246) | [`resolveInput`](#op-resolveInput) |
-| POST | [`/runs/{run_id}/input-selection/complete`](openapi.yaml#L4333) | [`completeInputSelection`](#op-completeInputSelection) |
-| GET | [`/documents`](openapi.yaml#L4411) | [`listDocuments`](#op-listDocuments) |
-| PATCH | [`/documents/{document_id}/tracking`](openapi.yaml#L4484) | [`setTracking`](#op-setTracking) |
-| GET | [`/documents/{document_id}/versions`](openapi.yaml#L4571) | [`listDocumentVersions`](#op-listDocumentVersions) |
-| GET | [`/documents/{document_id}/diff`](openapi.yaml#L4643) | [`diffDocument`](#op-diffDocument) |
-| POST | [`/documents/{document_id}/restore`](openapi.yaml#L4706) | [`restoreDocument`](#op-restoreDocument) |
-| GET | [`/files/{file_ref_id}`](openapi.yaml#L4796) | [`downloadFile`](#op-downloadFile) |
-| POST | [`/devices/heartbeat`](openapi.yaml#L4861) | [`heartbeatDevice`](#op-heartbeatDevice) |
-| GET | [`/devices/{device_id}/commands`](openapi.yaml#L4941) | [`listPcCommands`](#op-listPcCommands) |
-| POST | [`/pc-commands/{command_id}/claim`](openapi.yaml#L5019) | [`claimPcCommand`](#op-claimPcCommand) |
-| POST | [`/pc-commands/{command_id}/result`](openapi.yaml#L5118) | [`submitPcResult`](#op-submitPcResult) |
-| POST | [`/runs/{run_id}/recordings`](openapi.yaml#L5215) | [`startRecording`](#op-startRecording) |
-| PUT | [`/recordings/{recording_id}/chunks/{seq}`](openapi.yaml#L5306) | [`putAudioChunk`](#op-putAudioChunk) |
-| GET | [`/recordings/{recording_id}`](openapi.yaml#L5385) | [`getRecording`](#op-getRecording) |
-| POST | [`/recordings/{recording_id}/finish`](openapi.yaml#L5439) | [`finishRecording`](#op-finishRecording) |
-| POST | [`/recordings/{recording_id}/interrupt`](openapi.yaml#L5532) | [`interruptRecording`](#op-interruptRecording) |
-| GET | [`/transcripts/{transcript_id}`](openapi.yaml#L5599) | [`getTranscript`](#op-getTranscript) |
-| GET | [`/reports/{report_id}`](openapi.yaml#L5678) | [`getReport`](#op-getReport) |
-| GET | [`/reports/{report_id}/revisions`](openapi.yaml#L5759) | [`listReportRevisions`](#op-listReportRevisions) |
-| GET | [`/report-revisions/{revision_id}`](openapi.yaml#L5834) | [`getRevision`](#op-getRevision) |
-| GET | [`/reports/{report_id}/diff`](openapi.yaml#L5905) | [`diffReport`](#op-diffReport) |
-| POST | [`/reports/{report_id}/restore`](openapi.yaml#L5968) | [`restoreReport`](#op-restoreReport) |
-| POST | [`/reports/{report_id}/edits`](openapi.yaml#L6045) | [`startEdit`](#op-startEdit) |
-| GET | [`/edits/{edit_id}`](openapi.yaml#L6135) | [`getEdit`](#op-getEdit) |
-| PUT | [`/edits/{edit_id}/draft`](openapi.yaml#L6187) | [`saveDraft`](#op-saveDraft) |
-| POST | [`/edits/{edit_id}/heartbeat`](openapi.yaml#L6263) | [`heartbeatEdit`](#op-heartbeatEdit) |
-| POST | [`/edits/{edit_id}/commit`](openapi.yaml#L6333) | [`commitEdit`](#op-commitEdit) |
-| POST | [`/edits/{edit_id}/choice`](openapi.yaml#L6410) | [`chooseAfterApproval`](#op-chooseAfterApproval) |
-| POST | [`/edits/{edit_id}/cancel`](openapi.yaml#L6477) | [`cancelEdit`](#op-cancelEdit) |
-| GET | [`/report-revisions/{revision_id}/checks`](openapi.yaml#L6545) | [`listChecks`](#op-listChecks) |
-| POST | [`/reports/{report_id}/rechecks`](openapi.yaml#L6648) | [`requestRecheck`](#op-requestRecheck) |
-| POST | [`/report-revisions/{revision_id}/outputs`](openapi.yaml#L6735) | [`prepareOutputs`](#op-prepareOutputs) |
-| GET | [`/report-revisions/{revision_id}/outputs`](openapi.yaml#L6814) | [`listOutputs`](#op-listOutputs) |
-| PUT | [`/reports/{report_id}/reviewer`](openapi.yaml#L6889) | [`setReviewer`](#op-setReviewer) |
-| POST | [`/reports/{report_id}/review-requests`](openapi.yaml#L6983) | [`requestReview`](#op-requestReview) |
-| GET | [`/review-requests`](openapi.yaml#L7077) | [`listReviewRequests`](#op-listReviewRequests) |
-| GET | [`/review-requests/{review_id}`](openapi.yaml#L7161) | [`getReview`](#op-getReview) |
-| POST | [`/review-requests/{review_id}/sensitive-warning-acknowledgements`](openapi.yaml#L7235) | [`acknowledgeSensitiveWarnings`](#op-acknowledgeSensitiveWarnings) |
-| POST | [`/review-requests/{review_id}/approve`](openapi.yaml#L7329) | [`approveReport`](#op-approveReport) |
-| POST | [`/review-requests/{review_id}/reject`](openapi.yaml#L7440) | [`rejectReport`](#op-rejectReport) |
-| GET | [`/reports/{report_id}/approvals`](openapi.yaml#L7531) | [`listApprovals`](#op-listApprovals) |
-| GET | [`/approvals/{approval_id}/delivery`](openapi.yaml#L7604) | [`getDelivery`](#op-getDelivery) |
-| POST | [`/jobs/{job_id}/reconcile`](openapi.yaml#L7690) | [`reconcileUnknown`](#op-reconcileUnknown) |
-| GET | [`/received-reports`](openapi.yaml#L7764) | [`listReceivedReports`](#op-listReceivedReports) |
-| GET | [`/received-reports/{recipient_id}`](openapi.yaml#L7830) | [`getReceivedReport`](#op-getReceivedReport) |
-| POST | [`/received-reports/{recipient_id}/view`](openapi.yaml#L7900) | [`recordReceiptView`](#op-recordReceiptView) |
-| POST | [`/received-reports/{recipient_id}/confirm`](openapi.yaml#L7966) | [`confirmReceipt`](#op-confirmReceipt) |
-| GET | [`/evidence-tasks`](openapi.yaml#L8032) | [`listEvidence`](#op-listEvidence) |
-| GET | [`/evidence-tasks/{task_id}`](openapi.yaml#L8098) | [`getEvidence`](#op-getEvidence) |
-| GET | [`/evidence-tasks/{task_id}/submissions`](openapi.yaml#L8168) | [`listEvidenceSubmissions`](#op-listEvidenceSubmissions) |
-| POST | [`/evidence-tasks/{task_id}/submissions`](openapi.yaml#L8240) | [`submitEvidence`](#op-submitEvidence) |
-| POST | [`/evidence-tasks/{task_id}/decisions`](openapi.yaml#L8331) | [`judgeEvidence`](#op-judgeEvidence) |
-| GET | [`/requests`](openapi.yaml#L8420) | [`listRequests`](#op-listRequests) |
-| GET | [`/requests/{request_id}`](openapi.yaml#L8492) | [`getRequest`](#op-getRequest) |
-| GET | [`/confirmations`](openapi.yaml#L8547) | [`listConfirmations`](#op-listConfirmations) |
-| POST | [`/confirmations/{confirmation_id}/correction-requests`](openapi.yaml#L8592) | [`requestCorrection`](#op-requestCorrection) |
-| POST | [`/admin/organizations/{org_id}/members/lookup`](openapi.yaml#L8676) | `adminLookupMember` |
-| PUT | [`/admin/organizations/{org_id}/members/{user_id}`](openapi.yaml#L8736) | [`adminAddTeamMember`](#op-adminAddTeamMember) |
-| GET | [`/admin/organizations/{org_id}/members`](openapi.yaml#L8801) | [`adminListTeamMembers`](#op-adminListTeamMembers) |
-| GET | [`/admin/organizations/{org_id}/users/{user_id}/absences`](openapi.yaml#L8861) | [`adminListTeamAbsences`](#op-adminListTeamAbsences) |
-| GET | [`/admin/organizations/{org_id}/confirmations`](openapi.yaml#L8935) | [`adminConfirmations`](#op-adminConfirmations) |
-| POST | [`/admin/organizations/{org_id}/alert-exclusions`](openapi.yaml#L8991) | [`adminExclude`](#op-adminExclude) |
-| PATCH | [`/admin/organizations/{org_id}/users/{user_id}/absences/{absence_id}`](openapi.yaml#L9056) | [`adminCorrectAbsence`](#op-adminCorrectAbsence) |
-| POST | [`/admin/organizations/{org_id}/confirmations/{confirmation_id}/decisions`](openapi.yaml#L9129) | [`adminCorrectConfirmation`](#op-adminCorrectConfirmation) |
-| GET | [`/admin/organizations/{org_id}/dictionaries`](openapi.yaml#L9223) | [`listDictionaries`](#op-listDictionaries) |
-| POST | [`/admin/organizations/{org_id}/dictionaries`](openapi.yaml#L9293) | [`createDictionary`](#op-createDictionary) |
-| PUT | [`/admin/organizations/{org_id}/dictionaries/{dictionary_id}`](openapi.yaml#L9379) | [`updateDictionary`](#op-updateDictionary) |
-| POST | [`/report-revisions/{revision_id}/backups`](openapi.yaml#L9483) | [`prepareBackup`](#op-prepareBackup) |
-| GET | [`/report-revisions/{revision_id}/backups`](openapi.yaml#L9554) | [`listBackups`](#op-listBackups) |
-| GET | [`/backups/{backup_id}`](openapi.yaml#L9633) | [`getBackup`](#op-getBackup) |
-| POST | [`/backups/imports`](openapi.yaml#L9712) | [`importBackup`](#op-importBackup) |
-| POST | [`/backup-checks`](openapi.yaml#L9806) | [`checkBackup`](#op-checkBackup) |
-| GET | [`/report-revisions/{revision_id}/backup-checks`](openapi.yaml#L9880) | [`listBackupChecks`](#op-listBackupChecks) |
-| POST | [`/requests/{request_id}/acknowledge-deletion`](openapi.yaml#L9959) | [`acknowledgeDeletion`](#op-acknowledgeDeletion) |
-| POST | [`/deletions/preview`](openapi.yaml#L10032) | [`previewDeletion`](#op-previewDeletion) |
-| POST | [`/deletions/{deletion_id}/confirm`](openapi.yaml#L10119) | [`confirmDeletion`](#op-confirmDeletion) |
-| GET | [`/deletions/{deletion_id}`](openapi.yaml#L10197) | [`getDeletion`](#op-getDeletion) |
-| POST | [`/deletions/{deletion_id}/teams/{org_id}/backup`](openapi.yaml#L10275) | [`exportTeamBackup`](#op-exportTeamBackup) |
-| GET | [`/sync`](openapi.yaml#L10359) | [`getSync`](#op-getSync) |
-| GET | [`/events`](openapi.yaml#L10422) | [`streamEvents`](#op-streamEvents) |
-| GET | [`/health`](openapi.yaml#L10485) | [`getHealth`](#op-getHealth) |
-| POST | [`/inputs/{input_id}/failure`](openapi.yaml#L10536) | [`reportInputFailure`](#op-reportInputFailure) |
-| POST | [`/integrations/channel/start`](openapi.yaml#L10615) | [`startChannelConnection`](#op-startChannelConnection) |
-| POST | [`/integrations/channel/complete`](openapi.yaml#L10692) | [`completeChannelConnection`](#op-completeChannelConnection) |
-| POST | [`/requests/{request_id}/acknowledge`](openapi.yaml#L10771) | [`acknowledgeRequest`](#op-acknowledgeRequest) |
-| GET | [`/workflows/{workflow_id}/notification-preferences`](openapi.yaml#L10844) | [`getWorkflowNotificationPreference`](#op-getWorkflowNotificationPreference) |
-| PATCH | [`/workflows/{workflow_id}/notification-preferences`](openapi.yaml#L10898) | [`updateWorkflowNotificationPreference`](#op-updateWorkflowNotificationPreference) |
-| POST | [`/report-revisions/{revision_id}/backup-preservation`](openapi.yaml#L10970) | [`choosePdfOnlyPreservation`](#op-choosePdfOnlyPreservation) |
-| GET | [`/ops/teams`](openapi.yaml#L11042) | [`listOpsTeams`](#op-listOpsTeams) |
-| POST | [`/ops/teams`](openapi.yaml#L11108) | [`createOpsTeam`](#op-createOpsTeam) |
-| POST | [`/ops/teams/{org_id}/retire`](openapi.yaml#L11202) | [`retireOpsTeam`](#op-retireOpsTeam) |
-| PUT | [`/ops/teams/{org_id}/members/{user_id}`](openapi.yaml#L11296) | [`setOpsMembership`](#op-setOpsMembership) |
-| GET | [`/ops/teams/{org_id}/members`](openapi.yaml#L11395) | [`listOpsTeamMembers`](#op-listOpsTeamMembers) |
-| POST | [`/ops/users/lookup`](openapi.yaml#L11468) | [`lookupOpsUser`](#op-lookupOpsUser) |
-| GET | [`/ops/users/{user_id}/ai-usage`](openapi.yaml#L11559) | [`getOpsUserAiUsage`](#op-getOpsUserAiUsage) |
-| GET | [`/ops/usage`](openapi.yaml#L11668) | [`getOpsUsage`](#op-getOpsUsage) |
-| GET | [`/template-registrations`](openapi.yaml#L11749) | `listTemplateRegistrations` |
-| POST | [`/template-registrations`](openapi.yaml#L11810) | `createTemplateRegistration` |
-| GET | [`/template-registrations/{registration_id}`](openapi.yaml#L11884) | `getTemplateRegistration` |
-| PATCH | [`/template-registrations/{registration_id}`](openapi.yaml#L11943) | `updateTemplateRegistration` |
-| POST | [`/template-registrations/{registration_id}/analyze`](openapi.yaml#L12023) | `retryTemplateAnalysis` |
-| POST | [`/template-registrations/{registration_id}/validate`](openapi.yaml#L12103) | `validateTemplateRegistration` |
-| POST | [`/template-registrations/{registration_id}/cancel`](openapi.yaml#L12185) | `cancelTemplateRegistration` |
-| POST | [`/template-registrations/{registration_id}/activate`](openapi.yaml#L12265) | `activateTemplateRegistration` |
-| POST | [`/reports/{report_id}/finalize`](openapi.yaml#L12345) | `finalizePersonalReport` |
-| POST | [`/templates/from-revision`](openapi.yaml#L12425) | `forkTemplateFromRevision` |
-| GET | [`/companies/mine`](openapi.yaml#L12499) | `listMyCompanies` |
-| GET | [`/ops/companies`](openapi.yaml#L12555) | `listOpsCompanies` |
-| POST | [`/ops/companies`](openapi.yaml#L12610) | `createOpsCompany` |
-| GET | [`/ops/companies/{company_id}/members`](openapi.yaml#L12684) | `listOpsCompanyMembers` |
-| PUT | [`/ops/companies/{company_id}/members/{user_id}`](openapi.yaml#L12746) | `setOpsCompanyMembership` |
-| POST | [`/ops/companies/{company_id}/recover-admin`](openapi.yaml#L12832) | `recoverCompanyAdmin` |
-| POST | [`/ops/companies/{company_id}/retire-preview`](openapi.yaml#L12914) | `previewOpsCompanyRetirement` |
-| POST | [`/ops/companies/{company_id}/retire`](openapi.yaml#L12994) | `retireOpsCompany` |
-| GET | [`/ops/companies/{company_id}/purge/{purge_id}`](openapi.yaml#L13076) | `getCompanyPurge` |
-| GET | [`/admin/companies/{company_id}/members`](openapi.yaml#L13142) | `listCompanyMembers` |
-| POST | [`/admin/companies/{company_id}/members/lookup`](openapi.yaml#L13204) | `lookupCompanyMember` |
-| PUT | [`/admin/companies/{company_id}/members/{user_id}`](openapi.yaml#L13288) | `setCompanyMembership` |
-| PATCH | [`/admin/companies/{company_id}`](openapi.yaml#L13374) | `renameCompany` |
-| GET | [`/admin/companies/{company_id}/teams`](openapi.yaml#L13454) | `listCompanyTeams` |
-| POST | [`/admin/companies/{company_id}/teams`](openapi.yaml#L13515) | `createCompanyTeam` |
-| POST | [`/admin/companies/{company_id}/teams/attach`](openapi.yaml#L13595) | `attachCompanyTeam` |
-| PUT | [`/admin/companies/{company_id}/teams/{org_id}/members/{user_id}`](openapi.yaml#L13677) | `setCompanyTeamMembership` |
-| POST | [`/admin/companies/{company_id}/teams/{org_id}/retire`](openapi.yaml#L13769) | `retireCompanyTeam` |
-| GET | [`/admin/companies/{company_id}/work-summary`](openapi.yaml#L13857) | `getCompanyWorkSummary` |
-| GET | [`/admin/companies/{company_id}/workflows`](openapi.yaml#L13935) | `listCompanyWorkflows` |
-| GET | [`/admin/companies/{company_id}/usage`](openapi.yaml#L14017) | [`getCompanyUsage`](#op-getCompanyUsage) |
-| GET | [`/ops/companies/{company_id}/usage`](openapi.yaml#L14089) | [`getOpsCompanyUsage`](#op-getOpsCompanyUsage) |
-| GET | [`/companies/{company_id}/assets`](openapi.yaml#L14161) | `listCompanyAssets` |
-| POST | [`/admin/companies/{company_id}/documents`](openapi.yaml#L14238) | `importCompanyDocument` |
-| POST | [`/admin/companies/{company_id}/documents/copy`](openapi.yaml#L14320) | `copyDocumentToCompany` |
-| GET | [`/admin/companies/{company_id}/grants`](openapi.yaml#L14402) | `listCompanyGrants` |
-| PUT | [`/admin/companies/{company_id}/grants`](openapi.yaml#L14469) | `setCompanyGrant` |
-| POST | [`/admin/companies/{company_id}/workflows/{workflow_id}/reassign`](openapi.yaml#L14549) | `reassignCompanyWorkflow` |
-| POST | [`/admin/companies/{company_id}/schedules/{schedule_id}/reassign`](openapi.yaml#L14635) | `reassignCompanySchedule` |
-| POST | [`/admin/companies/{company_id}/assets/delete-preview`](openapi.yaml#L14723) | `previewCompanyAssetDelete` |
-| POST | [`/admin/companies/{company_id}/assets/delete`](openapi.yaml#L14803) | `deleteCompanyAsset` |
-| PATCH | [`/admin/companies/{company_id}/templates/{template_id}`](openapi.yaml#L14885) | `setCompanyTemplateEnabled` |
-| POST | [`/backups/import-v2`](openapi.yaml#L14971) | `importOwnerBackup` |
-| POST | [`/documents/{document_id}/classification/preview`](openapi.yaml#L15049) | `previewDocumentClassification` |
-| PUT | [`/sources/{source_id}/classification-defaults/{scope_type}/{scope_id}`](openapi.yaml#L15100) | `updateSourceClassificationDefault` |
-| GET | [`/companies/{company_id}/pc-input-sources`](openapi.yaml#L15169) | [`listCompanyPcInputSources`](#op-listCompanyPcInputSources) |
-| POST | [`/companies/{company_id}/pc-input-sources`](openapi.yaml#L15231) | [`designateCompanyPcInputSource`](#op-designateCompanyPcInputSource) |
-| POST | [`/companies/{company_id}/pc-input-sources/{designation_id}/revoke`](openapi.yaml#L15286) | [`revokeCompanyPcInputSource`](#op-revokeCompanyPcInputSource) |
-| GET | [`/companies/{company_id}/pc-input-sources/{designation_id}/classification-default`](openapi.yaml#L15344) | [`getCompanyPcInputSourceClassificationDefault`](#op-getCompanyPcInputSourceClassificationDefault) |
-| PUT | [`/companies/{company_id}/pc-input-sources/{designation_id}/classification-default`](openapi.yaml#L15386) | `updateCompanyPcInputSourceClassificationDefault` |
-| POST | [`/documents/{document_id}/classification/requests`](openapi.yaml#L15443) | `requestDocumentClassification` |
-| POST | [`/reports/{report_id}/classification/preview`](openapi.yaml#L15495) | `previewReportClassification` |
-| POST | [`/reports/{report_id}/classification/requests`](openapi.yaml#L15546) | `requestReportClassification` |
-| GET | [`/classification-requests`](openapi.yaml#L15598) | `listClassificationRequests` |
-| POST | [`/classification-requests/{request_id}/decision`](openapi.yaml#L15643) | `decideClassificationRequest` |
+| POST | [`/workflows`](openapi.yaml#L2475) | [`startWorkflow`](#op-startWorkflow) |
+| GET | [`/workflows/{workflow_id}`](openapi.yaml#L2577) | [`getWorkflow`](#op-getWorkflow) |
+| GET | [`/workflows/{workflow_id}/runs`](openapi.yaml#L2653) | [`listRuns`](#op-listRuns) |
+| GET | [`/runs/{run_id}`](openapi.yaml#L2732) | [`getRun`](#op-getRun) |
+| POST | [`/runs/{run_id}/resume`](openapi.yaml#L2784) | `resumeCompanyRun` |
+| POST | [`/runs/{run_id}/end`](openapi.yaml#L2855) | [`endRun`](#op-endRun) |
+| GET | [`/runs/{run_id}/jobs`](openapi.yaml#L2923) | [`listRunJobs`](#op-listRunJobs) |
+| GET | [`/jobs/{job_id}`](openapi.yaml#L3020) | [`getJob`](#op-getJob) |
+| POST | [`/jobs/{job_id}/retry`](openapi.yaml#L3112) | [`retryJob`](#op-retryJob) |
+| GET | [`/schedules`](openapi.yaml#L3196) | [`listSchedules`](#op-listSchedules) |
+| POST | [`/schedules`](openapi.yaml#L3264) | [`createSchedule`](#op-createSchedule) |
+| PATCH | [`/schedules/{schedule_id}`](openapi.yaml#L3352) | [`updateSchedule`](#op-updateSchedule) |
+| GET | [`/schedules/{schedule_id}/occurrences`](openapi.yaml#L3445) | [`listOccurrences`](#op-listOccurrences) |
+| POST | [`/occurrences/{occurrence_id}/cancel`](openapi.yaml#L3522) | [`cancelOccurrence`](#op-cancelOccurrence) |
+| POST | [`/uploads`](openapi.yaml#L3619) | [`reserveUpload`](#op-reserveUpload) |
+| PUT | [`/uploads/{upload_id}/content`](openapi.yaml#L3712) | [`uploadContent`](#op-uploadContent) |
+| DELETE | [`/uploads/{upload_id}`](openapi.yaml#L3810) | [`releaseUpload`](#op-releaseUpload) |
+| GET | [`/runs/{run_id}/inputs`](openapi.yaml#L3874) | [`listInputs`](#op-listInputs) |
+| POST | [`/runs/{run_id}/inputs`](openapi.yaml#L3957) | [`selectInput`](#op-selectInput) |
+| PATCH | [`/runs/{run_id}/inputs/role-selection`](openapi.yaml#L4060) | [`replaceInputRoleSelection`](#op-replaceInputRoleSelection) |
+| POST | [`/inputs/{input_id}/upload`](openapi.yaml#L4150) | [`attachInputUpload`](#op-attachInputUpload) |
+| POST | [`/inputs/{input_id}/actions`](openapi.yaml#L4252) | [`resolveInput`](#op-resolveInput) |
+| POST | [`/runs/{run_id}/input-selection/complete`](openapi.yaml#L4339) | [`completeInputSelection`](#op-completeInputSelection) |
+| GET | [`/documents`](openapi.yaml#L4417) | [`listDocuments`](#op-listDocuments) |
+| PATCH | [`/documents/{document_id}/tracking`](openapi.yaml#L4490) | [`setTracking`](#op-setTracking) |
+| GET | [`/documents/{document_id}/versions`](openapi.yaml#L4577) | [`listDocumentVersions`](#op-listDocumentVersions) |
+| GET | [`/documents/{document_id}/diff`](openapi.yaml#L4649) | [`diffDocument`](#op-diffDocument) |
+| POST | [`/documents/{document_id}/restore`](openapi.yaml#L4712) | [`restoreDocument`](#op-restoreDocument) |
+| GET | [`/files/{file_ref_id}`](openapi.yaml#L4802) | [`downloadFile`](#op-downloadFile) |
+| POST | [`/devices/heartbeat`](openapi.yaml#L4867) | [`heartbeatDevice`](#op-heartbeatDevice) |
+| GET | [`/devices/{device_id}/commands`](openapi.yaml#L4947) | [`listPcCommands`](#op-listPcCommands) |
+| POST | [`/pc-commands/{command_id}/claim`](openapi.yaml#L5025) | [`claimPcCommand`](#op-claimPcCommand) |
+| POST | [`/pc-commands/{command_id}/result`](openapi.yaml#L5124) | [`submitPcResult`](#op-submitPcResult) |
+| POST | [`/runs/{run_id}/recordings`](openapi.yaml#L5221) | [`startRecording`](#op-startRecording) |
+| PUT | [`/recordings/{recording_id}/chunks/{seq}`](openapi.yaml#L5312) | [`putAudioChunk`](#op-putAudioChunk) |
+| GET | [`/recordings/{recording_id}`](openapi.yaml#L5391) | [`getRecording`](#op-getRecording) |
+| POST | [`/recordings/{recording_id}/finish`](openapi.yaml#L5445) | [`finishRecording`](#op-finishRecording) |
+| POST | [`/recordings/{recording_id}/interrupt`](openapi.yaml#L5538) | [`interruptRecording`](#op-interruptRecording) |
+| GET | [`/transcripts/{transcript_id}`](openapi.yaml#L5605) | [`getTranscript`](#op-getTranscript) |
+| GET | [`/reports/{report_id}`](openapi.yaml#L5684) | [`getReport`](#op-getReport) |
+| GET | [`/reports/{report_id}/revisions`](openapi.yaml#L5765) | [`listReportRevisions`](#op-listReportRevisions) |
+| GET | [`/report-revisions/{revision_id}`](openapi.yaml#L5840) | [`getRevision`](#op-getRevision) |
+| GET | [`/reports/{report_id}/diff`](openapi.yaml#L5911) | [`diffReport`](#op-diffReport) |
+| POST | [`/reports/{report_id}/restore`](openapi.yaml#L5974) | [`restoreReport`](#op-restoreReport) |
+| POST | [`/reports/{report_id}/edits`](openapi.yaml#L6051) | [`startEdit`](#op-startEdit) |
+| GET | [`/edits/{edit_id}`](openapi.yaml#L6141) | [`getEdit`](#op-getEdit) |
+| PUT | [`/edits/{edit_id}/draft`](openapi.yaml#L6193) | [`saveDraft`](#op-saveDraft) |
+| POST | [`/edits/{edit_id}/heartbeat`](openapi.yaml#L6269) | [`heartbeatEdit`](#op-heartbeatEdit) |
+| POST | [`/edits/{edit_id}/commit`](openapi.yaml#L6339) | [`commitEdit`](#op-commitEdit) |
+| POST | [`/edits/{edit_id}/choice`](openapi.yaml#L6416) | [`chooseAfterApproval`](#op-chooseAfterApproval) |
+| POST | [`/edits/{edit_id}/cancel`](openapi.yaml#L6483) | [`cancelEdit`](#op-cancelEdit) |
+| GET | [`/report-revisions/{revision_id}/checks`](openapi.yaml#L6551) | [`listChecks`](#op-listChecks) |
+| POST | [`/reports/{report_id}/rechecks`](openapi.yaml#L6654) | [`requestRecheck`](#op-requestRecheck) |
+| POST | [`/report-revisions/{revision_id}/outputs`](openapi.yaml#L6741) | [`prepareOutputs`](#op-prepareOutputs) |
+| GET | [`/report-revisions/{revision_id}/outputs`](openapi.yaml#L6820) | [`listOutputs`](#op-listOutputs) |
+| PUT | [`/reports/{report_id}/reviewer`](openapi.yaml#L6895) | [`setReviewer`](#op-setReviewer) |
+| POST | [`/reports/{report_id}/review-requests`](openapi.yaml#L6989) | [`requestReview`](#op-requestReview) |
+| GET | [`/review-requests`](openapi.yaml#L7083) | [`listReviewRequests`](#op-listReviewRequests) |
+| GET | [`/review-requests/{review_id}`](openapi.yaml#L7167) | [`getReview`](#op-getReview) |
+| POST | [`/review-requests/{review_id}/sensitive-warning-acknowledgements`](openapi.yaml#L7241) | [`acknowledgeSensitiveWarnings`](#op-acknowledgeSensitiveWarnings) |
+| POST | [`/review-requests/{review_id}/approve`](openapi.yaml#L7335) | [`approveReport`](#op-approveReport) |
+| POST | [`/review-requests/{review_id}/reject`](openapi.yaml#L7446) | [`rejectReport`](#op-rejectReport) |
+| GET | [`/reports/{report_id}/approvals`](openapi.yaml#L7537) | [`listApprovals`](#op-listApprovals) |
+| GET | [`/approvals/{approval_id}/delivery`](openapi.yaml#L7610) | [`getDelivery`](#op-getDelivery) |
+| POST | [`/jobs/{job_id}/reconcile`](openapi.yaml#L7696) | [`reconcileUnknown`](#op-reconcileUnknown) |
+| GET | [`/received-reports`](openapi.yaml#L7770) | [`listReceivedReports`](#op-listReceivedReports) |
+| GET | [`/received-reports/{recipient_id}`](openapi.yaml#L7836) | [`getReceivedReport`](#op-getReceivedReport) |
+| POST | [`/received-reports/{recipient_id}/view`](openapi.yaml#L7906) | [`recordReceiptView`](#op-recordReceiptView) |
+| POST | [`/received-reports/{recipient_id}/confirm`](openapi.yaml#L7972) | [`confirmReceipt`](#op-confirmReceipt) |
+| GET | [`/evidence-tasks`](openapi.yaml#L8038) | [`listEvidence`](#op-listEvidence) |
+| GET | [`/evidence-tasks/{task_id}`](openapi.yaml#L8104) | [`getEvidence`](#op-getEvidence) |
+| GET | [`/evidence-tasks/{task_id}/submissions`](openapi.yaml#L8174) | [`listEvidenceSubmissions`](#op-listEvidenceSubmissions) |
+| POST | [`/evidence-tasks/{task_id}/submissions`](openapi.yaml#L8246) | [`submitEvidence`](#op-submitEvidence) |
+| POST | [`/evidence-tasks/{task_id}/decisions`](openapi.yaml#L8337) | [`judgeEvidence`](#op-judgeEvidence) |
+| GET | [`/requests`](openapi.yaml#L8426) | [`listRequests`](#op-listRequests) |
+| GET | [`/requests/{request_id}`](openapi.yaml#L8498) | [`getRequest`](#op-getRequest) |
+| GET | [`/confirmations`](openapi.yaml#L8553) | [`listConfirmations`](#op-listConfirmations) |
+| POST | [`/confirmations/{confirmation_id}/correction-requests`](openapi.yaml#L8598) | [`requestCorrection`](#op-requestCorrection) |
+| POST | [`/admin/organizations/{org_id}/members/lookup`](openapi.yaml#L8682) | `adminLookupMember` |
+| PUT | [`/admin/organizations/{org_id}/members/{user_id}`](openapi.yaml#L8742) | [`adminAddTeamMember`](#op-adminAddTeamMember) |
+| GET | [`/admin/organizations/{org_id}/members`](openapi.yaml#L8807) | [`adminListTeamMembers`](#op-adminListTeamMembers) |
+| GET | [`/admin/organizations/{org_id}/users/{user_id}/absences`](openapi.yaml#L8867) | [`adminListTeamAbsences`](#op-adminListTeamAbsences) |
+| GET | [`/admin/organizations/{org_id}/confirmations`](openapi.yaml#L8941) | [`adminConfirmations`](#op-adminConfirmations) |
+| POST | [`/admin/organizations/{org_id}/alert-exclusions`](openapi.yaml#L8997) | [`adminExclude`](#op-adminExclude) |
+| PATCH | [`/admin/organizations/{org_id}/users/{user_id}/absences/{absence_id}`](openapi.yaml#L9062) | [`adminCorrectAbsence`](#op-adminCorrectAbsence) |
+| POST | [`/admin/organizations/{org_id}/confirmations/{confirmation_id}/decisions`](openapi.yaml#L9135) | [`adminCorrectConfirmation`](#op-adminCorrectConfirmation) |
+| GET | [`/admin/organizations/{org_id}/dictionaries`](openapi.yaml#L9229) | [`listDictionaries`](#op-listDictionaries) |
+| POST | [`/admin/organizations/{org_id}/dictionaries`](openapi.yaml#L9299) | [`createDictionary`](#op-createDictionary) |
+| PUT | [`/admin/organizations/{org_id}/dictionaries/{dictionary_id}`](openapi.yaml#L9385) | [`updateDictionary`](#op-updateDictionary) |
+| POST | [`/report-revisions/{revision_id}/backups`](openapi.yaml#L9489) | [`prepareBackup`](#op-prepareBackup) |
+| GET | [`/report-revisions/{revision_id}/backups`](openapi.yaml#L9560) | [`listBackups`](#op-listBackups) |
+| GET | [`/backups/{backup_id}`](openapi.yaml#L9639) | [`getBackup`](#op-getBackup) |
+| POST | [`/backups/imports`](openapi.yaml#L9718) | [`importBackup`](#op-importBackup) |
+| POST | [`/backup-checks`](openapi.yaml#L9812) | [`checkBackup`](#op-checkBackup) |
+| GET | [`/report-revisions/{revision_id}/backup-checks`](openapi.yaml#L9886) | [`listBackupChecks`](#op-listBackupChecks) |
+| POST | [`/requests/{request_id}/acknowledge-deletion`](openapi.yaml#L9965) | [`acknowledgeDeletion`](#op-acknowledgeDeletion) |
+| POST | [`/deletions/preview`](openapi.yaml#L10038) | [`previewDeletion`](#op-previewDeletion) |
+| POST | [`/deletions/{deletion_id}/confirm`](openapi.yaml#L10125) | [`confirmDeletion`](#op-confirmDeletion) |
+| GET | [`/deletions/{deletion_id}`](openapi.yaml#L10203) | [`getDeletion`](#op-getDeletion) |
+| POST | [`/deletions/{deletion_id}/teams/{org_id}/backup`](openapi.yaml#L10281) | [`exportTeamBackup`](#op-exportTeamBackup) |
+| GET | [`/sync`](openapi.yaml#L10365) | [`getSync`](#op-getSync) |
+| GET | [`/events`](openapi.yaml#L10428) | [`streamEvents`](#op-streamEvents) |
+| GET | [`/health`](openapi.yaml#L10491) | [`getHealth`](#op-getHealth) |
+| POST | [`/inputs/{input_id}/failure`](openapi.yaml#L10542) | [`reportInputFailure`](#op-reportInputFailure) |
+| POST | [`/integrations/channel/start`](openapi.yaml#L10621) | [`startChannelConnection`](#op-startChannelConnection) |
+| POST | [`/integrations/channel/complete`](openapi.yaml#L10698) | [`completeChannelConnection`](#op-completeChannelConnection) |
+| POST | [`/requests/{request_id}/acknowledge`](openapi.yaml#L10777) | [`acknowledgeRequest`](#op-acknowledgeRequest) |
+| GET | [`/workflows/{workflow_id}/notification-preferences`](openapi.yaml#L10850) | [`getWorkflowNotificationPreference`](#op-getWorkflowNotificationPreference) |
+| PATCH | [`/workflows/{workflow_id}/notification-preferences`](openapi.yaml#L10904) | [`updateWorkflowNotificationPreference`](#op-updateWorkflowNotificationPreference) |
+| POST | [`/report-revisions/{revision_id}/backup-preservation`](openapi.yaml#L10976) | [`choosePdfOnlyPreservation`](#op-choosePdfOnlyPreservation) |
+| GET | [`/ops/teams`](openapi.yaml#L11048) | [`listOpsTeams`](#op-listOpsTeams) |
+| POST | [`/ops/teams`](openapi.yaml#L11114) | [`createOpsTeam`](#op-createOpsTeam) |
+| POST | [`/ops/teams/{org_id}/retire`](openapi.yaml#L11208) | [`retireOpsTeam`](#op-retireOpsTeam) |
+| PUT | [`/ops/teams/{org_id}/members/{user_id}`](openapi.yaml#L11302) | [`setOpsMembership`](#op-setOpsMembership) |
+| GET | [`/ops/teams/{org_id}/members`](openapi.yaml#L11401) | [`listOpsTeamMembers`](#op-listOpsTeamMembers) |
+| POST | [`/ops/users/lookup`](openapi.yaml#L11474) | [`lookupOpsUser`](#op-lookupOpsUser) |
+| GET | [`/ops/users/{user_id}/ai-usage`](openapi.yaml#L11565) | [`getOpsUserAiUsage`](#op-getOpsUserAiUsage) |
+| GET | [`/ops/usage`](openapi.yaml#L11674) | [`getOpsUsage`](#op-getOpsUsage) |
+| GET | [`/template-registrations`](openapi.yaml#L11755) | `listTemplateRegistrations` |
+| POST | [`/template-registrations`](openapi.yaml#L11816) | `createTemplateRegistration` |
+| GET | [`/template-registrations/{registration_id}`](openapi.yaml#L11890) | `getTemplateRegistration` |
+| PATCH | [`/template-registrations/{registration_id}`](openapi.yaml#L11949) | `updateTemplateRegistration` |
+| POST | [`/template-registrations/{registration_id}/analyze`](openapi.yaml#L12029) | `retryTemplateAnalysis` |
+| POST | [`/template-registrations/{registration_id}/validate`](openapi.yaml#L12109) | `validateTemplateRegistration` |
+| POST | [`/template-registrations/{registration_id}/cancel`](openapi.yaml#L12191) | `cancelTemplateRegistration` |
+| POST | [`/template-registrations/{registration_id}/activate`](openapi.yaml#L12271) | `activateTemplateRegistration` |
+| POST | [`/reports/{report_id}/finalize`](openapi.yaml#L12351) | `finalizePersonalReport` |
+| POST | [`/templates/from-revision`](openapi.yaml#L12431) | `forkTemplateFromRevision` |
+| GET | [`/companies/mine`](openapi.yaml#L12505) | `listMyCompanies` |
+| GET | [`/ops/companies`](openapi.yaml#L12561) | `listOpsCompanies` |
+| POST | [`/ops/companies`](openapi.yaml#L12616) | `createOpsCompany` |
+| GET | [`/ops/companies/{company_id}/members`](openapi.yaml#L12690) | `listOpsCompanyMembers` |
+| PUT | [`/ops/companies/{company_id}/members/{user_id}`](openapi.yaml#L12752) | `setOpsCompanyMembership` |
+| POST | [`/ops/companies/{company_id}/recover-admin`](openapi.yaml#L12838) | `recoverCompanyAdmin` |
+| POST | [`/ops/companies/{company_id}/retire-preview`](openapi.yaml#L12920) | `previewOpsCompanyRetirement` |
+| POST | [`/ops/companies/{company_id}/retire`](openapi.yaml#L13000) | `retireOpsCompany` |
+| GET | [`/ops/companies/{company_id}/purge/{purge_id}`](openapi.yaml#L13082) | `getCompanyPurge` |
+| GET | [`/admin/companies/{company_id}/members`](openapi.yaml#L13148) | [`listCompanyMembers`](#op-listCompanyMembers) |
+| POST | [`/admin/companies/{company_id}/members/lookup`](openapi.yaml#L13218) | `lookupCompanyMember` |
+| PUT | [`/admin/companies/{company_id}/members/{user_id}`](openapi.yaml#L13302) | `setCompanyMembership` |
+| PATCH | [`/admin/companies/{company_id}`](openapi.yaml#L13388) | `renameCompany` |
+| GET | [`/admin/companies/{company_id}/teams`](openapi.yaml#L13468) | `listCompanyTeams` |
+| POST | [`/admin/companies/{company_id}/teams`](openapi.yaml#L13529) | `createCompanyTeam` |
+| POST | [`/admin/companies/{company_id}/teams/attach`](openapi.yaml#L13609) | `attachCompanyTeam` |
+| PUT | [`/admin/companies/{company_id}/teams/{org_id}/members/{user_id}`](openapi.yaml#L13691) | `setCompanyTeamMembership` |
+| POST | [`/admin/companies/{company_id}/teams/{org_id}/retire`](openapi.yaml#L13783) | `retireCompanyTeam` |
+| GET | [`/admin/companies/{company_id}/work-summary`](openapi.yaml#L13871) | `getCompanyWorkSummary` |
+| GET | [`/admin/companies/{company_id}/workflows`](openapi.yaml#L13949) | `listCompanyWorkflows` |
+| GET | [`/admin/companies/{company_id}/usage`](openapi.yaml#L14031) | [`getCompanyUsage`](#op-getCompanyUsage) |
+| GET | [`/ops/companies/{company_id}/usage`](openapi.yaml#L14103) | [`getOpsCompanyUsage`](#op-getOpsCompanyUsage) |
+| GET | [`/companies/{company_id}/assets`](openapi.yaml#L14175) | `listCompanyAssets` |
+| POST | [`/admin/companies/{company_id}/documents`](openapi.yaml#L14252) | `importCompanyDocument` |
+| POST | [`/admin/companies/{company_id}/documents/copy`](openapi.yaml#L14334) | `copyDocumentToCompany` |
+| GET | [`/admin/companies/{company_id}/grants`](openapi.yaml#L14416) | `listCompanyGrants` |
+| PUT | [`/admin/companies/{company_id}/grants`](openapi.yaml#L14483) | `setCompanyGrant` |
+| POST | [`/admin/companies/{company_id}/workflows/{workflow_id}/reassign`](openapi.yaml#L14563) | `reassignCompanyWorkflow` |
+| POST | [`/admin/companies/{company_id}/schedules/{schedule_id}/reassign`](openapi.yaml#L14649) | `reassignCompanySchedule` |
+| POST | [`/admin/companies/{company_id}/assets/delete-preview`](openapi.yaml#L14737) | `previewCompanyAssetDelete` |
+| POST | [`/admin/companies/{company_id}/assets/delete`](openapi.yaml#L14817) | `deleteCompanyAsset` |
+| PATCH | [`/admin/companies/{company_id}/templates/{template_id}`](openapi.yaml#L14899) | `setCompanyTemplateEnabled` |
+| POST | [`/backups/import-v2`](openapi.yaml#L14985) | `importOwnerBackup` |
+| POST | [`/documents/{document_id}/classification/preview`](openapi.yaml#L15063) | `previewDocumentClassification` |
+| PUT | [`/sources/{source_id}/classification-defaults/{scope_type}/{scope_id}`](openapi.yaml#L15114) | `updateSourceClassificationDefault` |
+| GET | [`/companies/{company_id}/pc-input-sources`](openapi.yaml#L15183) | [`listCompanyPcInputSources`](#op-listCompanyPcInputSources) |
+| POST | [`/companies/{company_id}/pc-input-sources`](openapi.yaml#L15245) | [`designateCompanyPcInputSource`](#op-designateCompanyPcInputSource) |
+| POST | [`/companies/{company_id}/pc-input-sources/{designation_id}/revoke`](openapi.yaml#L15300) | [`revokeCompanyPcInputSource`](#op-revokeCompanyPcInputSource) |
+| GET | [`/companies/{company_id}/pc-input-sources/{designation_id}/classification-default`](openapi.yaml#L15358) | [`getCompanyPcInputSourceClassificationDefault`](#op-getCompanyPcInputSourceClassificationDefault) |
+| PUT | [`/companies/{company_id}/pc-input-sources/{designation_id}/classification-default`](openapi.yaml#L15400) | `updateCompanyPcInputSourceClassificationDefault` |
+| POST | [`/documents/{document_id}/classification/requests`](openapi.yaml#L15457) | `requestDocumentClassification` |
+| POST | [`/reports/{report_id}/classification/preview`](openapi.yaml#L15509) | `previewReportClassification` |
+| POST | [`/reports/{report_id}/classification/requests`](openapi.yaml#L15560) | `requestReportClassification` |
+| GET | [`/classification-requests`](openapi.yaml#L15612) | `listClassificationRequests` |
+| POST | [`/classification-requests/{request_id}/decision`](openapi.yaml#L15657) | `decideClassificationRequest` |
 
 ## 버전 이력
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.39 | 2026-12-24 | OpenAPI 1.25.0에 맞춰 업무 이력 요약과 회사 구성원 전용 페이지 크기 반영 |
 | 1.38 | 2026-12-21 | 검토자 검색과 조회 한도, 전달 대상 표시, 회사 조회 필터, 입력 제외, 구성원·등급 응답 및 출처 접근 오류 반영 및 전체 API 색인 추가 |
 | 1.37 | 2026-12-19 | 회사별 개인 PC 입력 출처 지정·안전 조회·등급 기본값·미확정 문서 결정 API 계약 추가 |
 | 1.36 | 2026-12-18 | 기존 후보 역할 선택 교체와 input_collection 준비·재개 API 계약 추가 |
