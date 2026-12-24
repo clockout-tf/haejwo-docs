@@ -4,11 +4,11 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.15 |
+| 현재 버전 | 1.16 |
 | 갱신일 | 2026-12-24 |
 | 책임 | 요구사항, 유스케이스, 인수 결과, 수행 작업과 인계 근거 연결 |
-| 기준 | [상세 기능 v3.29](feature-specification.md) · [유스케이스 v2.23](use-cases.md) · [개발 백로그 v3.8](backlog.md) |
-| 설계 계약 | [API 1.39](api.md) · [OpenAPI 1.25.0](openapi.yaml) · [ERD](erd.md) · [시스템 구조](system-architecture.md) |
+| 기준 | [상세 기능 v3.30](feature-specification.md) · [유스케이스 v2.24](use-cases.md) · [개발 백로그 v3.9](backlog.md) |
+| 설계 계약 | [API 1.40](api.md) · [OpenAPI 1.25.1](openapi.yaml) · [ERD](erd.md) · [시스템 구조](system-architecture.md) |
 
 ## 추적 기준
 
@@ -41,89 +41,89 @@
 
 | 인수 ID | 검증 항목 | 관련 유스케이스 | 수행 작업 |
 |---|---|---|---|
-| [AT-01](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L874) | 입력 조합 | [UC-01-07, UC-01-08, UC-01-09, UC-02-01](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1154) | [BL-006](backlog.md#bl-006) · [BL-007](backlog.md#bl-007) · [BL-008](backlog.md#bl-008) · [BL-010](backlog.md#bl-010) · [BL-041](backlog.md#bl-041) |
-| [AT-02](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L875) | PC 폴더 탐색 | [UC-00-04, UC-01-08](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1155) | [BL-009](backlog.md#bl-009) |
-| [AT-03](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L876) | 원본 식별 | [UC-01-10, UC-09-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1156) | [BL-008](backlog.md#bl-008) · [BL-011](backlog.md#bl-011) · [BL-034](backlog.md#bl-034) |
-| [AT-04](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L877) | 원본 변경 영향 | [UC-01-11, UC-04-05](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1157) | [BL-011](backlog.md#bl-011) · [BL-031](backlog.md#bl-031) |
-| [AT-05](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L878) | 시간대와 예약 | [UC-01-02, UC-01-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1158) | [BL-004](backlog.md#bl-004) · [BL-013](backlog.md#bl-013) · [BL-035](backlog.md#bl-035) |
-| [AT-06](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L879) | 입력 실패 복구 | [UC-01-12, UC-03-01](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1159) | [BL-012](backlog.md#bl-012) |
-| [AT-07](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L880) | 녹음 복구와 전사 | [UC-02-02, UC-02-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1160) | [BL-014](backlog.md#bl-014) · [BL-015](backlog.md#bl-015) · [BL-041](backlog.md#bl-041) |
-| [AT-08](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L881) | AI 보고서 생성 | [UC-03-01, UC-03-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1161) | [BL-012](backlog.md#bl-012) · [BL-017](backlog.md#bl-017) · [BL-018](backlog.md#bl-018) · [BL-041](backlog.md#bl-041) |
-| [AT-09](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L882) | 보고서 편집 | [UC-04-04](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1162) | [BL-019](backlog.md#bl-019) |
-| [AT-10](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L883) | 편집과 독립 검토 | [UC-04-04, UC-04-07, UC-04-10, UC-04-11, UC-04-13](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1163) | [BL-019](backlog.md#bl-019) · [BL-020](backlog.md#bl-020) · [BL-034](backlog.md#bl-034) |
-| [AT-11](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L889) | 공유 권한 | [UC-04-11, UC-04-20](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1169) | [BL-020](backlog.md#bl-020) · [BL-040](backlog.md#bl-040) |
-| [AT-12](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L890) | 승인 무결성 | [UC-04-14, UC-04-20](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1170) | [BL-006](backlog.md#bl-006) · [BL-021](backlog.md#bl-021) |
+| [AT-01](feature-specification.md#at-01) | 입력 조합 | [UC-01-07, UC-01-08, UC-01-09, UC-02-01](use-cases.md#at-01) | [BL-006](backlog.md#bl-006) · [BL-007](backlog.md#bl-007) · [BL-008](backlog.md#bl-008) · [BL-010](backlog.md#bl-010) · [BL-041](backlog.md#bl-041) |
+| [AT-02](feature-specification.md#at-02) | PC 폴더 탐색 | [UC-00-04, UC-01-08](use-cases.md#at-02) | [BL-009](backlog.md#bl-009) |
+| [AT-03](feature-specification.md#at-03) | 원본 식별 | [UC-01-10, UC-09-03](use-cases.md#at-03) | [BL-008](backlog.md#bl-008) · [BL-011](backlog.md#bl-011) · [BL-034](backlog.md#bl-034) |
+| [AT-04](feature-specification.md#at-04) | 원본 변경 영향 | [UC-01-11, UC-04-05](use-cases.md#at-04) | [BL-011](backlog.md#bl-011) · [BL-031](backlog.md#bl-031) |
+| [AT-05](feature-specification.md#at-05) | 시간대와 예약 | [UC-01-02, UC-01-03](use-cases.md#at-05) | [BL-004](backlog.md#bl-004) · [BL-013](backlog.md#bl-013) · [BL-035](backlog.md#bl-035) |
+| [AT-06](feature-specification.md#at-06) | 입력 실패 복구 | [UC-01-12, UC-03-01](use-cases.md#at-06) | [BL-012](backlog.md#bl-012) |
+| [AT-07](feature-specification.md#at-07) | 녹음 복구와 전사 | [UC-02-02, UC-02-03](use-cases.md#at-07) | [BL-014](backlog.md#bl-014) · [BL-015](backlog.md#bl-015) · [BL-041](backlog.md#bl-041) |
+| [AT-08](feature-specification.md#at-08) | AI 보고서 생성 | [UC-03-01, UC-03-03](use-cases.md#at-08) | [BL-012](backlog.md#bl-012) · [BL-017](backlog.md#bl-017) · [BL-018](backlog.md#bl-018) · [BL-041](backlog.md#bl-041) |
+| [AT-09](feature-specification.md#at-09) | 보고서 편집 | [UC-04-04](use-cases.md#at-09) | [BL-019](backlog.md#bl-019) |
+| [AT-10](feature-specification.md#at-10) | 편집과 독립 검토 | [UC-04-04, UC-04-07, UC-04-10, UC-04-11, UC-04-13](use-cases.md#at-10) | [BL-019](backlog.md#bl-019) · [BL-020](backlog.md#bl-020) · [BL-034](backlog.md#bl-034) |
+| [AT-11](feature-specification.md#at-11) | 공유 권한 | [UC-04-11, UC-04-20](use-cases.md#at-11) | [BL-020](backlog.md#bl-020) · [BL-040](backlog.md#bl-040) |
+| [AT-12](feature-specification.md#at-12) | 승인 무결성 | [UC-04-14, UC-04-20](use-cases.md#at-12) | [BL-006](backlog.md#bl-006) · [BL-021](backlog.md#bl-021) |
 
 ### 전달·백업·알림
 
 | 인수 ID | 검증 항목 | 관련 유스케이스 | 수행 작업 |
 |---|---|---|---|
-| [AT-13](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L891) | Gmail 전달 | [UC-04-16, UC-04-18](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1171) | [BL-022](backlog.md#bl-022) · [BL-041](backlog.md#bl-041) |
-| [AT-14](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L892) | Drive 저장 | [UC-00-06, UC-04-17, UC-06-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1172) | [BL-023](backlog.md#bl-023) · [BL-030](backlog.md#bl-030) · [BL-041](backlog.md#bl-041) |
-| [AT-15](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L893) | 보존 만료 | [UC-06-09](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1173) | [BL-032](backlog.md#bl-032) |
-| [AT-16](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L894) | 백업 복원 | [UC-06-02, UC-06-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1174) | [BL-030](backlog.md#bl-030) · [BL-031](backlog.md#bl-031) |
-| [AT-17](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L895) | 만료된 근거 | [UC-04-11, UC-04-20, UC-06-09](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1175) | [BL-011](backlog.md#bl-011) · [BL-032](backlog.md#bl-032) |
-| [AT-18](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L896) | 증빙 판정 | [UC-05-01, UC-05-02, UC-05-04](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1176) | [BL-025](backlog.md#bl-025) |
-| [AT-19](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L897) | 웹 알림 | [UC-00-08, UC-05-05, UC-05-07](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1177) | [BL-026](backlog.md#bl-026) |
-| [AT-20](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L898) | 탈퇴와 자료 보호 | [UC-06-08](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1178) | [BL-033](backlog.md#bl-033) |
-| [AT-21](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L904) | 첫 사용 안내 | [UC-00-02](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1184) | [BL-005](backlog.md#bl-005) |
-| [AT-22](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L905) | 앱별 실행 | [기술 인수](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1185) | [BL-037](backlog.md#bl-037) · [BL-038](backlog.md#bl-038) |
-| [AT-23](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L906) | 참조자 공개 범위 | [UC-04-08, UC-04-15, UC-04-20](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1186) | [BL-021](backlog.md#bl-021) · [BL-022](backlog.md#bl-022) · [BL-024](backlog.md#bl-024) |
-| [AT-24](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L907) | 다운로드 워터마크 | [UC-04-14, UC-04-20](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1187) | [BL-021](backlog.md#bl-021) |
-| [AT-25](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L908) | 외부 알림 | [UC-00-09, UC-05-07](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1188) | [BL-027](backlog.md#bl-027) · [BL-041](backlog.md#bl-041) |
-| [AT-26](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L909) | 관리자 확인 기록 | [UC-05-10](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1189) | [BL-029](backlog.md#bl-029) |
-| [AT-27](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L910) | 원본 비교 | [UC-04-05, UC-01-11](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1190) | [BL-011](backlog.md#bl-011) · [BL-019](backlog.md#bl-019) · [BL-031](backlog.md#bl-031) |
+| [AT-13](feature-specification.md#at-13) | Gmail 전달 | [UC-04-16, UC-04-18](use-cases.md#at-13) | [BL-022](backlog.md#bl-022) · [BL-041](backlog.md#bl-041) |
+| [AT-14](feature-specification.md#at-14) | Drive 저장 | [UC-00-06, UC-04-17, UC-06-03](use-cases.md#at-14) | [BL-023](backlog.md#bl-023) · [BL-030](backlog.md#bl-030) · [BL-041](backlog.md#bl-041) |
+| [AT-15](feature-specification.md#at-15) | 보존 만료 | [UC-06-09](use-cases.md#at-15) | [BL-032](backlog.md#bl-032) |
+| [AT-16](feature-specification.md#at-16) | 백업 복원 | [UC-06-02, UC-06-03](use-cases.md#at-16) | [BL-030](backlog.md#bl-030) · [BL-031](backlog.md#bl-031) |
+| [AT-17](feature-specification.md#at-17) | 만료된 근거 | [UC-04-11, UC-04-20, UC-06-09](use-cases.md#at-17) | [BL-011](backlog.md#bl-011) · [BL-032](backlog.md#bl-032) |
+| [AT-18](feature-specification.md#at-18) | 증빙 판정 | [UC-05-01, UC-05-02, UC-05-04](use-cases.md#at-18) | [BL-025](backlog.md#bl-025) |
+| [AT-19](feature-specification.md#at-19) | 웹 알림 | [UC-00-08, UC-05-05, UC-05-07](use-cases.md#at-19) | [BL-026](backlog.md#bl-026) |
+| [AT-20](feature-specification.md#at-20) | 탈퇴와 자료 보호 | [UC-06-08](use-cases.md#at-20) | [BL-033](backlog.md#bl-033) |
+| [AT-21](feature-specification.md#at-21) | 첫 사용 안내 | [UC-00-02](use-cases.md#at-21) | [BL-005](backlog.md#bl-005) |
+| [AT-22](feature-specification.md#at-22) | 앱별 실행 | [기술 인수](use-cases.md#at-22) | [BL-037](backlog.md#bl-037) · [BL-038](backlog.md#bl-038) |
+| [AT-23](feature-specification.md#at-23) | 참조자 공개 범위 | [UC-04-08, UC-04-15, UC-04-20](use-cases.md#at-23) | [BL-021](backlog.md#bl-021) · [BL-022](backlog.md#bl-022) · [BL-024](backlog.md#bl-024) |
+| [AT-24](feature-specification.md#at-24) | 다운로드 워터마크 | [UC-04-14, UC-04-20](use-cases.md#at-24) | [BL-021](backlog.md#bl-021) |
+| [AT-25](feature-specification.md#at-25) | 외부 알림 | [UC-00-09, UC-05-07](use-cases.md#at-25) | [BL-027](backlog.md#bl-027) · [BL-041](backlog.md#bl-041) |
+| [AT-26](feature-specification.md#at-26) | 관리자 확인 기록 | [UC-05-10](use-cases.md#at-26) | [BL-029](backlog.md#bl-029) |
+| [AT-27](feature-specification.md#at-27) | 원본 비교 | [UC-04-05, UC-01-11](use-cases.md#at-27) | [BL-011](backlog.md#bl-011) · [BL-019](backlog.md#bl-019) · [BL-031](backlog.md#bl-031) |
 
 ### 자료 관리·서비스 운영
 
 | 인수 ID | 검증 항목 | 관련 유스케이스 | 수행 작업 |
 |---|---|---|---|
-| [AT-29](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L911) | 부재 관리 | [UC-00-03, UC-05-11](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1191) | [BL-028](backlog.md#bl-028) |
-| [AT-30](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L912) | 업무와 전달 작업 | [UC-01-06, UC-04-13, UC-04-16](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1192) | [BL-007](backlog.md#bl-007) · [BL-035](backlog.md#bl-035) |
-| [AT-31](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L918) | 삭제 미리보기 | [UC-06-06, UC-06-08](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1198) | [BL-033](backlog.md#bl-033) |
-| [AT-33](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L919) | 복구와 데이터 보존 | [UC-06-02, UC-06-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1199) | [BL-030](backlog.md#bl-030) · [BL-038](backlog.md#bl-038) · [BL-039](backlog.md#bl-039) |
-| [AT-34](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L920) | 팀 단어집 | [UC-05-13, UC-02-02](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1200) | [BL-015](backlog.md#bl-015) · [BL-016](backlog.md#bl-016) |
-| [AT-35](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L921) | 통합 메인 | [UC-01-05, UC-01-06](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1201) | [BL-003](backlog.md#bl-003) · [BL-007](backlog.md#bl-007) |
-| [AT-36](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L922) | 가입 전후 수신 권한 | [UC-00-01, UC-04-16, UC-04-20, UC-04-21](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1202) | [BL-002](backlog.md#bl-002) · [BL-022](backlog.md#bl-022) · [BL-024](backlog.md#bl-024) |
-| [AT-37](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L923) | 운영자 접근 | [UC-07-01](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1203) | [BL-040](backlog.md#bl-040) · [BL-043](backlog.md#bl-043) |
-| [AT-38](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L924) | 팀과 구성원 조회 | [UC-07-02, UC-07-03, UC-07-09](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1204) | [BL-034](backlog.md#bl-034) · [BL-043](backlog.md#bl-043) |
-| [AT-39](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L925) | 팀 소속과 탈퇴 | [UC-06-08, UC-07-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1205) | [BL-033](backlog.md#bl-033) · [BL-043](backlog.md#bl-043) |
-| [AT-40](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L926) | AI 비용과 저장량 | [UC-07-04, UC-07-05](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1206) | [BL-043](backlog.md#bl-043) |
+| [AT-29](feature-specification.md#at-29) | 부재 관리 | [UC-00-03, UC-05-11](use-cases.md#at-29) | [BL-028](backlog.md#bl-028) |
+| [AT-30](feature-specification.md#at-30) | 업무와 전달 작업 | [UC-01-06, UC-04-13, UC-04-16](use-cases.md#at-30) | [BL-007](backlog.md#bl-007) · [BL-035](backlog.md#bl-035) |
+| [AT-31](feature-specification.md#at-31) | 삭제 미리보기 | [UC-06-06, UC-06-08](use-cases.md#at-31) | [BL-033](backlog.md#bl-033) |
+| [AT-33](feature-specification.md#at-33) | 복구와 데이터 보존 | [UC-06-02, UC-06-03](use-cases.md#at-33) | [BL-030](backlog.md#bl-030) · [BL-038](backlog.md#bl-038) · [BL-039](backlog.md#bl-039) |
+| [AT-34](feature-specification.md#at-34) | 팀 단어집 | [UC-05-13, UC-02-02](use-cases.md#at-34) | [BL-015](backlog.md#bl-015) · [BL-016](backlog.md#bl-016) |
+| [AT-35](feature-specification.md#at-35) | 통합 메인 | [UC-01-05, UC-01-06](use-cases.md#at-35) | [BL-003](backlog.md#bl-003) · [BL-007](backlog.md#bl-007) |
+| [AT-36](feature-specification.md#at-36) | 가입 전후 수신 권한 | [UC-00-01, UC-04-16, UC-04-20, UC-04-21](use-cases.md#at-36) | [BL-002](backlog.md#bl-002) · [BL-022](backlog.md#bl-022) · [BL-024](backlog.md#bl-024) |
+| [AT-37](feature-specification.md#at-37) | 운영자 접근 | [UC-07-01](use-cases.md#at-37) | [BL-040](backlog.md#bl-040) · [BL-043](backlog.md#bl-043) |
+| [AT-38](feature-specification.md#at-38) | 팀과 구성원 조회 | [UC-07-02, UC-07-03, UC-07-09](use-cases.md#at-38) | [BL-034](backlog.md#bl-034) · [BL-043](backlog.md#bl-043) |
+| [AT-39](feature-specification.md#at-39) | 팀 소속과 탈퇴 | [UC-06-08, UC-07-03](use-cases.md#at-39) | [BL-033](backlog.md#bl-033) · [BL-043](backlog.md#bl-043) |
+| [AT-40](feature-specification.md#at-40) | AI 비용과 저장량 | [UC-07-04, UC-07-05](use-cases.md#at-40) | [BL-043](backlog.md#bl-043) |
 
 ### 고객 지원·개인화·기밀 정책
 
 | 인수 ID | 검증 항목 | 관련 유스케이스 | 수행 작업 |
 |---|---|---|---|
-| [AT-43](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L932) | 고객 문의 | [UC-07-08](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1212) | [BL-045](backlog.md#bl-045) |
-| [AT-44](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L933) | 닉네임 검색 | [UC-00-05, UC-04-07, UC-04-10](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1213) | [BL-003](backlog.md#bl-003) · [BL-020](backlog.md#bl-020) |
-| [AT-45](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L934) | 개인 양식 | [UC-01-01, UC-01-02](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1214) | [BL-006](backlog.md#bl-006) |
-| [AT-46](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L935) | 화면 개인화 | [UC-00-03](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1215) | [BL-003](backlog.md#bl-003) · [BL-004](backlog.md#bl-004) |
-| [AT-47](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L936) | 팀원 부재 조회 | [UC-05-11, UC-07-09](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1216) | [BL-028](backlog.md#bl-028) · [BL-029](backlog.md#bl-029) · [BL-043](backlog.md#bl-043) |
-| [AT-48](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L942) | 최초 등급과 기본값 | [UC-08-01, UC-01-09](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1222) | [BL-010](backlog.md#bl-010) · [BL-047](backlog.md#bl-047) |
-| [AT-49](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L943) | 외부 AI 호출 제한 | [UC-03-01, UC-08-02, UC-08-07](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1223) | [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
-| [AT-50](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L944) | 기밀 등급 상속 | [UC-02-02, UC-08-07](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1224) | [BL-047](backlog.md#bl-047) |
-| [AT-51](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L945) | 등급 변경 승인 | [UC-08-03, UC-08-04, UC-08-05](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1225) | [BL-047](backlog.md#bl-047) |
-| [AT-52](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L946) | 단일 열람 | [UC-08-02, UC-08-06](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1226) | [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
-| [AT-53](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L947) | 정책 재평가 | [UC-08-03, UC-08-07](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1227) | [BL-047](backlog.md#bl-047) |
-| [AT-54](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L948) | 출력과 전달 제한 | [UC-04-16, UC-06-01, UC-08-07](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1228) | [BL-023](backlog.md#bl-023) · [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
-| [AT-55](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L949) | 감사와 동시 변경 | [UC-08-03, UC-08-04, UC-08-05](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1229) | [BL-034](backlog.md#bl-034) · [BL-047](backlog.md#bl-047) |
-| [AT-56](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L950) | 조직 경계 | [UC-08-02, UC-09-03, UC-09-05](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1230) | [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
-| [AT-57](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L951) | 기존 기능 회귀 | [UC-02-02, UC-03-01, UC-04-02, UC-04-16, UC-06-09, UC-09-05](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1231) | [BL-015](backlog.md#bl-015) · [BL-047](backlog.md#bl-047) |
+| [AT-43](feature-specification.md#at-43) | 고객 문의 | [UC-07-08](use-cases.md#at-43) | [BL-045](backlog.md#bl-045) |
+| [AT-44](feature-specification.md#at-44) | 닉네임 검색 | [UC-00-05, UC-04-07, UC-04-10](use-cases.md#at-44) | [BL-003](backlog.md#bl-003) · [BL-020](backlog.md#bl-020) |
+| [AT-45](feature-specification.md#at-45) | 개인 양식 | [UC-01-01, UC-01-02](use-cases.md#at-45) | [BL-006](backlog.md#bl-006) |
+| [AT-46](feature-specification.md#at-46) | 화면 개인화 | [UC-00-03](use-cases.md#at-46) | [BL-003](backlog.md#bl-003) · [BL-004](backlog.md#bl-004) |
+| [AT-47](feature-specification.md#at-47) | 팀원 부재 조회 | [UC-05-11, UC-07-09](use-cases.md#at-47) | [BL-028](backlog.md#bl-028) · [BL-029](backlog.md#bl-029) · [BL-043](backlog.md#bl-043) |
+| [AT-48](feature-specification.md#at-48) | 최초 등급과 기본값 | [UC-08-01, UC-01-09](use-cases.md#at-48) | [BL-010](backlog.md#bl-010) · [BL-047](backlog.md#bl-047) |
+| [AT-49](feature-specification.md#at-49) | 외부 AI 호출 제한 | [UC-03-01, UC-08-02, UC-08-07](use-cases.md#at-49) | [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
+| [AT-50](feature-specification.md#at-50) | 기밀 등급 상속 | [UC-02-02, UC-08-07](use-cases.md#at-50) | [BL-047](backlog.md#bl-047) |
+| [AT-51](feature-specification.md#at-51) | 등급 변경 승인 | [UC-08-03, UC-08-04, UC-08-05](use-cases.md#at-51) | [BL-047](backlog.md#bl-047) |
+| [AT-52](feature-specification.md#at-52) | 단일 열람 | [UC-08-02, UC-08-06](use-cases.md#at-52) | [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
+| [AT-53](feature-specification.md#at-53) | 정책 재평가 | [UC-08-03, UC-08-07](use-cases.md#at-53) | [BL-047](backlog.md#bl-047) |
+| [AT-54](feature-specification.md#at-54) | 출력과 전달 제한 | [UC-04-16, UC-06-01, UC-08-07](use-cases.md#at-54) | [BL-023](backlog.md#bl-023) · [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
+| [AT-55](feature-specification.md#at-55) | 감사와 동시 변경 | [UC-08-03, UC-08-04, UC-08-05](use-cases.md#at-55) | [BL-034](backlog.md#bl-034) · [BL-047](backlog.md#bl-047) |
+| [AT-56](feature-specification.md#at-56) | 조직 경계 | [UC-08-02, UC-09-03, UC-09-05](use-cases.md#at-56) | [BL-040](backlog.md#bl-040) · [BL-047](backlog.md#bl-047) |
+| [AT-57](feature-specification.md#at-57) | 기존 기능 회귀 | [UC-02-02, UC-03-01, UC-04-02, UC-04-16, UC-06-09, UC-09-05](use-cases.md#at-57) | [BL-015](backlog.md#bl-015) · [BL-047](backlog.md#bl-047) |
 
 ### AI 예산·입력 역할·회사 업무
 
 | 인수 ID | 검증 항목 | 관련 유스케이스 | 수행 작업 |
 |---|---|---|---|
-| [AT-58](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L957) | 개인 자료 본인 확인 | [UC-08-04, UC-08-06](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1237) | [BL-047](backlog.md#bl-047) |
-| [AT-59](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L958) | 회사 AI 예산 | [UC-03-01, UC-04-01, UC-04-02, UC-09-04](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1238) | [BL-018](backlog.md#bl-018) |
-| [AT-60](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L959) | 최초 AI 초안 | [UC-03-01, UC-04-04](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1239) | [BL-006](backlog.md#bl-006) · [BL-017](backlog.md#bl-017) |
-| [AT-61](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L960) | 등급 결정 권한 | [UC-08-03, UC-08-04, UC-08-05](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1240) | [BL-047](backlog.md#bl-047) |
-| [AT-62](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L961) | 백업 중 권한 변경 | [UC-06-01, UC-08-07](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1241) | [BL-030](backlog.md#bl-030) · [BL-032](backlog.md#bl-032) · [BL-047](backlog.md#bl-047) |
-| [AT-63](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L962) | 민감 정보 경고 | [UC-04-11, UC-04-16, UC-04-17, UC-04-19](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1242) | [BL-020](backlog.md#bl-020) · [BL-021](backlog.md#bl-021) · [BL-022](backlog.md#bl-022) · [BL-023](backlog.md#bl-023) · [BL-035](backlog.md#bl-035) · [BL-047](backlog.md#bl-047) |
-| [AT-64](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L968) | 입력 역할 | [UC-01-08, UC-01-09, UC-01-12, UC-03-01](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1248) | [BL-006](backlog.md#bl-006) · [BL-007](backlog.md#bl-007) · [BL-008](backlog.md#bl-008) · [BL-012](backlog.md#bl-012) · [BL-017](backlog.md#bl-017) |
-| [AT-65](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L969) | 예약 회차 | [UC-01-02, UC-01-03, UC-09-04](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1249) | [BL-013](backlog.md#bl-013) |
-| [AT-66](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L970) | 입력 역할 선택 | [UC-01-09, UC-01-10, UC-01-12](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1250) | [BL-007](backlog.md#bl-007) · [BL-012](backlog.md#bl-012) · [BL-034](backlog.md#bl-034) |
-| [AT-67](https://github.com/clockout-tf/haejwo-docs/blob/1bd72fa6ee70e3c684eb05c9047e9fd30e715bc7/feature-specification.md#L971) | 회사 PC 자료 | [UC-08-08](https://github.com/clockout-tf/haejwo-docs/blob/97391f99584fbbd7d31e797324434dba3e9ddea3/use-cases.md#L1251) | [BL-007](backlog.md#bl-007) · [BL-009](backlog.md#bl-009) · [BL-047](backlog.md#bl-047) |
+| [AT-58](feature-specification.md#at-58) | 개인 자료 본인 확인 | [UC-08-04, UC-08-06](use-cases.md#at-58) | [BL-047](backlog.md#bl-047) |
+| [AT-59](feature-specification.md#at-59) | 회사 AI 예산 | [UC-03-01, UC-04-01, UC-04-02, UC-09-04](use-cases.md#at-59) | [BL-018](backlog.md#bl-018) |
+| [AT-60](feature-specification.md#at-60) | 최초 AI 초안 | [UC-03-01, UC-04-04](use-cases.md#at-60) | [BL-006](backlog.md#bl-006) · [BL-017](backlog.md#bl-017) |
+| [AT-61](feature-specification.md#at-61) | 등급 결정 권한 | [UC-08-03, UC-08-04, UC-08-05](use-cases.md#at-61) | [BL-047](backlog.md#bl-047) |
+| [AT-62](feature-specification.md#at-62) | 백업 중 권한 변경 | [UC-06-01, UC-08-07](use-cases.md#at-62) | [BL-030](backlog.md#bl-030) · [BL-032](backlog.md#bl-032) · [BL-047](backlog.md#bl-047) |
+| [AT-63](feature-specification.md#at-63) | 민감 정보 경고 | [UC-04-11, UC-04-16, UC-04-17, UC-04-19](use-cases.md#at-63) | [BL-020](backlog.md#bl-020) · [BL-021](backlog.md#bl-021) · [BL-022](backlog.md#bl-022) · [BL-023](backlog.md#bl-023) · [BL-035](backlog.md#bl-035) · [BL-047](backlog.md#bl-047) |
+| [AT-64](feature-specification.md#at-64) | 입력 역할 | [UC-01-08, UC-01-09, UC-01-12, UC-03-01](use-cases.md#at-64) | [BL-006](backlog.md#bl-006) · [BL-007](backlog.md#bl-007) · [BL-008](backlog.md#bl-008) · [BL-012](backlog.md#bl-012) · [BL-017](backlog.md#bl-017) |
+| [AT-65](feature-specification.md#at-65) | 예약 회차 | [UC-01-02, UC-01-03, UC-09-04](use-cases.md#at-65) | [BL-013](backlog.md#bl-013) |
+| [AT-66](feature-specification.md#at-66) | 입력 역할 선택 | [UC-01-09, UC-01-10, UC-01-12](use-cases.md#at-66) | [BL-007](backlog.md#bl-007) · [BL-012](backlog.md#bl-012) · [BL-034](backlog.md#bl-034) |
+| [AT-67](feature-specification.md#at-67) | 회사 PC 자료 | [UC-08-08](use-cases.md#at-67) | [BL-007](backlog.md#bl-007) · [BL-009](backlog.md#bl-009) · [BL-047](backlog.md#bl-047) |
 
 ## 독립 수행 결과
 
@@ -226,6 +226,7 @@ Docs는 HTTP 설계 계약을 관리한다. 두 앱은 [Backend OpenAPI](https:/
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.16 | 2026-12-24 | 상세 기능·유스케이스 인수 조건과 백로그 연결 갱신 |
 | 1.15 | 2026-12-24 | 상세 기능 v3.29의 인수 근거 63개와 백로그 v3.8의 연결 130개를 대조하고 ADR-041~048 및 합반 목표별 검증 범위를 갱신했다. |
 | 1.14 | 2026-12-21 | 인수 결과 63개와 수행 작업 44개 연결, 설계 결정과 합반 목표 30개 및 산출물 9개의 근거 정리 |
 | 1.13 | 2026-12-19 | 회사별 개인 PC 출처·기밀 기본값·미확정 문서 확인 AT-67 연결 |

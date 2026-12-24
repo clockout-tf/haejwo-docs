@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.7 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 1.8 |
+| 갱신일 | 2026-12-24 |
 | 책임 | 모듈 경계와 구조화 보고서의 데이터 흐름 |
-| 기준 | [OpenAPI 1.24.0](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [시스템 구조](system-architecture.md) |
+| 기준 | [OpenAPI 1.25.1](openapi.yaml), [기능 명세 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [시스템 구조](system-architecture.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -155,6 +155,7 @@ def bind_document(definition: TemplateDefinition, projected: ProjectedData,
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.8 | 2026-12-24 | HTTP 계약 참조 갱신 |
 | 1.7 | 2026-12-21 | OpenAPI 1.24.0 기준으로 생성·출력 인터페이스, 입력 수집, 예약 인계, 실행 재개와 승인 파일 처리 절차 갱신 |
 | 1.6 | 2026-12-18 | OpenAPI 1.22.1 선택적 입력 역할 표시명·안내 동기화 |
 | 1.5 | 2026-12-18 | 입력 역할·역할별 자동 수집·계산 준비 게이트와 예약 회차 snapshot 동기화 |

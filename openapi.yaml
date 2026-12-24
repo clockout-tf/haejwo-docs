@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: 해줘 API 계약
-  version: 1.25.0
-  description: BE dev 89a394d4 기준 계약에 BE #412의 업무 이력과 회사 구성원 조회 변경을 반영했다. 배포 환경의 실행 결과는 별도 검증한다.
+  version: 1.25.1
+  description: BE main c47e8e24의 docs/openapi.yaml과 HTTP 계약 구조를 대조했다. 배포 환경의 실행 결과는 별도 검증한다.
   x-document-info:
-    current_version: 1.25.0
+    current_version: 1.25.1
     updated_at: '2026-12-24'
     responsibility: HTTP 기계 판독 계약
-    basis: 상세 기능 v3.26 · 유스케이스 v2.21 · 시스템 구조도 v2.32 · API v1.39 · ADR-018/019/021/022/027/028/029
+    basis: 상세 기능 v3.30 · 유스케이스 v2.24 · 시스템 구조도 v2.36 · API v1.40 · ADR-018/019/021/022/027/028/029/031/033/041
     status: 현행 설계 기준
 servers:
 - url: /api/v1
@@ -30289,6 +30289,9 @@ x-request-body-policy:
     확정 시 재검사
   ops_json_max_bytes: 16384
 x-version-history:
+- version: 1.25.1
+  date: '2026-12-24'
+  change: API 필드 표와 대조 기준 및 참조 버전 갱신. 경로와 스키마 변경 없음
 - version: 1.25.0
   date: '2026-12-24'
   change: 업무 이력의 선택적 요약과 회사 구성원 전용 페이지 크기(1~1000, 기본 20) 반영

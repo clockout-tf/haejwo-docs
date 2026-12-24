@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.18 |
+| 현재 버전 | 1.19 |
 | 갱신일 | 2026-12-24 |
 | 책임 | 선정 기술·버전·모델 ID·적용 범위 |
 | 기준 | [회원 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/user/package.json), [운영자 앱 package.json](https://github.com/clockout-tf/haejwo-fe/blob/dev/apps/operator/package.json), [FE production Compose](https://github.com/clockout-tf/haejwo-fe/blob/dev/compose.production.yaml), [BE dev pyproject.toml](https://github.com/clockout-tf/haejwo-be/blob/dev/pyproject.toml), [BE uv.lock](https://github.com/clockout-tf/haejwo-be/blob/dev/uv.lock), [BE Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.yaml), [BE production Compose](https://github.com/clockout-tf/haejwo-be/blob/dev/compose.production.yaml), [BE model configuration](https://github.com/clockout-tf/haejwo-be/blob/dev/app/core/config.py), [BE 배포 빌드](https://github.com/clockout-tf/haejwo-be/blob/main/.github/workflows/ci.yml), [DEV 관측 구성](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/argocd/applications/observability.yaml) |
@@ -174,8 +174,9 @@
 - DEV 회원 FE는 [GitHub Actions](https://github.com/clockout-tf/haejwo-fe/blob/main/.github/workflows/deploy-member-static.yml)가 `main` push 후 필수 검사 4개를 확인한다. 최신 커밋에 회원 화면 변경이 있고 직전 배포가 성공했으며 API 계약이 같을 때 자동 배포한다. 계약 변경·직전 배포 실패·기록 누락 시 수동 확인이 필요하다. [fe #262](https://github.com/clockout-tf/haejwo-fe/pull/262)
 - DEV 보안 시험은 기존 Spot 그룹 외에 온디맨드 `gpu-ondemand` 그룹을 선택할 수 있다. NVIDIA T4 기반 `g4dn.xlarge` 0~1대를 사용한다. [StatefulSet](https://github.com/clockout-tf/haejwo-infra/blob/main/platform/exaone-dev/inference.yaml)이 EXAONE Pod를 다시 생성한다. [infra #58](https://github.com/clockout-tf/haejwo-infra/pull/58)
 - PROD 회원 FE 배포 설정은 GitHub OIDC와 `prod-member-fe` 환경을 사용하는 전용 IAM 역할로 S3 업로드와 CloudFront 캐시 무효화 권한을 제한한다. PROD 노드 역할에는 SSM 진단용 `AmazonSSMManagedInstanceCore` 정책을 Terraform으로 정의했다. 실제 권한 적용과 접속은 별도 확인한다. [infra #55](https://github.com/clockout-tf/haejwo-infra/pull/55) [infra #56](https://github.com/clockout-tf/haejwo-infra/pull/56)
+- [FE #268](https://github.com/clockout-tf/haejwo-fe/pull/268)의 수동 OIDC 시험은 PROD 배포 역할로 `_deploy-checks/oidc/`에 시험 객체를 쓰고 다시 읽는다. [Infra #73](https://github.com/clockout-tf/haejwo-infra/pull/73)의 `enable_prod_frontend_write_guard`는 기본값이 `false`다. 배포 역할을 구성하고 시험 성공과 객체 삭제를 확인한 뒤 켠다. 긴급 수동 쓰기 예외는 `prod_frontend_manual_write_allowed`로 관리한다. 병합만으로 시험 성공이나 운영 적용을 판정하지 않는다.
 
-자동 배포 범위와 환경별 검증 결과는 [시스템 구조도 v2.35 §5](system-architecture.md#5-인프라-배포-구조-arch-04)를 따른다.
+자동 배포 범위와 환경별 검증 결과는 [시스템 구조도 v2.36 §5](system-architecture.md#5-인프라-배포-구조-arch-04)를 따른다.
 
 **Celery 작업 큐**
 
@@ -473,6 +474,7 @@ STT는 large-v3-turbo를 기본으로 하고, ADR-003의 AWS CPU 환경 시간·
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.19 | 2026-12-24 | PROD 회원 앱 OIDC 시험과 쓰기 제한 조건 명시 |
 | 1.18 | 2026-12-24 | 회원·운영자 폼 검증, 회원 앱 연결·캐시, STT 실행 설정, 배포 이미지 계측, DEV 자동 배포·GPU·관측, PROD 권한과 I16~I18·M05 반영 |
 | 1.17 | 2026-12-21 | 앱별 의존성, 인증과 PDF 처리, 선택 설치, 전사 큐, AWS 배포 경로 및 B10·B16·B39~41·C14 갱신 |
 | 1.16 | 2026-12-18 | FE 가이드 실습 UI용 `driver.js` 1.14.0을 ADR-030에 따라 선정 |

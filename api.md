@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.39 |
+| 현재 버전 | 1.40 |
 | 갱신일 | 2026-12-24 |
 | 책임 | HTTP 요청·응답·권한·오류 계약; 기계 계약은 OpenAPI |
-| 기준 | [기능 요구사항 v3.26](feature-specification.md), [유스케이스 v2.21](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [OpenAPI 1.25.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [기능 요구사항 v3.30](feature-specification.md), [유스케이스 v2.24](use-cases.md), [시스템 구조도 v2.36](system-architecture.md), [OpenAPI 1.25.1](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -66,9 +66,9 @@
 
 ## 1. 공통 통신 계약
 
-브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 회원 앱은 `apps/user/src/shared/api/generated/`, 운영 앱은 `apps/operator/src/shared/api/generated/`에 각각 생성한다. 각 앱의 `scripts/openapi-source.json`에서 원본 리비전과 SHA-256을 확인한다. FE `c200d937` 기준 회원 앱은 BE 1.23.0 작업 트리의 해시를, 운영 앱은 Docs 1.22.3 커밋 `752f9e9c`를 사용한다. 계약 변경 시 두 앱의 생성 결과를 각각 검증한다.
+브라우저는 동일 출처 `/api/v1`을 Axios로 호출하고 SSE는 EventSource로 수신한다. [OpenAPI](openapi.yaml)가 HTTP 경로·스키마의 기계 판독 기준이다. 회원 앱은 `apps/user/src/shared/api/generated/`, 운영 앱은 `apps/operator/src/shared/api/generated/`에 각각 생성한다. 각 앱의 `scripts/openapi-source.json`에서 원본 리비전과 SHA-256을 확인한다. FE `38b45dd1`의 두 앱은 BE `docs/openapi.yaml` 1.23.0을 사용한다. SHA-256은 `0e7f4c724b1656b6b028672ac425396ed757893a7ff3d6b3ea1a26f9ae69b8cc`다. 운영 앱의 생성 범위는 21개 작업이며 `getOpsCompanyUsage`와 `setOpsCompanyMembership`은 제외한다. 계약 변경 시 두 앱의 생성 결과를 각각 검증한다([ADR-031](adr/ADR-031.md)).
 
-`openapi.yaml` 1.25.0은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자·요청 상태·독립 승인 범위와 회사 PC 미확정 문서의 회사 관리자/등급 관리 권한을 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. 보고서 검토 상세는 현재 Revision의 안전한 WARN 요약·확인 상태·`can_acknowledge`를 제공하며 배정 검토자의 확인은 승인과 별개다. 미확인 WARN 전달은 같은 Job으로 대기하고 일반 Dispatcher가 현재 정책을 재검사한 뒤 재개한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 앱별 생성 계약은 해당 앱이 사용하는 BE 작업과 스키마를 기준으로 대조한다.
+`openapi.yaml` 1.25.1은 현행 HTTP 계약이다. 보고서 등록·구조화 본문·회사 소유권의 상세 계약은 [상세 기능 §15](feature-specification.md#15-보고서회사-소유권-확장-계약), [보고서 인터페이스](reporting-interfaces.md), [보고서·회사 소유권](reporting-ownership.md)을 따른다. 개인 전용 자료의 서버 판정과 owner 확인 결과를 `owner_confirmed`로 구분하고 독립 승인 요청·결정 및 감사 계약을 명시했다. ClassificationRequest 응답의 필수 `can_decide`는 현재 호출자·요청 상태·독립 승인 범위와 회사 PC 미확정 문서의 회사 관리자/등급 관리 권한을 서버가 판정한 UI 힌트이며, 결정 시 서버가 권한을 다시 확인한다. 복구용 백업은 서비스 관리 비공개·암호화 S3의 임시 객체를 사용할 수 있고 최종 확정 전에 원본·파생 정책과 권한을 다시 확인한다. 보고서 검토 상세는 현재 Revision의 안전한 WARN 요약·확인 상태·`can_acknowledge`를 제공하며 배정 검토자의 확인은 승인과 별개다. 미확인 WARN 전달은 같은 Job으로 대기하고 일반 Dispatcher가 현재 정책을 재검사한 뒤 재개한다. VUL-01 보호 값 차단(422)과 검사 모듈 장애(503)도 구분한다. 회사 AI 호출의 정책 차단·provider 설정 누락·회사 예산 설정 누락·잔액 부족 오류 역시 구분한다. 회사 전체 사용량은 기존 `getCompanyUsage`와 `getOpsCompanyUsage` 계약을 사용한다. 새 `approver_user_id` 필드는 추가하지 않는다. 팀·회사·공유·혼합 자료, 입력 상속, 권한·외부 전달·보안 검사는 기존 정책을 유지한다. 앱별 생성 계약은 해당 앱이 사용하는 BE 작업과 스키마를 기준으로 대조한다.
 
 회사 작업은 서버가 현재 회사 상태·활성 소속·자원 권한·담당자를 검사한다. PoC 기능 활성화 환경 변수를 별도 권한 조건으로 사용하지 않는다. 개인 완료는 `private_finalize`, 사내 독립 승인은 `independent_review`로 구분하고, 개인 완료로 승인·발송 이력을 만들지 않는다. 상세 요청·응답은 OpenAPI의 `Registration`, `TemplateDefinition`, `BoundDocument`, `Company` 계열을 기준으로 확인한다.
 
@@ -4008,7 +4008,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 
 ## 4. 데이터 계약
 
-스키마는 [OpenAPI v1.25.0](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
+스키마는 [OpenAPI v1.25.1](openapi.yaml)의 `components.schemas`를 기준으로 한다. 필수는 키가 반드시 있어야 한다는 뜻이며, 값이 null일 수 있는지는 별도 표시한다. 생략과 null은 다르다. 날짜·정수 형식, 목록·문자열 제한은 YAML 검증 규칙을 따른다.
 
 모든 최상위 스키마는 정의되지 않은 추가 필드를 허용하지 않는다. 중첩 객체의 개별 제약은 해당 정의를 따른다. ERD에 있는 서버 내부 기록 시각은 이 절의 스키마에 명시된 경우에만 API 응답에 포함한다.
 
@@ -4198,6 +4198,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `device_id` | UUID | 선택 / 불허 | 기기 식별자 |
 | `locator` | 문자열 | 필수 / 불허 | Drive 파일·폴더 ID 또는 브라우저에 보관된 PC 핸들의 식별자 |
 | `status` | 문자열 | 필수 / 불허 | 등록된 입력·저장 위치의 현재 접근/연결 상태. 실제 조작 권한은 다시 검사한다. |
+| `classification_defaults` | `SourceClassificationDefault` 목록 | 필수 / 불허 | 출처별 기밀 등급 기본값 |
 
 **열거값 의미**
 
@@ -4271,6 +4272,10 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `role_mappings` | [`InputRoleMapping`](#schema-InputRoleMapping) 목록 | 선택 / 불허 | 선택한 양식 역할별 자동 수집 출처·검색 조건. automatic 입력 모드에서는 자동 수집 역할마다 설정한다. |
 | `output_source_ids` | UUID 목록 | 필수 / 불허 | 외부 저장에 사용하는 위치 식별자 목록 |
 | `input_modes` | 문자열(열거값) 목록 | 필수 / 불허 | 녹음·자동 수집·직접 입력 선택 목록<br>- 중복 금지<br>- 최소 항목 수 1<br>- 최대 항목 수 3 |
+| `title_query` | string (최대 200) | 선택 / 불허 | 자료 제목 검색어 |
+| `work_context` | `WorkContext` | 선택 / 불허 | 업무 소속 |
+| `completion_policy` | `CompletionPolicy` | 선택 / 불허 | 완료 정책 |
+| `scope_values` | `ScopeValues` | 선택 / 불허 | 범위별 입력값 |
 
 **열거값 의미**
 
@@ -4358,6 +4363,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `start_at` | UTC 시각 | 필수 / 불허 | 시작 시각 |
 | `end_at` | UTC 시각 | 필수 / 불허 | 종료 시각 |
 | `timezone` | 문자열 | 필수 / 불허 | 시간대 |
+| `absence_type` | `vacation` 또는 `annual_leave` 또는 `monthly_leave` 또는 `half_day` 또는 `unspecified` | 선택 / 불허 | 부재 유형 |
 
 <a id="schema-AbsenceInput"></a>
 #### 부재 기간 등록 입력 — `AbsenceInput`
@@ -4367,6 +4373,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `start_at` | UTC 시각 | 필수 / 불허 | 시작 시각 |
 | `end_at` | UTC 시각 | 필수 / 불허 | 종료 시각 |
 | `timezone` | 문자열 | 필수 / 불허 | 시간대 |
+| `absence_type` | `vacation` 또는 `annual_leave` 또는 `monthly_leave` 또는 `half_day` 또는 `unspecified` | 선택 / 불허 | 부재 유형 |
 
 <a id="schema-Channel"></a>
 #### 외부 알림 목적지 — `Channel`
@@ -4416,6 +4423,12 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `title` | 문자열 | 필수 / 불허 | 실제 제목 |
 | `schema` | 객체 | 필수 / 불허 | 양식 항목·형식 정의 |
 | `input_roles` | [`InputRole`](#schema-InputRole) 목록 | 선택 / 불허 | 이 양식 버전에서 사용 가능한 입력 역할 정의. flow_v2는 고정 계산 계획의 역할을, 일반 양식은 버전별 역할 정의를 반환한다. |
+| `definition_format` | `docx_v1` 또는 `flow_v2` | 선택 / 불허 | 양식 정의 형식 |
+| `calculation_mode` | `none` 또는 `declarative` 또는 `domain` | 선택 / 불허 | 계산 방식 |
+| `catalog_visibility` | `official` 또는 `template_only` 또는 `excluded` | 선택 / 불허 | 목록 노출 범위 |
+| `owner` | `TemplateOwner` | 선택 / 불허 | 양식 소유 주체 |
+| `definition_digest` | 소문자 16진수 64자리 | 선택 / 허용 | 양식 정의 해시 |
+| `editor_definition` | `EditorDefinition` | 선택 / 허용 | 편집기용 정의 |
 
 <a id="schema-DeviceInput"></a>
 #### 등록 기기 입력 — `DeviceInput`
@@ -4454,11 +4467,12 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `id` | UUID | 필수 / 불허 | 업무 기록의 고유 ID. |
-| `owner_id` | UUID | 필수 / 불허 | 개인 소유 사용자 식별자 |
+| `owner_id` | UUID 또는 null | 필수 / 허용 | 개인 소유 사용자 식별자. 회사 소유 시 null |
 | `active_run_id` | UUID / null | 필수 / 허용 | 현재 활성 작성 실행 식별자 |
 | `latest_report_id` | UUID / null | 필수 / 허용 | 최신 보고서 식별자 |
 | `history_summary` | 객체 | 선택 / 불허 | 요약이 있으면 `title`(문자열)과 `latest_approved_at`(최근 승인 시각)을 모두 포함한다. 승인 이력이 없으면 시각은 `null`이다. |
 | `created_at` | UTC 시각 | 필수 / 불허 | 생성 시각 |
+| `actor_scope` | `ActorScope` | 선택 / 불허 | 업무 주체 범위 |
 
 <a id="schema-Run"></a>
 #### 업무 작성 실행 상태 — `Run`
@@ -4483,6 +4497,10 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `selection_finalized_at` | UTC 시각 / null | 필수 / 허용 | 자동 탐색 종료 및 실제 수집 대상 목록 확정 시각. |
 | `input_ready` | 참/거짓 | 필수 / 불허 | 공통 준비 게이트 결과. 역할 양식은 모든 필수 역할의 유효 입력과 전체 유효 입력 1개 이상을 요구한다. 모호한 자동 후보·미검증 선택 파일은 false다. 선택 역할의 부재·실패·제외는 차단하지 않는다. 역할이 없는 기존 양식은 비제외 전체 선택 입력 준비 규칙을 유지한다. 생성 Job/snapshot 직전에 Run 잠금 아래 재검사한다. |
 | `error` | [`Error`](#schema-Error) / null | 선택 / 허용 | 해결 대기 원인 |
+| `assignment_epoch` | int64 (1 이상) | 선택 / 불허 | 배정 세대 |
+| `actor_scope` | `ActorScope` | 선택 / 불허 | 실행 주체 범위 |
+| `completion_policy` | `CompletionPolicy` | 선택 / 불허 | 실행 완료 정책 |
+| `scope_values` | `ScopeValues` | 선택 / 불허 | 실행 범위별 입력값 |
 
 **열거값 의미**
 
@@ -4517,6 +4535,9 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `period_end` | UTC 시각 | 선택 / 불허 | 보고 기간 종료 |
 | `deadline_at` | UTC 시각 | 선택 / 불허 | 마감 시각 |
 | `input_modes` | 문자열(열거값) 목록 | 필수 / 불허 | 녹음·자동 수집·직접 입력 선택 목록<br>- 중복 금지<br>- 최소 항목 수 1<br>- 최대 항목 수 3 |
+| `work_context` | `WorkContext` | 선택 / 불허 | 시작할 업무 소속 |
+| `completion_policy` | `CompletionPolicy` | 선택 / 불허 | 업무 완료 정책 |
+| `scope_values` | `ScopeValues` | 선택 / 불허 | 업무 범위별 입력값 |
 
 **열거값 의미**
 
@@ -4564,6 +4585,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `id` | UUID | 필수 / 불허 | 정기 일정의 고유 ID. |
 | `schedule_version` | 64비트 정수 | 필수 / 불허 | 정기 일정 버전 |
 | `config` | [`ScheduleInput`](#schema-ScheduleInput) | 필수 / 불허 | 구성 |
+| `assignee_user_id` | uuid | 선택 / 허용 | 일정 담당자 |
 
 <a id="schema-SchedulePatch"></a>
 #### 정기 일정 변경 요청 — `SchedulePatch`
@@ -4676,6 +4698,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `review_pending` | [`ReviewSummary`](#schema-ReviewSummary) 목록 | 필수 / 불허 | 본인에게 배정된 검토 대기 업무 목록 |
 | `defaults` | [`ReportDefaults`](#schema-ReportDefaults) | 필수 / 불허 | 기본값 |
 | `templates` | [`Template`](#schema-Template) 목록 | 필수 / 불허 | 요청자가 선택할 수 있는 활성 양식 버전 목록 |
+| `company_contexts` | `MyCompany` 목록 (최대 500) | 선택 / 불허 | 소속 회사 목록 |
 
 ### 4.3 입력 자료·원본·녹음·PC
 
@@ -4806,6 +4829,7 @@ L1은 기존 허용 동작을 유지한다. L2 외부 AI는 반출 검사 통과
 | `client_filename` | 문자열 | 선택 / 불허 | 사용자가 제공한 파일명<br>- 최소 길이 1<br>- 최대 길이 255 |
 | `company_document_version_id` | UUID | 선택 / 불허 | `company_library` 자료에서 사용자가 명시 선택한 회사 문서 버전 |
 | `role_id` | 문자열 | 선택 / 불허 | 고정 양식 버전의 입력 역할 ID. 직접·라이브러리 자료를 역할에 연결할 때 지정한다. |
+| `classification` | `ClassificationSummary` | 선택 / 불허 | 선택 자료 기밀 등급 |
 
 **열거값 의미**
 
@@ -5007,6 +5031,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `target_id` | UUID | 선택 / 불허 | 독립 증빙 판정자 식별자 |
 | `run_id` | UUID | 선택 / 불허 | 입력 대상 작성 실행 |
 | `input_id` | UUID | 선택 / 불허 | 선택 입력 자료 |
+| `owner` | `OwnerRef` | 선택 / 불허 | 업로드 소유 주체 |
 
 **열거값 의미**
 
@@ -5043,6 +5068,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `filename` | 문자열 | 필수 / 불허 | 파일명 |
 | `media_type` | 문자열 | 필수 / 불허 | 파일 매체 유형 |
 | `declared_bytes` | 64비트 정수 | 필수 / 불허 | 신고 바이트 수<br>- 최솟값 0 |
+| `owner` | `OwnerRef` | 선택 / 불허 | 업로드 소유 주체 |
 
 **열거값 의미**
 
@@ -5081,6 +5107,9 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `tracking_reason` | 문자열 / null | 필수 / 허용 | 읽기 전용. `pc_offline`은 PC 미접속, `permission_required`는 원본 권한 부족, `integration_disconnected`는 연동 해제, `cannot_verify`는 그 밖의 검사 실패·결과 미확정이다. 추적을 껐거나 알려진 제한이 없거나 공유받은 문서이면 `null`. |
 | `last_successful_check_at` | UTC 시각 / null | 필수 / 허용 | 읽기 전용. 서버가 이 원본의 변경 여부를 마지막으로 확인한 시각. 내용이 같아도 성공하면 갱신하고, 실패·결과 미확정·미접속이면 직전 값을 유지한다. 성공 기록이 없거나 공유받은 문서이면 `null`. |
 | `source_id` | UUID / null | 필수 / 허용 | 자료 출처 식별자 |
+| `classification` | `ClassificationSummary` | 필수 / 불허 | 문서 기밀 등급 |
+| `change_impacts` | object 목록 | 선택 / 불허 | 원본 변경의 보고서별 영향 |
+| `copy_to_company_allowed` | boolean | 선택 / 불허 | 회사 복사 허용 여부 |
 
 <a id="schema-DocumentVersion"></a>
 #### 원본 버전 — `DocumentVersion`
@@ -5395,6 +5424,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `title` | 문자열 | 필수 / 불허 | 실제 제목 |
 | `text` | 문자열 | 필수 / 불허 | 텍스트 |
 | `source_refs` | [`SourceRef`](#schema-SourceRef) 목록 | 필수 / 불허 | 원본 문서·전사 등 근거 참조 목록 |
+| `tables` | object 목록 (최대 20) | 선택 / 불허 | 항목 내 표 |
 
 <a id="schema-Followup"></a>
 #### 초안·편집용 후속 업무 — `Followup`
@@ -5454,10 +5484,16 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `version_no` | 32비트 정수 | 필수 / 불허 | 내부 정식 버전 번호 |
 | `display_label` | 문자열 / null | 필수 / 허용 | 사용자에게 표시하는 버전 표기 |
 | `title` | 문자열 | 필수 / 불허 | 실제 제목 |
-| `body` | [`ReportBody`](#schema-ReportBody) | 필수 / 불허 | 보고서 본문 |
+| `body` | `LegacyReportBody` 또는 `TemplateDataV2` 또는 null | 필수 / 허용 | `projected`이면 null이며 `document`가 필요하다. `template_data_v2`이면 `editor`이며 `actor_scope`, `template_id`, `completion_policy`, `access_mode`, `document`가 필요하다. |
 | `delivery_config` | [`DeliveryConfig`](#schema-DeliveryConfig) | 필수 / 불허 | 수신·참조·첨부·출력·저장 구성 |
 | `parent_revision_id` | UUID / null | 필수 / 허용 | 이전(부모) 정식 버전 식별자 |
 | `expires_at` | UTC 시각 | 필수 / 불허 | 해당 기록의 만료 시각 |
+| `actor_scope` | `ActorScope` | 선택 / 불허 | 버전 작성 주체 범위 |
+| `template_id` | uuid | 선택 / 허용 | 양식 식별자 |
+| `completion_policy` | `CompletionPolicy` | 선택 / 불허 | 버전 완료 정책 |
+| `access_mode` | `editor` 또는 `projected` | 선택 / 불허 | 본문 열람 방식 |
+| `document` | `BoundDocument` | 선택 / 허용 | 권한에 맞춘 문서. 투영 또는 V2 본문이면 null 불가 |
+| `recalculation_blocked_reason` | `source_unavailable` | 선택 / 불허 | 재계산 차단 사유 |
 
 <a id="schema-Report"></a>
 #### 보고서 정보 — `Report`
@@ -5471,6 +5507,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `recipient_nicknames` | 객체 목록 | 선택 / 불허 | 현재 전달 대상별 필수 문자열 `email`(이메일), `nickname` |
 | `state_version` | 64비트 정수 | 필수 / 불허 | 사용자에게 보이는 확정 상태 변경 번호 |
 | `reviewer_assignment` | [`ReviewerAssignment`](#schema-ReviewerAssignment) / null | 필수 / 허용 | 업무별 독립 보고서 검토자 배정 |
+| `classification` | `ClassificationSummary` | 필수 / 불허 | 보고서 기밀 등급 |
 
 <a id="schema-EditStart"></a>
 #### 편집 시작 요청 — `EditStart`
@@ -5495,6 +5532,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `heartbeat_expires_at` | UTC 시각 / null | 필수 / 허용 | 편집 중 신호 만료 시각 |
 | `approval_conflict_id` | UUID / null | 필수 / 허용 | 편집보다 먼저 확정된 승인 식별자 |
 | `draft` | [`EditDraft`](#schema-EditDraft) / null | 필수 / 허용 | 임시 편집 내용 |
+| `document` | `BoundDocument` | 선택 / 허용 | 편집 문서 |
 
 **열거값 의미**
 
@@ -5513,7 +5551,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `title` | 문자열 | 필수 / 불허 | 실제 제목 |
-| `body` | [`ReportBody`](#schema-ReportBody) | 필수 / 불허 | 보고서 본문 |
+| `body` | `LegacyReportBody` 또는 `EditableBodyV2` | 필수 / 불허 | `EditDraft`는 `LegacyEditDraft`와 `EditDraftV2` 중 하나다. 각 분기에 맞는 편집 본문을 사용한다. |
 | `delivery_config` | [`DeliveryConfig`](#schema-DeliveryConfig) | 필수 / 불허 | 수신·참조·첨부·출력·저장 구성 |
 
 <a id="schema-DraftInput"></a>
@@ -5576,6 +5614,8 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `kind` | 문자열(열거값) | 필수 / 불허 | 검수 작업 구분 |
 | `status` | 문자열(열거값) | 필수 / 불허 | AI 보고서 검수 결과의 처리 상태 |
 | `findings` | [`Finding`](#schema-Finding) 목록 | 필수 / 불허 | 검수 후보와 근거 |
+| `edit_session_id` | uuid | 선택 / 불허 | 검사한 편집 세션 |
+| `draft_version` | integer (0 이상) | 선택 / 불허 | 검사한 초안 버전 |
 
 **열거값 의미**
 
@@ -5599,6 +5639,9 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `kind` | 문자열(열거값) | 필수 / 불허 | AI 검수 후보 또는 서버 안전 경고 종류 |
 | `message` | 문자열 | 필수 / 불허 | 안전하게 표시할 메시지 |
 | `source_refs` | [`SourceRef`](#schema-SourceRef) 목록 | 필수 / 불허 | 원본 문서·전사 등 근거 참조 목록 |
+| `field_id` | `Key` | 선택 / 허용 | 검사 대상 필드 |
+| `row_id` | `Key` | 선택 / 허용 | 검사 대상 행 |
+| `column_id` | `Key` | 선택 / 허용 | 검사 대상 열 |
 
 **열거값 의미**
 
@@ -5712,6 +5755,9 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | `config_digest` | 문자열 | 필수 / 불허 | 대상별 출력 구성의 해시<br>- 정규식 `^[0-9a-f]{64}$` |
 | `file` | [`FileRef`](#schema-FileRef) / null | 필수 / 허용 | 유효 출력 이력의 파일 참조. 삭제·만료·권한 회수된 출력 파일은 null. 검토·승인·발송에는 실제 유효 고정 바이트가 필요하다. |
 | `author_name` | 문자열 | 필수 / 불허 | PDF에 표시할 인증된 작성자 이름 |
+| `purpose` | `review` 또는 `personal_export` | 선택 / 불허 | 출력 용도 |
+| `render_spec_digest` | 소문자 16진수 64자리 | 선택 / 허용 | 렌더링 명세 해시 |
+| `document_digest` | 소문자 16진수 64자리 | 선택 / 허용 | 문서 해시 |
 
 <a id="schema-OutputRequest"></a>
 #### 출력 준비 요청 — `OutputRequest`
@@ -5719,6 +5765,7 @@ OpenAPI `TemplateDefinition.calculation_plan.input_roles`의 계약이다. 역�
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `expected_revision_id` | UUID | 필수 / 불허 | 요청자가 알고 있는 정식 버전 식별자 |
+| `purpose` | `review` 또는 `personal_export` | 선택 / 불허 | 요청 용도 |
 
 <a id="schema-Approval"></a>
 #### 승인 식별 정보 — `Approval`
@@ -6284,6 +6331,7 @@ required: [checks]
 | `target_kind` | 문자열(열거값) | 필수 / 불허 | 대상 종류 |
 | `target_id` | UUID | 필수 / 불허 | 작업이 처리할 실제 대상 식별자 |
 | `scope` | 문자열(열거값) | 필수 / 불허 | 이 기록이 적용되는 권한·자료·팀 범위 |
+| `owner` | `OwnerRef` | 선택 / 불허 | 삭제 대상 소유 주체 |
 
 **열거값 의미**
 
@@ -6311,6 +6359,7 @@ required: [checks]
 | `impact_digest` | 문자열 | 필수 / 불허 | 삭제 영향 범위 확인용 해시<br>- 정규식 `^[0-9a-f]{64}$` |
 | `requires_confirmation` | 참/거짓 | 필수 / 불허 | 사용자 최종 확인이 필요한지 여부 |
 | `last_admin_teams` | [`LastAdminTeam`](#schema-LastAdminTeam) 목록 | 필수 / 불허 | 탈퇴자가 마지막 활성 팀 관리자인 팀. 해당 팀이 없으면 빈 목록. |
+| `company_impacts` | `CompanyAccountImpactList` | 선택 / 불허 | 회사 계정 삭제 영향 |
 
 `DeletePreviewInput`은 기존 `target_kind=account`, `scope=account`를 유지한다. 일반 자료 삭제와 마지막 관리자가 없는 탈퇴에는 `team_dispositions`를 요구하지 않는다.
 
@@ -6526,6 +6575,7 @@ required: [checks]
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
 | `upload_id` | UUID | 필수 / 불허 | 업로드 식별자 |
+| `initial_classification` | `L1` 또는 `L2` 또는 `L3` | 선택 / 불허 | 최초 기밀 등급 |
 | `initial_classification` | 문자열(L1/L2/L3) | 직접 입력일 때 필수, 그 외 생략 | 직접 입력 자료의 최초 등급. 자동 수집·PC 확보는 출처와 소유 경계별 기본값을 사용한다. |
 
 <a id="schema-ReviewerAssignment"></a>
@@ -6738,7 +6788,10 @@ required: [checks]
 
 | 필드 | 타입 | 필수 / null | 의미·제약 |
 |---|---|---|---|
-| `sections` | [`ReportSection`](#schema-ReportSection) 목록 | 필수 / 불허 | 확정 항목 |
+| `body_format` | `template_data_v2` | V2 필수 / 불허 | `ConfirmedTemplateDataV2` 분기 표시 |
+| `data` | `FlowContent` | V2 필수 / 불허 | 확정 데이터 |
+| `layout_patch` | `LayoutPatch` | V2 필수 / 불허 | 배치 변경 |
+| `sections` | `ReportSection` 목록 | 기존 형식 필수 / 불허 | `ConfirmedReportBody`의 `LegacyConfirmedReportBody` 분기에서만 사용한다. |
 | `followups` | [`ConfirmedFollowup`](#schema-ConfirmedFollowup) 목록 | 필수 / 불허 | 확정 후속 업무 |
 
 <a id="schema-EvidenceDeliveryParameters"></a>
@@ -7046,7 +7099,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 - 계약의 UUID·시각·필수 값·enum은 OpenAPI 기반 타입으로 검증하되 서버가 업무별 인가·상태·무결성을 다시 검증한다. `json` 조건/설정/양식의 세부 허용 규칙은 실제 양식과 제공자 계약에 맞춰 구체화한다.
 - P-01~12는 확정 정책이다. 입력 유형별 필수 식별자, 반려 입력, 증빙 rule_key별 rule_parameters는 OpenAPI의 조건부 스키마와 서버 검사로 확인한다. 기본 제공 양식 4종은 [상세 기능 §2](feature-specification.md#2-반복-보고-업무와-양식)를 따르며 운영 자원·시간 설정은 별도 검증한다.
 - OAuth redirect/cookie/CSRF, actual MIME/첨부·파일 검증·OpenAPI 생성 타입, 오류 응답·SSE·PC·다중 탭은 실제 구현 후 통합 검증한다. /health는 최소 상태만 제공하며 배포·보안 상세는 ARCH-04/05 담당 팀 범위다.
-- 경로·메서드·스키마는 BE dev `89a394d4`를 기준으로 대조하고 [BE #412](https://github.com/clockout-tf/haejwo-be/pull/412)와 [#413](https://github.com/clockout-tf/haejwo-be/pull/413)의 조회 계약을 반영했다. `openapi.yaml`을 HTTP 입력/출력 기준으로 사용한다. 실제 FastAPI router/OpenAPI 생성 결과와 일치시키고 계약 변경 시 두 문서를 함께 갱신한다.
+- BE `main`의 `c47e8e24`에서 `docs/openapi.yaml`과 경로·메서드·스키마 구조를 대조했다. 설명과 문서 버전은 별도로 관리한다. 실제 배포 응답은 환경별로 검증한다.
 
 ## 7. OpenAPI 읽는 법과 용어
 
@@ -7295,6 +7348,7 @@ AI 입력 한도 및 비용은 상태 전이 4절이 기준이다. 한도를 초
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.40 | 2026-12-24 | 생성 원본과 운영 앱 범위 명시, 누락 필드 50개와 소유자·본문·편집·확정 분기 정정 |
 | 1.39 | 2026-12-24 | OpenAPI 1.25.0에 맞춰 업무 이력 요약과 회사 구성원 전용 페이지 크기 반영 |
 | 1.38 | 2026-12-21 | 검토자 검색과 조회 한도, 전달 대상 표시, 회사 조회 필터, 입력 제외, 구성원·등급 응답 및 출처 접근 오류 반영 및 전체 API 색인 추가 |
 | 1.37 | 2026-12-19 | 회사별 개인 PC 입력 출처 지정·안전 조회·등급 기본값·미확정 문서 결정 API 계약 추가 |

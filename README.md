@@ -42,14 +42,14 @@
 <details>
 <summary><strong>API 계약과 클라이언트 생성 기준</strong></summary>
 
-Docs의 [API 1.38](api.md)과 [OpenAPI 1.24.0](openapi.yaml)은 HTTP 설계 계약을 정의한다. 실제 요청 처리와 응답은 [Backend 구현](https://github.com/clockout-tf/haejwo-be/tree/dev/app)에서 확인한다.
+Docs의 [API 1.40](api.md)과 [OpenAPI 1.25.1](openapi.yaml)은 HTTP 설계 계약을 정의한다. 실제 요청 처리와 응답은 [Backend 구현](https://github.com/clockout-tf/haejwo-be/tree/dev/app)에서 확인한다.
 
 사용자 앱과 운영자 앱은 같은 [Backend OpenAPI](https://github.com/clockout-tf/haejwo-be/blob/dev/docs/openapi.yaml)에서 필요한 API를 선택해 클라이언트를 생성한다. 계약이 다르면 경로와 요청·응답 스키마를 구현과 대조하고 차이를 추적한다.
 
 </details>
 
 <details>
-<summary><strong>주요 설계 결정 · ADR 031–040</strong></summary>
+<summary><strong>주요 설계 결정 · ADR 031–048</strong></summary>
 
 | 영역 | 결정 | 근거 |
 |---|---|---|
@@ -63,6 +63,14 @@ Docs의 [API 1.38](api.md)과 [OpenAPI 1.24.0](openapi.yaml)은 HTTP 설계 계�
 | 업무 인계 | 담당자가 바뀌어도 회사 자료와 승인본을 보존한다. 개인 PC 자료의 접근 권한은 이전하지 않는다. | [ADR-038](adr/ADR-038.md) |
 | 음성 변환 | 전용 큐와 Worker에서 음성을 처리한다. | [ADR-039](adr/ADR-039.md) |
 | 앱 분리 | 사용자 앱과 운영자 앱의 인증 세션, OAuth 클라이언트, 배포 경로를 분리한다. | [ADR-040](adr/ADR-040.md) |
+| 업무 이력 | 권한 기반 업무 이력 요약 및 페이지 단위 조회 | [ADR-041](adr/ADR-041.md) |
+| 양식 | 공용 양식 변환·검증 캐시와 기동 시 사전 준비 | [ADR-042](adr/ADR-042.md) |
+| 세션 | 로그인 세션 단위 SSE 연결 및 계정별 조회 캐시 격리 | [ADR-043](adr/ADR-043.md) |
+| 음성 | 음성 전사의 무음 처리 및 발화 구간 유효성 판정 | [ADR-044](adr/ADR-044.md) |
+| 환경 | DEV·PROD 인프라 및 데이터 격리 | [ADR-045](adr/ADR-045.md) |
+| 배포 | 배포 전 검증 기반 DEV 자동 배포 | [ADR-046](adr/ADR-046.md) |
+| 관측 | OpenTelemetry 기반 관측성과 장애 알림 분리 | [ADR-047](adr/ADR-047.md) |
+| GPU | EXAONE 시험 환경의 GPU 가용성과 자동 복구 | [ADR-048](adr/ADR-048.md) |
 
 </details>
 
@@ -78,10 +86,11 @@ Docs의 [API 1.38](api.md)과 [OpenAPI 1.24.0](openapi.yaml)은 HTTP 설계 계�
 </details>
 
 <details>
-<summary><strong>README 변경 이력 · v3.16</strong></summary>
+<summary><strong>README 변경 이력 · v3.17</strong></summary>
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 3.17 | 2026-12-24 | API 계약 버전과 ADR-041~048 연결 |
 | 3.16 | 2026-12-21 | 보고 업무 흐름, 질문별 기준 문서, 분야별 산출물 중심으로 첫 화면 개편 |
 | 3.15 | 2026-12-21 | 문서 탐색을 목적별로 정리하고 API 1.38, OpenAPI 1.24.0, ADR-031~040 및 검증 기준을 연결 |
 | 3.14 | 2026-12-19 | 회사별 개인 PC 출처·분류 기본값 계약과 API 1.37·OpenAPI 1.23.0 연결 |

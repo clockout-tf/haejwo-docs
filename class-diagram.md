@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.18 |
+| 현재 버전 | 1.19 |
 | 갱신일 | 2026-12-24 |
 | 책임 | 코드 책임·공개 기능·모듈 의존 관계 |
-| 기준 | [상세 기능 명세 v3.28](feature-specification.md), [유스케이스 v2.23](use-cases.md), [시스템 구조도 v2.35](system-architecture.md), [API v1.39](api.md), [OpenAPI 1.25.0](openapi.yaml), [ERD v1.25](erd.md), [상태 전이 v1.24](state-machine.md), [시퀀스 v1.20](sequence-diagram.md), [기술 스택 v1.18](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [상세 기능 명세 v3.30](feature-specification.md), [유스케이스 v2.24](use-cases.md), [시스템 구조도 v2.36](system-architecture.md), [API v1.40](api.md), [OpenAPI 1.25.1](openapi.yaml), [ERD v1.26](erd.md), [상태 전이 v1.25](state-machine.md), [시퀀스 v1.21](sequence-diagram.md), [기술 스택 v1.19](tech-stack.md), ADR-003~005, [ADR-017](adr/ADR-017.md), [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -958,7 +958,7 @@ classDiagram
 
 ### 닉네임·개인 양식·고객 지원 책임
 
-- `auth`는 고유 닉네임의 중복 검사와 정확 조회를 담당한다. 업무 배정과 권한 판단은 사용자 UUID를 사용한다.
+- `auth`는 닉네임 중복을 검사한다. `lookupReviewer`는 고유 닉네임을 정확히 조회한다. `searchReviewers`는 같은 회사의 활성 사용자를 부분 일치로 찾고, 미소속자는 정확히 일치하는 후보만 찾는다. 같은 팀을 우선하고 그 안에서 정확한 일치를 우선해 최대 10명을 반환한다. 이메일은 노출하지 않는다. 배정에는 UUID를 사용하며 검색만으로 원문 접근 권한을 부여하지 않는다([ADR-033](adr/ADR-033.md)).
 - `settings`는 개인 양식의 소유자·버전·원본 검증과 사용 범위를 담당한다. 파일 저장 및 개인 용량·삭제는 기존 저장소와 생명주기 기능을 사용한다.
 - 고객 지원은 문의의 소유권·내용·답변을 관리한다. 운영자의 권한과 감사는 기존 운영 경계를 사용하고 Gmail 발송은 기존 Job과 외부 효과 처리 원칙을 따른다.
 - 팀 관리자 조회는 `auth`의 현재 팀 관리·소속 계약과 `settings`의 부재·알림 제외 상태를 사용한다.
@@ -992,6 +992,7 @@ classDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.19 | 2026-12-24 | 닉네임 검색과 배정 책임 구분 및 참조 갱신 |
 | 1.18 | 2026-12-24 | 업무 이력과 회사 구성원 조회, 공용 양식 캐시, 전사 구간 검증, 회원 세션·화면별 조회 책임과 SQ-18 연결 반영 |
 | 1.17 | 2026-12-21 | 실행별 슬롯과 회사 인계, 입력 역할, 생성·검수 계약, PDF 출력, 개인 완료와 사용자·운영자 앱 구성 반영 |
 | 1.16 | 2026-12-17 | 개인 전용 owner 확인과 불변 맥락 판정 책임 반영 |

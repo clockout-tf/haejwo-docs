@@ -4,10 +4,10 @@
 
 | 항목      | 내용                                                                                                                                                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 현재 버전 | 1.25 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 1.26 |
+| 갱신일 | 2026-12-24 |
 | 책임      | 테이블, 키, 관계, 무결성 및 보존 제약                                                                                                                                                                                      |
-| 기준      | [상세 기능 명세 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준      | [상세 기능 명세 v3.30](feature-specification.md), [유스케이스 v2.24](use-cases.md), [시스템 구조도 v2.36](system-architecture.md), [API v1.40](api.md), [OpenAPI 1.25.1](openapi.yaml), [기술 스택](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태      | 현행 설계 기준                                                                                                                                                                                                             |
 
 ---
@@ -39,9 +39,9 @@
 
 ## 1. 데이터 설계 기준
 
-PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.22](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
+PostgreSQL이 기준 데이터 저장소다. 각 업무 모듈은 담당 테이블의 변경을 소유하고 다른 모듈에는 공개 기능으로 제공한다([시스템 구조도 v2.36](system-architecture.md) 4.3~4.4). S3·Elasticsearch·Redis에 있는 데이터만으로 권한이나 완료를 판단하지 않는다.
 
-각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.21](state-machine.md)을 따른다.
+각 영역은 논리 관계도와 테이블별 컬럼 그림을 함께 읽는다. PK는 기본 키, FK는 외래 키, UQ(그림의 UK)는 유일 제약이다. `NULL 허용` 표시가 없는 컬럼은 NOT NULL이며 복합 제약과 참조 해제 후 NULL 허용은 그림 아래에 정의한다. 정상 등록 시 필수와 삭제 후 허용을 구분한다. `id`는 UUID PK다. 상태 코드는 [상태 전이 v1.25](state-machine.md)을 따른다.
 
 - `uuid`: 고유 ID, `timestamptz`: UTC 시각, `jsonb`: 구조화 JSON, `text`: 문자열, `integer`/`bigint`: 정수, `boolean`: 참·거짓.
 - 개별 테이블 그림과 하단 제약이 컬럼 계약이다. 공통 컬럼은 필요한 테이블에만 직접 명시한다.
@@ -723,7 +723,7 @@ erDiagram
 | `owner_id` → [`users`](#table-users).`id`                          | RESTRICT  | 최소 관계 행만 허용 | 개인 소유 또는 대상 사용자 삭제 범위 확인 후 이 행의 접근 차단·정리. 계정은 참조 정리 뒤 삭제.          |
 | `template_id` → [`report_templates`](#table-report_templates).`id` | SET NULL  | 참조 해제 시 허용   | 양식 삭제 시 실행 중 생성/승인 조건 재검사. 사용 가능한 고정 정의가 없으면 해결 대기; 성공 이력은 유지. |
 
-- kind initial/revision/restore. status는 상태 전이 v1.18 §3. period_start < period_end.
+- kind initial/revision/restore. status는 상태 전이 v1.25 §3. period_start < period_end.
 - 처음 슬롯 확보 시 실행 설정 확정, 시작 후 변경 금지.
 - 다음 버전에는 기존 업무 설정과 별도 변경 승인 대상 적용.
 - queue_at은 예약 예정 시각 또는 재개 등록 시각. queue_order는 등록순. 수동·자동·예약 흐름은 같은 입력 준비 게이트를 사용한다. 필수 역할 누락·모호 후보·미검증 선택 파일이면 status=blocked, blocked_stage=input_collection로 저장하고 generation_input_snapshot 및 생성 Job을 만들지 않는다. 선택 보완은 run 잠금 아래 input_selection_closed_at·selection_finalized_at만 초기화하며 기존 input_items 후보를 보존하고 discovery를 enqueue하지 않는다. 이후 completeInputSelection은 pending collection이 없으면 같은 후보를 재사용한다. 필수 역할과 Run 전체 valid 입력 최소 1개, 또는 역할이 없는 기존 양식의 비제외 전체 valid 준비 조건을 만족한 뒤 run 잠금에서 Job UQ(effect_key)를 등록한다. source 권한·owner·분류 정책과 입력 digest를 수집 후 및 snapshot 직전에 재검사한다. 시작한 snapshot은 불변.
@@ -2971,17 +2971,17 @@ erDiagram
 
 | 영역             | 원본                                       | 후속 계약                                        |
 | ---------------- | ------------------------------------------ | ------------------------------------------------ |
-| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.21 §2~3         |
-| 파일·입력·음성   | BR-04~06/38~39, AT-01~04/06/07/34/64       | 업로드·PC·전사 읽기, 상태 전이 v1.21 §4          |
-| 보고서·승인·전달 | BR-07~10/18/37, AT-08~14/23/24/27/36/63    | 수정·승인·전달 계약, 상태 전이 v1.21 §5~7        |
-| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.21 §8               |
-| 삭제·복구        | BR-15~17/36, AT-15~17/20/31/33/62          | 백업·삭제 계약, 상태 전이 v1.21 §9               |
-| 문서 기밀 등급   | BR-25~32/35, AT-48~58                       | [ADR-027](adr/ADR-027.md), 상태 전이 v1.21 §13  |
-| 회사 AI 공용 예산·flow_v2 최초 초안 | BR-33/34, AT-59/60 | [ADR-029](adr/ADR-029.md), 상태 전이 v1.21 §4, API v1.34 |
-| 입력 역할·예약 회차 | BR-38~40, AT-64/65 | 일정·자료 역할, 상태 전이 v1.21 §2~4 |
+| 사용자·설정·실행 | BR-01~03/13/19/20, AT-02/05/20/21/29/30/35 | API 인증·메인·일정, 상태 전이 v1.25 §2~3         |
+| 파일·입력·음성   | BR-04~06/38~39, AT-01~04/06/07/34/64       | 업로드·PC·전사 읽기, 상태 전이 v1.25 §4          |
+| 보고서·승인·전달 | BR-07~10/18/37, AT-08~14/23/24/27/36/63    | 수정·승인·전달 계약, 상태 전이 v1.25 §5~7        |
+| 증빙·알림        | BR-11~14, AT-18/19/25/26/28/29/32          | 독립 판정/알림, 상태 전이 v1.25 §8               |
+| 삭제·복구        | BR-15~17/36, AT-15~17/20/31/33/62          | 백업·삭제 계약, 상태 전이 v1.25 §9               |
+| 문서 기밀 등급   | BR-25~32/35, AT-48~58                       | [ADR-027](adr/ADR-027.md), 상태 전이 v1.25 §13  |
+| 회사 AI 공용 예산·flow_v2 최초 초안 | BR-33/34, AT-59/60 | [ADR-029](adr/ADR-029.md), 상태 전이 v1.25 §4, API v1.40 |
+| 입력 역할·예약 회차 | BR-38~40, AT-64/65 | 일정·자료 역할, 상태 전이 v1.25 §2~4 |
 | 공통 검증        | AT-22                                      | 실제 DDL/migration·통합·보안 시험은 구현 후 수행 |
 
-P-01~12는 [상태 전이 v1.21](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
+P-01~12는 [상태 전이 v1.25](state-machine.md) 10절에 추적한다. 문서 기밀 등급은 14절 및 [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md)을 따른다. 향후 팀 소유 확장 시 생성자와 소유 주체 관계를 검토하되 MVP는 기존 개인·회사·독립 조직 경계를 유지한다.
 
 ## 12. 용어 및 식별자 읽는 법
 
@@ -3035,7 +3035,7 @@ erDiagram
 
 | 신규 테이블 | 컬럼 정의 | UNIQUE / CHECK |
 |---|---|---|
-| <code>companies</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>name</code> · text · NOT NULL<br><code>status</code> · text · NOT NULL · DEFAULT "active"<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>authz_revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>quota_bytes</code> · bigint · NOT NULL · DEFAULT 2147483648<br><code>created_at</code> · timestamptz · NOT NULL<br><code>retired_at</code> · timestamptz · NULL<br><code>purge_due_at</code> · timestamptz · NULL | CHECK <code>status IN ('active','admin_vacant','retired')</code><br>CHECK <code>revision >= 1 AND authz_revision >= 1</code><br>CHECK <code>quota_bytes >= 0</code><br>CHECK <code>(status='retired') = (retired_at IS NOT NULL AND purge_due_at IS NOT NULL)</code> |
+| <a id="table-companies"></a><code>companies</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>name</code> · text · NOT NULL<br><code>status</code> · text · NOT NULL · DEFAULT "active"<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>authz_revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>quota_bytes</code> · bigint · NOT NULL · DEFAULT 2147483648<br><code>created_at</code> · timestamptz · NOT NULL<br><code>retired_at</code> · timestamptz · NULL<br><code>purge_due_at</code> · timestamptz · NULL | CHECK <code>status IN ('active','admin_vacant','retired')</code><br>CHECK <code>revision >= 1 AND authz_revision >= 1</code><br>CHECK <code>quota_bytes >= 0</code><br>CHECK <code>(status='retired') = (retired_at IS NOT NULL AND purge_due_at IS NOT NULL)</code> |
 | <code>company_memberships</code> | <code>id</code> · uuid · NOT NULL · PK<br><code>company_id</code> · uuid · NOT NULL · FK <code>companies.id ON DELETE RESTRICT</code><br><code>user_id</code> · uuid · NOT NULL · FK <code>users.id ON DELETE RESTRICT</code><br><code>active</code> · boolean · NOT NULL<br><code>is_admin</code> · boolean · NOT NULL<br><code>revision</code> · bigint · NOT NULL · DEFAULT 1<br><code>created_at</code> · timestamptz · NOT NULL<br><code>updated_at</code> · timestamptz · NOT NULL | UNIQUE (<code>company_id</code>, <code>user_id</code>)<br>CHECK <code>NOT is_admin OR active</code><br>CHECK <code>revision >= 1</code> |
 | <code>company_storage_usage</code> | <code>company_id</code> · uuid · NOT NULL · PK · FK <code>companies.id ON DELETE RESTRICT</code><br><code>used_bytes</code> · bigint · NOT NULL · DEFAULT 0<br><code>reserved_bytes</code> · bigint · NOT NULL · DEFAULT 0 | CHECK <code>used_bytes >= 0 AND reserved_bytes >= 0</code> |
 | <code>company_purge_tasks</code> | <code>asset_kind</code> · text · NULL<br><code>asset_id</code> · uuid · NULL<br><code>purge_manifest</code> · jsonb · NULL<br><code>id</code> · uuid · NOT NULL · PK<br><code>company_id</code> · uuid · NOT NULL<br><code>status</code> · text · NOT NULL<br><code>purge_due_at</code> · timestamptz · NOT NULL<br><code>impact_digest</code> · text · NOT NULL<br><code>lease_epoch</code> · bigint · NOT NULL · DEFAULT 0<br><code>lease_owner</code> · text · NULL<br><code>lease_until</code> · timestamptz · NULL<br><code>next_attempt_at</code> · timestamptz · NULL<br><code>attempt_count</code> · bigint · NOT NULL · DEFAULT 0<br><code>stage</code> · text · NOT NULL<br><code>error_code</code> · text · NULL<br><code>created_at</code> · timestamptz · NOT NULL<br><code>completed_at</code> · timestamptz · NULL<br><code>expires_at</code> · timestamptz · NULL | UNIQUE (<code>company_id</code>)<br>CHECK <code>status IN ('pending','running','retry_wait','succeeded','failed')</code> |
@@ -3232,6 +3232,7 @@ erDiagram
 
 | 버전   | 날짜       | 변경 내용                                                               |
 | ------ | ---------- | ----------------------------------------------------------------------- |
+| 1.26 | 2026-12-24 | 회사 테이블 이동 링크 복구 및 참조 버전 정정 |
 | 1.25 | 2026-12-21 | 실행별 슬롯, 회사 PC 출처와 정책 버전, 회사 입력 참조, 재개·분류·발송·문의·양식·삭제 컬럼 및 0047·0048 롤백 조건 반영 |
 | 1.24 | 2026-12-19 | 회사별 개인 PC 출처 binding/default, command 권한 snapshot 및 최소 감사 계약 추가 |
 | 1.23 | 2026-12-18 | 입력 후보 역할 집합 교체·input_collection 보완 대기와 공통 준비 게이트 무결성 추가 |
