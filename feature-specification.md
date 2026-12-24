@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 3.28 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 3.29 |
+| 갱신일 | 2026-12-24 |
 | 책임 | 업무 정책, 제약, 기능 및 인수 조건 |
-| 기준 | [핵심 기능 정의](core-features.md), [유스케이스](use-cases.md), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [ADR 목록](adr/README.md), [API 계약 v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml) |
+| 기준 | [핵심 기능 정의](core-features.md), [유스케이스](use-cases.md), [보고서·회사 소유권](reporting-ownership.md), [ADR-029](adr/ADR-029.md), [ADR 목록](adr/README.md), [API 계약 v1.39](api.md), [OpenAPI 1.25.0](openapi.yaml) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -90,6 +90,8 @@ MVP 범위는 F-01~05, 공통 버전·보존·권한·복구·온보딩 및 OPS-
 
 **지금 정하는 확장 기준.** 양식 버전마다 공용·개인·회사 소유를 구분한다. 목록·상세 조회와 즉시·예약 업무에서 서버가 작성자의 사용 권한을 검사한다. 신규 선택은 활성 버전으로 제한한다. 시작한 회차는 양식이 갱신돼도 고정한 버전을 사용한다. 개인 원본을 사용할 권한이 사라지거나 원본이 만료되면 그 원본이 필요한 단계에서 중단한다. 이미 승인한 PDF는 자체 권한과 보존 기간을 따른다.
 
+공용 양식은 양식별 최신 버전의 활성 여부를 확인한다. 최신 버전이 비활성이면 이전 버전을 새 선택 목록에 다시 표시하지 않는다. 같은 버전의 원본이 변경돼도 다음 조회에서는 변경한 내용을 반영한다. 새 선택 목록의 변경으로 기존 승인본을 바꾸지 않는다.
+
 필드와 반복 행은 양식 버전의 정의로 해석한다. 이름이나 키가 기존 양식과 같아도 지출 합계 계산이나 주간 비고 처리 규칙을 물려받지 않는다. 금액 계산처럼 서버가 수행하는 처리는 해당 버전에 지정한 지원 규칙으로만 실행한다.
 
 **개인 양식.** 사용자는 항목, MD 작성 기준, DOCX 원본과 출력 위치를 등록하고 검증된 본인 양식의 새 버전을 추가하거나 신규 사용을 중지할 수 있다. 개인 양식은 같은 버전 ID, MD·DOCX 자산, 생성·출력 경로를 사용하며 본인만 선택·관리한다. 개인 원본은 소유자의 용량·삭제·탈퇴 정책을 적용받는다. 이미 시작한 업무의 고정 버전과 승인본은 유지한다. 보고서 검토 권한은 개인 양식 원본에 대한 접근 권한을 부여하지 않는다. API와 원본 저장·복구의 상세 계약은 [BE #134](https://github.com/clockout-tf/haejwo-be/issues/134)에서 확정한다.
@@ -118,6 +120,20 @@ PC와 모바일에서 카드 크기를 조절하고 10종 테마를 한 선택�
 업무 화면에는 기본으로 비행하는 마스코트를 표시한다. 사용자는 몸통이 보이는 8종 중 하나를 고르거나 비행을 끌 수 있다. 마스코트는 실제 카드와 패널의 테두리를 따라 이동하고 알림 시 여러 마리가 날며 커진다. 키보드 초점과 버튼 조작을 방해하지 않으며 동작 줄이기 설정에서는 정지 표현과 알림 내용을 제공한다. 가이드는 상단 버튼에서 다시 열 수 있으며 첫 방문에도 카드 사이에 별도 가이드 안내를 넣지 않는다.
 
 업무·원본·보고서·버전·승인·발송 이력은 계속 조회할 수 있다. 검토 상세에는 최신 정식 버전, 작성자 수정 중 상태, 허용된 원문 근거, 버전 비교, 결재·참조 및 첨부 구성, 승인·반려를 표시하고 목록으로 돌아갈 수 있게 한다. 미배정·권한 회수 업무는 목록에 표시하지 않으며 직접 접근도 차단한다. 승인 선행 경합의 계속 작성·중단 선택, 최신본 없음 및 명시 복원을 안내한다. 일정 설정은 메인에서 화면 이동 없이 접근한다.
+
+**업무 이력 조회**
+
+- 기본 목록에는 열람 가능한 보고서의 제목과 최근 승인 시각을 표시한다. 요약에 승인 시각이 없으면 ‘승인 이력 없음’을 표시한다.
+- 업무 조회 권한과 보고서 열람 권한을 구분한다. 보고서 열람 권한이 없으면 서버는 해당 보고서의 요약을 보내지 않는다. 요약이 없다는 이유만으로 승인 이력이 없다고 표시하지 않는다.
+- 기간을 지정하거나 상세를 펼치거나 요약이 없으면 조회할 보고서 ID가 있는 항목의 보고서와 승인 이력을 추가로 요청한다. 서버는 요청마다 열람 권한을 다시 확인한다. 기간 검색에는 해당 기간의 승인 내역을 사용한다.
+
+**메뉴 이동과 실시간 알림**
+
+- 회원 앱은 메뉴별로 필요한 데이터를 미리 조회하고 같은 계정에서만 재사용한다. 로그인한 계정이 그대로면 메뉴 이동만으로 실시간 알림 연결(SSE)을 다시 열지 않는다.
+- 연결 오류가 발생하면 기존 연결을 닫고 `GET /sync`로 최신 상태를 확인한다. 인증이 유효하고 동기화에 성공하면 동일 세션에서 재연결을 시도한다. 401 응답을 받으면 로그아웃하고 재연결을 중단한다.
+- 로그아웃하거나 계정을 바꾸면 이전 계정의 알림 연결과 재연결 시도를 중단하고 조회 캐시와 사전 조회 결과를 정리한다. 새 계정 화면에 이전 계정의 내용을 표시하지 않는다.
+- 서비스 워커는 현재 정적 빌드와 일치하는 공개 HTML만 최대 120초 재사용한다. API 응답은 서비스 워커 캐시에 저장하지 않는다.
+- 회원·운영자 앱의 입력 폼은 콘텐츠 보안 정책(CSP)에서 동적 코드 실행(`unsafe-eval`)을 허용하지 않아도 입력값을 검증하고 오류를 표시해야 한다.
 
 목업은 시안이며 실제 연동을 검증한 화면은 아니다.
 
@@ -219,6 +235,12 @@ VUL-01 보호 값 검사는 모든 등급에서 독립 적용한다. 주민등�
 팀 관리자는 자신이 관리하는 팀의 활성 구성원 목록에서 계정 이메일을 확인할 수 있다. 이 권한은 다른 팀의 연락처 조회를 허용하지 않는다.
 
 팀 관리자는 새 소속 또는 비활성 소속을 일반 멤버로 활성화한다. 기존 관리자를 일반 멤버로 변경하거나 팀 관리자를 지정·강등·제거하는 권한은 이 기능으로 부여하지 않는다. 서비스 관리자의 기존 소속·관리자 변경 기능과 마지막 관리자 보호를 적용한다. 각 요청과 변경 확정 시 해당 팀의 활성 관리자 권한 및 대상 계정을 다시 검사하고 충돌·중복 요청은 기존 버전 및 멱등성 계약에 따라 처리한다. 이메일과 조회 본문은 로그에 기록하지 않는다.
+
+### 회사 구성원 목록 조회
+
+활성 회사 관리자는 소속 회사의 구성원만 조회한다. 팀 관리자의 팀별 조회 권한과 구분한다. [회사 구성원 조회](api.md#op-listCompanyMembers)의 기본 페이지 크기는 20명이며 회원 앱은 한 번에 최대 1,000명을 요청한다. 이후 구성원은 다음 커서로 이어서 조회한다. 이 상한은 팀 구성원 조회에 적용하지 않는다.
+
+다음 커서가 없으면 조회를 마친다. 이미 사용한 커서가 다시 오면 추가 요청을 중단하고 목록을 다시 조회하도록 안내한다. 서버는 유효하지 않은 커서나 허용 범위를 벗어난 페이지 크기에 422를 반환한다.
 
 ### 서비스 운영 관리 (OPS)
 
@@ -367,7 +389,13 @@ PC 업무 폴더는 사용자가 직접 관리하는 일반 폴더이며 Drive �
 | F02-04 | - 비정상 종료 후 저장 완료된 구간을 복구.<br>- 누락 구간과 복구 가능 범위 표시.<br>- 브라우저 종료 후 녹음 자체 지속은 불가. |
 | F02-05 | - 시스템은 전사(음성을 글로 변환한 결과) 원문과 자동 보정 결과를 발화 시간 구간과 연결하여 보존하고 읽기 전용 근거로 제공한다.<br>- 작성자는 이를 확인하되 전사 자체는 편집하지 않는다.<br>- 전사 오류로 보고서에 잘못 작성된 이름·금액·날짜·기한·담당자 등은 작성자가 보고서에서 직접 수정한다.<br>- 필요한 AI 재검수는 지원하되 부분·전체 AI 재생성은 제외한다.<br>- 화자 구분·식별 기능은 제공하지 않는다. |
 | F02-06 | - 관련 자료 및 승인된 팀 단어집 버전을 참고해 용어·고유명사 보정 후보 제공.<br>- 불확실한 이름·금액·담당자·기한은 확인 필요. |
-| F02-07 | 마이크 거절, 무음, 장치 오류, 중단 및 전사 실패를 구분. 사용자가 재녹음 또는 재시도를 선택할 수 있음. |
+| F02-07 | 마이크 권한 거절, 무음, 장치 오류, 녹음 중단, 전사 실패를 구분한다. 유효한 발화 원문이 남지 않으면 전사 성공으로 처리하지 않는다. 실패 이유를 표시하고 재녹음 또는 재시도 방법을 안내한다. |
+
+**F02-05·07 발화 구간 판정**
+
+1. 긴 무음에서 발화하지 않은 문장이 생성되는 현상과 이전 문장이 다음 구간에 반복되는 현상을 줄인다. 같은 말을 실제로 반복한 경우 문장이 일치한다는 이유만으로 삭제하지 않는다.
+2. 후행 무음과 녹음 범위 밖의 구간을 제외한 뒤 마지막 유효 발화를 판별한다. 마지막 발화의 종료 시각이 녹음 길이를 넘으면 녹음 끝으로 보정한다.
+3. 중간 발화가 녹음 끝을 100ms 이하로 초과하면 녹음 끝으로 보정한다. 초과분이 100ms보다 크면 구간 검증에 실패한다. 이 경우 마지막 발화의 보정 규칙을 적용하지 않는다.
 
 음성 조각은 5초, 회당 녹음은 120분, 브라우저 저장량은 256 MiB와 허용량 중 낮은 값을 초기 기준으로 한다. 저장 공간 부족 시 즉시 안내하고 안전 중단하며 미저장 구간 복구는 보장하지 않는다. 서버 수신 확인된 조각은 로컬에서 정리한다. 전사 근거와 보고서 수정은 F02-05 기준을 따른다. 실제 회의의 전사 품질과 복구 조건은 인수 검증한다. 음성 자료의 외부 처리 목적을 안내한다.
 
@@ -783,10 +811,10 @@ PDF만으로 구조·버전 관계를 완전 복원할 수 없음을 안내하�
 | 시스템·데이터 흐름·저장소·모듈 경계 | [시스템 구조](system-architecture.md) |
 | 기술과 버전·모델 | [기술 스택](tech-stack.md), [ADR 참조](adr/README.md) |
 | 상태·실행권·경합·재시도 | [상태 전이](state-machine.md) |
-| 호출 순서·트랜잭션 | [시퀀스](sequence-diagram.md) |
+| 호출 순서·트랜잭션 | [시퀀스 v1.20](sequence-diagram.md) · [SQ-18 업무 이력 조회](sequence-diagram.md#sq-18-업무-이력-조회) |
 | 테이블·관계·보존 및 무결성 | [ERD](erd.md) |
-| 코드·공개 함수 책임 | [클래스](class-diagram.md) |
-| HTTP·데이터 계약·오류 | [API](api.md), [OpenAPI](openapi.yaml) |
+| 코드·공개 함수 책임 | [클래스 v1.18](class-diagram.md) |
+| HTTP·데이터 계약·오류 | [API v1.39](api.md), [OpenAPI v1.25.0](openapi.yaml) |
 
 사용자는 진행 단계·실패 원인·해결 방법과 재시도 가능 여부를 확인할 수 있어야 한다. 재접속 시 확정 상태를 조회하고 완료 단계의 중복 실행과 오래된 이벤트를 방지한다. 외부 서비스 민감 오류 원문은 제공하지 않는다. 저장소의 기준 상태 및 브라우저 임시 상태의 구분은 시스템 구조와 상태 전이에서 정의한다.
 
@@ -831,7 +859,7 @@ Google 연동 해제 시 토큰을 폐기하고 해당 연결의 신규 읽기·
 
 ## 13. 인수 기준 및 검증 계획
 
-2026-12-21까지 성공 기록을 확인한 63개 항목을 정리했다. 각 행의 판정은 해당 시험 환경과 확인한 동작에만 적용한다. AT-28, AT-32, AT-41, AT-42는 직접적인 성공 증빙이 부족해 결과표에서 제외했다. 기존 번호와 [원래 인수 조건](https://github.com/clockout-tf/haejwo-docs/blob/6a4cbcd3431649262d504813f2983f1e9dacf962/feature-specification.md#13-인수-기준-및-검증-계획)은 보존한다.
+2026-12-21까지 성공 기록을 확인한 63개 항목을 유지한다. 12월 24일에 추가한 검증 근거는 §13.2에 구분해 기록했다. 각 행의 판정은 해당 시험 환경과 확인한 동작에만 적용한다. AT-28, AT-32, AT-41, AT-42는 직접적인 성공 증빙이 부족해 결과표에서 제외했다. 기존 번호와 [원래 인수 조건](https://github.com/clockout-tf/haejwo-docs/blob/6a4cbcd3431649262d504813f2983f1e9dacf962/feature-specification.md#13-인수-기준-및-검증-계획)은 보존한다.
 
 **시험 근거**는 실행 기록과 해당 버전의 시험 코드로 구분한다. 파일명 링크는 시험 범위를 보여 준다. 실행 결과는 다음 CI 기록과 각 행의 PR·이슈에서 확인한다.
 
@@ -849,7 +877,7 @@ Google 연동 해제 시 토큰을 폐기하고 해당 연결의 신규 읽기·
 | AT-04 | 원본 변경 영향 | 화면에 원본 버전과 영향 건수를 표시했다. 같은 보고서에서 참조한 과거 원본을 비교 대상으로 반환했다. | [document-impact-summary](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/document-impact-summary.test.ts) |
 | AT-05 | 시간대와 예약 | 예약 회차에 발생 시점의 시간대를 고정했다. 두 Worker가 동시에 처리해도 회차를 한 번만 생성했다. | [settings_snapshots](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_settings_snapshots.py) · [schedule_occurrences](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_schedule_occurrences.py) |
 | AT-06 | 입력 실패 복구 | 실패한 입력을 제외한 뒤 유효한 입력으로 생성 준비를 마쳤다. | [input_readiness](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_input_readiness.py) |
-| AT-07 | 녹음 복구와 전사 | 격리 브라우저에서 녹음 복구를 확인했다. 별도 로컬 Docker에서 합성 한국어 음성 2건을 FasterWhisper로 전사하고 회사 소유 전사본을 저장했다. | [FE #70](https://github.com/clockout-tf/haejwo-fe/pull/70) · [BE #337](https://github.com/clockout-tf/haejwo-be/pull/337) |
+| AT-07 | 녹음 복구와 전사 | 격리 브라우저에서 녹음 복구를 확인했다. 별도 로컬 Docker에서 합성 한국어 음성 2건을 FasterWhisper로 전사하고 회사 소유 전사본을 저장했다. | [FE #70](https://github.com/clockout-tf/haejwo-fe/pull/70) · [BE #337](https://github.com/clockout-tf/haejwo-be/pull/337) · [BE #402](https://github.com/clockout-tf/haejwo-be/pull/402) · [BE #403](https://github.com/clockout-tf/haejwo-be/pull/403) |
 | AT-08 | AI 보고서 생성 | 실제 계정으로 AI 보고서를 생성했다. 격리 시험에서 비용 초과를 거부하고 필수 자료 누락을 표시했다. | [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) · [ai_budget_boundaries](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_ai_budget_boundaries.py) · [input-role-assignments](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/input-role-assignments.test.ts) |
 | AT-09 | 보고서 편집 | 브라우저에서 입력을 수정한 뒤 저장하고 다시 조회했다. 편집 요청에서 사실값과 계산 근거를 제외했다. | [브라우저 재시험](https://github.com/clockout-tf/haejwo-fe/pull/124#issuecomment-7821147885) · [flow-document-edit](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/flow-document-edit.test.ts) |
 | AT-10 | 편집과 독립 검토 | 편집 충돌을 감지했다. 닉네임으로 독립 검토자를 지정하고 검토를 마쳤다. | [report_edit_conflicts](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_report_edit_conflicts.py) · [api_review_contract](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_api_review_contract.py) |
@@ -858,7 +886,7 @@ Google 연동 해제 시 토큰을 폐기하고 해당 연결의 신규 읽기·
 
 | ID | 항목 | 확인한 결과 | 근거 |
 |---|---|---|---|
-| AT-11 | 공유 권한 | 보고서 이력과 검토 접근 권한을 구분했다. 승인 후 변경된 검토자 권한을 조회 결과에 반영했다. | [history_access](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_history_access.py) · [api_review_contract](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_api_review_contract.py) |
+| AT-11 | 공유 권한 | 보고서 이력과 검토 접근 권한을 구분했다. 승인 후 변경된 검토자 권한을 조회 결과에 반영했다. | [history_access](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_history_access.py) · [api_review_contract](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_api_review_contract.py) · [BE #412](https://github.com/clockout-tf/haejwo-be/pull/412) |
 | AT-12 | 승인 무결성 | 사용자가 각자 사본을 내려받은 뒤에도 저장 원본의 해시와 승인 당시 파일이 일치했다. | [BE #341](https://github.com/clockout-tf/haejwo-be/pull/341) |
 | AT-13 | Gmail 전달 | 실제 Gmail 발송 요청이 접수됐다. 별도 수신 시험에서 첨부 PDF를 열었다. | [Drive·Gmail](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) · [외부 수신](https://github.com/clockout-tf/haejwo-be/issues/251#issuecomment-7859305694) |
 | AT-14 | Drive 저장 | 승인본 PDF, JSON, 서명 목록을 실제 Drive에 저장했다. 재조회한 PDF가 원본과 일치했고 서명과 해시가 유효했다. | [Drive·Gmail](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7472008515) · [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) |
@@ -890,10 +918,10 @@ Google 연동 해제 시 토큰을 폐기하고 해당 연결의 신규 읽기·
 | AT-31 | 삭제 미리보기 | 미리보기와 요청 당시의 입력을 연결했다. 조회 대상을 바꾸면 이전 대상의 늦은 응답을 폐기했다. | [delete-preview](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/delete-preview.test.ts) |
 | AT-33 | 복구와 데이터 보존 | 격리 환경에서 합성 백업을 복원했다. 별도 클러스터 시험에서 워커를 1대에서 0대로 줄였다가 복구한 후 Elasticsearch 영구 볼륨 보존을 확인했다. | [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) · [클러스터 기록](https://github.com/clockout-tf/haejwo-infra/issues/6#issuecomment-7826765536) |
 | AT-34 | 팀 단어집 | 전사 시 명시한 팀의 단어집을 선택했다. 개인 업무에는 소속 팀의 단어집을 자동 적용하지 않았다. | [transcription_dictionary_scope](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_transcription_dictionary_scope.py) |
-| AT-35 | 통합 메인 | 대시보드에서 회사 업무 맥락이 없는 응답을 허용하고 잘못된 맥락을 거부했다. 업무 목록과 종료 권한을 검사했다. | [dashboard-contract-regression](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/dashboard-contract-regression.test.ts) · [concurrent_workflows](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_concurrent_workflows.py) |
+| AT-35 | 통합 메인 | 대시보드에서 회사 업무 맥락이 없는 응답을 허용하고 잘못된 맥락을 거부했다. 업무 목록과 종료 권한을 검사했다. | [dashboard-contract-regression](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/dashboard-contract-regression.test.ts) · [concurrent_workflows](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_concurrent_workflows.py) · [BE #415](https://github.com/clockout-tf/haejwo-be/pull/415) · [BE #418](https://github.com/clockout-tf/haejwo-be/pull/418) |
 | AT-36 | 가입 전후 수신 권한 | OAuth와 메일 대역을 사용했다. 미가입 주소에는 이메일로 전달했다. 가입 후에도 이전 전달본과 PDF에 접근하거나 수신을 확인할 수 없었다. 가입 이후 새 전달본은 조회하고 수신을 확인했다. | [BE #194](https://github.com/clockout-tf/haejwo-be/pull/194) · [통합 검수](https://github.com/clockout-tf/haejwo-be/issues/130#issuecomment-7473782283) |
 | AT-37 | 운영자 접근 | 운영 권한을 회수하면 진행 중인 조회를 취소하고 운영 캐시를 비웠다. | [ops-access-denial](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-access-denial.test.ts) · [ops-access-cache](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-access-cache.test.ts) |
-| AT-38 | 팀과 구성원 조회 | 운영 앱에서 페이지와 무관한 전체 팀 수와 가입자 조회 응답을 처리했다. 사용자 앱은 팀원 등록 요청에 회사와 팀의 버전 정보를 포함했다. | [BE #166](https://github.com/clockout-tf/haejwo-be/pull/166) · [ops-contract](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-contract.test.ts) · [company-team-membership](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/company-team-membership.test.ts) |
+| AT-38 | 팀과 구성원 조회 | 운영 앱에서 페이지와 무관한 전체 팀 수와 가입자 조회 응답을 처리했다. 사용자 앱은 팀원 등록 요청에 회사와 팀의 버전 정보를 포함했다. | [BE #166](https://github.com/clockout-tf/haejwo-be/pull/166) · [ops-contract](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-contract.test.ts) · [company-team-membership](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/user/tests/company-team-membership.test.ts) · [BE #412](https://github.com/clockout-tf/haejwo-be/pull/412) · [FE #263](https://github.com/clockout-tf/haejwo-fe/pull/263) |
 | AT-39 | 팀 소속과 탈퇴 | 마지막 관리자에게 팀별 처리 선택을 요구했다. 동시 탈퇴로 선택 절차를 우회할 수 없었다. | [team_withdrawal](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_team_withdrawal.py) |
 | AT-40 | AI 비용과 저장량 | 개인 예산과 회사 예약액을 구분했다. 운영 화면에서 물리·논리·예약 저장량을 따로 표시하고 조회할 수 없는 값은 미확인으로 표시했다. | [company_ai_budget](https://github.com/clockout-tf/haejwo-be/blob/89a394d4045f8c1079738f19fe4c941f638f6215/tests/test_company_ai_budget.py) · [ops-display](https://github.com/clockout-tf/haejwo-fe/blob/2d7d5393a0189f1cad87bec2cf9fa823dc5b1731/apps/operator/tests/ops-display.test.ts) |
 
@@ -955,6 +983,36 @@ Google 연동 해제 시 토큰을 폐기하고 해당 연결의 신규 읽기·
 일반 양식과 개인 MD·DOCX 양식에 새 입력 역할을 등록하는 기능은 검증 범위에서 제외한다. 역할 시험은 이미 역할이 정의된 양식을 사용했다. 회사 PC 시험은 서버의 지정 및 권한 처리 범위에 한정한다.
 
 운영 앱의 생성 계약에는 BE의 `getOpsCompanyUsage`와 `setOpsCompanyMembership`이 없다. 운영 콘솔에서 이 두 API를 사용하는 기능은 지원 범위에 포함하지 않는다.
+
+#### 12월 24일 추가 검증 근거
+
+| 관련 항목 | 확인한 동작과 범위 | 근거 |
+|---|---|---|
+| `AT-07` | 후행 무음과 범위 밖 구간을 제외한 마지막 발화 보정, 무음 처리와 반복 전사 완화를 시험했다. DEV 재시험 결과는 아래에 구분했다. | [BE #402](https://github.com/clockout-tf/haejwo-be/pull/402) · [BE #403](https://github.com/clockout-tf/haejwo-be/pull/403) · [DEV 재시험](https://github.com/clockout-tf/haejwo-be/issues/397#issuecomment-7949087954) |
+| `AT-11` | 허용된 보고서에만 이력 요약을 제공하고 요약을 요청하지 않은 기존 목록 응답을 유지했다. | [BE #412](https://github.com/clockout-tf/haejwo-be/pull/412) · [FE #263](https://github.com/clockout-tf/haejwo-fe/pull/263) |
+| `AT-35` | 공용 양식의 최신 버전 선택과 변환·검증 결과 재사용을 검사했다. 기동 시 미리 준비한 뒤에도 자동 생성 ID를 제외한 양식 목록 지문이 같았다. | [BE #415](https://github.com/clockout-tf/haejwo-be/pull/415) · [BE #418](https://github.com/clockout-tf/haejwo-be/pull/418) |
+| `AT-38` | 회사 관리자 조회의 페이지 경계, 잘못된 커서, 상한 초과 및 권한 없는 요청을 검사했다. 회원 앱의 중복 커서 처리도 코드에서 확인했다. | [BE #412](https://github.com/clockout-tf/haejwo-be/pull/412) · [FE #263](https://github.com/clockout-tf/haejwo-fe/pull/263) |
+
+**전사 품질과 남은 제한**
+
+- DEV `5e44d16`에서 94.7초 뉴스 음성은 16.3초의 무음을 제외하고 전사에 성공했다. 해당 녹음에서 종료 시각 초과 오류가 재발하지 않았다.
+- 작은 음성과 1분 무음이 포함된 96.3초 녹음은 전체가 무음으로 판정됐다. 입력 음량과 무음 감지 중 어느 쪽이 원인인지 확인하지 못했다.
+- 별도 93.35초 합성 음성 시험에서는 마지막 미완성 단어 한 개가 누락됐다. 짧은 답변, 약한 발화, 구간 경계에서의 문맥 보존은 추가 검증이 필요하다.
+
+**로컬 성능 측정**
+
+| 측정 항목 | 변경 전 | 변경 후 | 시험 조건과 근거 |
+|---|---:|---:|---|
+| 준비 후 최초 대시보드 HTTP 응답 | 897.64ms | 83.57ms | Uvicorn·PostgreSQL, 새 프로세스 각 5회 중앙값 · [BE #418](https://github.com/clockout-tf/haejwo-be/pull/418) |
+| API 기동 | 2,388.37ms | 3,253.76ms | 같은 시험의 준비 시간 중앙값 · [BE #418](https://github.com/clockout-tf/haejwo-be/pull/418) |
+| 기동부터 최초 응답까지 | 3,279.11ms | 3,338.03ms | 각 회차의 합계를 구한 뒤 중앙값 산출 · [BE #418](https://github.com/clockout-tf/haejwo-be/pull/418) |
+| 업무 이력 표시 | 1,209ms | 281ms | 로컬 API·PostgreSQL·Chromium, 80ms 지연 추가, 중앙값 · [BE #412](https://github.com/clockout-tf/haejwo-be/pull/412) |
+| 알림 연결 횟수 | 16회 | 1회 | 로컬 API·Chromium, 80ms 지연 추가, 동일 메뉴 24회 이동 · [FE #265](https://github.com/clockout-tf/haejwo-fe/pull/265) |
+| HTTP 429 응답 | 10회 | 0회 | 위 메뉴 이동 시험 · [FE #265](https://github.com/clockout-tf/haejwo-fe/pull/265) |
+
+공용 양식 34개는 성능 시험에 사용한 데이터 수다. §15의 공용 양식 분류와 새로 선택할 수 있는 양식 수는 그대로 유지한다. 대시보드 시험은 외부 네트워크와 브라우저 렌더링을 제외했다. 최초 요청 처리 시간은 줄었지만 API 기동 시간과 기동부터 최초 응답까지의 시간은 늘었다. 운영 환경의 성능 보장값으로 사용하지 않는다.
+
+메뉴 이동과 주소 직접 진입은 구분한다. [FE #265](https://github.com/clockout-tf/haejwo-fe/pull/265)의 반복 직접 진입 63회 중 46회에서 알림 연결 제한이 발생했다. [FE #260](https://github.com/clockout-tf/haejwo-fe/pull/260)에서 회원 앱 364건과 운영자 앱 59건의 테스트 및 두 앱의 타입 검사를 통과했다. 이 결과만으로 모든 배포 경로의 CSP 동작을 판정하지 않는다.
 
 ## 14. 상세 구현 및 검증 기준
 
@@ -1097,6 +1155,7 @@ D04-01의 8번 블록과 D04-02의 10번 블록은 계산 결과에 단위 ‘�
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 3.29 | 2026-12-24 | 업무 이력·양식·회사 구성원 조회, 전사 구간 판정, 알림·계정 격리와 폼 검증을 보완했다. 기존 인수 63건을 유지하고 추가 시험 결과와 제한을 기록했다. |
 | 3.28 | 2026-12-21 | 성공 증빙을 확인한 인수 항목 63개에 시험 범위와 근거를 연결하고 기존 번호 유지 |
 | 3.27 | 2026-12-21 | 업무 동시 실행, 역할별 수집·예약, 검색 권한, PDF 표시, 후속 처리와 인수 조건을 현행 구현에 맞게 갱신 |
 | 3.26 | 2026-12-19 | 회사별 개인 PC 입력 출처 지정·최소 목록·등급 기본값 권한·미확정 문서 요청/확정과 AT-67 추가; legacy/in-flight 미결정 경계 fail-closed 명시 |
