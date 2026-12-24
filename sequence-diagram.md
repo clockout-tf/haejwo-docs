@@ -4,10 +4,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 현재 버전 | 1.19 |
-| 갱신일 | 2026-12-21 |
+| 현재 버전 | 1.20 |
+| 갱신일 | 2026-12-24 |
 | 책임 | 구성 요소 간 호출 순서와 트랜잭션 경계 |
-| 기준 | [상세 기능 명세 v3.27](feature-specification.md), [유스케이스 v2.22](use-cases.md), [시스템 구조도 v2.32](system-architecture.md), [API v1.38](api.md), [OpenAPI 1.24.0](openapi.yaml), [ERD v1.25](erd.md), [상태 전이 v1.24](state-machine.md), [기술 스택 v1.16](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
+| 기준 | [상세 기능 명세 v3.28](feature-specification.md), [유스케이스 v2.23](use-cases.md), [시스템 구조도 v2.35](system-architecture.md), [API v1.39](api.md), [OpenAPI 1.25.0](openapi.yaml), [ERD v1.25](erd.md), [상태 전이 v1.24](state-machine.md), [기술 스택 v1.18](tech-stack.md), ADR-003~005, [ADR-027](adr/ADR-027.md), [ADR-028](adr/ADR-028.md), [ADR-029](adr/ADR-029.md), [AGENTS.md](AGENTS.md) |
 | 상태 | 현행 설계 기준 |
 
 ---
@@ -32,6 +32,7 @@
 - [SQ-15 등급 변경과 작업 재판정](#sq-15-등급-변경과-작업-재판정)
 - [SQ-16 민감 WARN 확인과 전달 재개](#sq-16-민감-warn-확인과-전달-재개)
 - [SQ-17 회사 업무 인계](#sq-17-회사-업무-인계)
+- [SQ-18 업무 이력 조회](#sq-18-업무-이력-조회)
 - [15. 추적 관계와 확인 사항](#15-추적-관계와-확인-사항)
 
 ## 1. 시퀀스 다이어그램 구성 요소
@@ -61,7 +62,7 @@ FastAPI에 붙은 모듈 이름이나 Worker의 역할 구분은 별도 서비�
 sequenceDiagram
     actor U as 사용자
     participant B as 브라우저
-    participant A as FastAPI auth
+    participant A as 회원 FastAPI
     participant G as Google OAuth
     participant R as Redis
     participant D as PostgreSQL
@@ -102,6 +103,46 @@ sequenceDiagram
 | [`logout`](api.md#op-logout) | `POST /auth/logout` |
 
 - 상세 실행: 세션 발급은 API 1절의 일회용 10분 인증 상태·OIDC 검사와 절대 24시간/유휴 2시간을 적용한다. 신규 세션을 발급하고 이전 세션을 회수한다. 수동 조작만 활동으로 갱신하며 토큰은 서버에서 암호화한다.
+
+### 통합 메인 조회와 공용 양식 준비
+
+```mermaid
+sequenceDiagram
+    participant B as 회원 앱
+    participant A as 회원 API
+    participant D as PostgreSQL
+    participant C as 양식 캐시
+    Note over A,C: API 기동 시 기본 카탈로그 설치 직후
+    A->>A: 공용 양식 34개 변환 및 Dashboard.templates 검증
+    A->>C: 원본별 변환 결과와 검증 성공 기록 저장
+    Note over B,C: 로그인 후 통합 메인 조회
+    B->>A: GET /dashboard
+    A->>D: 공용 양식별 최신 버전과 사용자별 허용 자료 조회
+    D-->>A: 최신 버전의 활성 상태와 허용 자료
+    loop 최신 버전이 활성인 공용 양식
+        A->>C: 원본에 대응하는 변환 결과 조회
+        alt 동일한 원본
+            C-->>A: 기존 변환 결과
+        else 처음 조회하거나 원본 변경
+            A->>A: 양식 재변환
+            A->>C: 새 변환 결과 저장
+        end
+    end
+    alt 동일한 양식 응답의 검증 성공 기록 있음
+        A->>A: 검증 성공 기록 재사용
+    else 응답 변경 또는 기록 없음
+        A->>A: Dashboard.templates 검증
+        opt 검증 성공
+            A->>C: 성공 기록 저장
+        end
+    end
+    opt 응답 검증 통과
+        A-->>B: 허용된 대시보드 데이터
+    end
+    B->>B: 현재 계정의 메뉴별 데이터 사전 조회
+```
+
+최신 공용 버전이 비활성이면 이전 버전을 대신 노출하지 않는다. 캐시에서 양식을 가져와도 개인·회사 자료의 접근 권한은 별도로 확인한다. 회원 앱은 동일 계정의 조회 결과만 재사용한다. 계정 전환 처리는 SQ-11을 따른다. [be #415](https://github.com/clockout-tf/haejwo-be/pull/415) [be #418](https://github.com/clockout-tf/haejwo-be/pull/418) [fe #265](https://github.com/clockout-tf/haejwo-fe/pull/265)
 
 ### 공통 보호 변경 요청 흐름 (SQ-01 보완)
 
@@ -323,11 +364,23 @@ sequenceDiagram
     B->>A: POST /recordings/{recording_id}/finish
     A->>D: TX 저장 구간 확정 및 전사 Job 등록
     W->>S: 저장 조각과 코덱 정보 읽기
-    W->>W: 저장 구간 재구성 및 STT
-    W->>D: TX 원문/자동 보정/발화 구간 저장 및 해당 녹음 입력 valid
+    W->>W: 저장 구간 재구성 및 VAD 적용
+    W->>W: 이전 전사문을 조건으로 사용하지 않고 전사
+    W->>W: 구간 형식 검사 후 무음과 녹음 범위 밖 구간 제외
+    W->>W: 원래 번호를 보존하고 마지막 유효 발화 판별
+    alt 중간 구간이 허용 오차를 초과
+        W->>W: 검증 실패 처리 후 정상 저장 중단
+        Note over W,D: 입력을 valid로 확정하지 않음
+    else 구간 검증 통과
+        opt 마지막 유효 발화 종료 시각이 녹음 길이를 초과
+            W->>W: 종료 시각을 녹음 끝으로 보정
+        end
+        W->>D: TX 원문·자동 보정·발화 구간 저장 및 해당 녹음 입력 valid
+    end
 ```
 
 - 서버는 조각 순서·코덱·컨테이너·해시를 검증한 뒤 수신 확인한다. 브라우저는 확인된 조각만 정리한다.
+- CPU 전사는 `vad_filter=True`, `condition_on_previous_text=False`를 사용한다. 중간 구간의 100ms 초과 오류에는 마지막 발화 보정을 적용하지 않는다. [be #402](https://github.com/clockout-tf/haejwo-be/pull/402) [be #403](https://github.com/clockout-tf/haejwo-be/pull/403)
 - Worker는 저장 구간과 고정 단어집 버전으로 전사하고 읽기 전용 결과와 해당 입력의 유효 상태를 함께 확정한다. 저장하지 않은 구간의 복구는 보장하지 않는다.
 - 압축·녹음 한도: BR-06/20, 상태 전이 4절. UC-02-01~05, UC-05-13, AT-07/34.
 
@@ -432,7 +485,7 @@ sequenceDiagram
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
 | [`completeInputSelection`](api.md#op-completeInputSelection) | `POST /runs/{run_id}/input-selection/complete` |
-| [`replaceInputRoleSelection`](openapi.yaml#L4054) | `PATCH /runs/{run_id}/inputs/role-selection` |
+| [`replaceInputRoleSelection`](openapi.yaml#L4060) | `PATCH /runs/{run_id}/inputs/role-selection` |
 | [`resolveInput`](api.md#op-resolveInput) | `POST /inputs/{input_id}/actions` |
 | [`getRun`](api.md#op-getRun) | `GET /runs/{run_id}` |
 | [`getJob`](api.md#op-getJob) | `GET /jobs/{job_id}` |
@@ -518,7 +571,7 @@ sequenceDiagram
 
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
-| [`finalizePersonalReport`](openapi.yaml#L12345) | `POST /reports/{report_id}/finalize` |
+| [`finalizePersonalReport`](openapi.yaml#L12351) | `POST /reports/{report_id}/finalize` |
 | [`startEdit`](api.md#op-startEdit) | `POST /reports/{report_id}/edits` |
 | [`getEdit`](api.md#op-getEdit) | `GET /edits/{edit_id}` |
 | [`saveDraft`](api.md#op-saveDraft) | `PUT /edits/{edit_id}/draft` |
@@ -709,14 +762,18 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant B as 브라우저 EventSource
+    participant B as 회원 앱 세션 공통 영역
     participant A as FastAPI
     participant D as PostgreSQL
     participant W as Worker reminder
     participant M as Slack 또는 Discord
-    B->>A: GET /sync 및 /events
+    B->>A: GET /sync 및 GET /events
+    Note over B,A: 로그인 세션에서 EventSource 연결 관리
     A->>D: 사용자 기준 상태 번호 조회
     A-->>B: 최신 상태 및 갱신 이벤트
+    opt 같은 계정으로 메뉴 이동
+        B->>B: 기존 연결 유지 및 화면별 조회 결과 갱신
+    end
     W->>D: 발행 직전 미완료/수신자 간격/임박/부재/제외 검사
     alt 미완료 및 발행 허용
         W->>M: 승인 목적지에 최소 정보와 인증 링크 및 마스코트 이미지 전송
@@ -732,6 +789,35 @@ sequenceDiagram
     A->>D: TX 본인 명시 확인 기록만 저장
     A-->>B: 확인 결과 및 미완료 요청 유지
 ```
+
+### SSE 오류 복구와 세션 종료
+
+```mermaid
+sequenceDiagram
+    participant B as 회원 앱
+    participant E as EventSource
+    participant A as 회원 API
+    alt 연결 오류
+        E-->>B: 오류 알림
+        B->>E: 연결 종료
+        B->>A: GET /sync
+        alt 401 세션 만료
+            A-->>B: 401 인증 만료
+            B->>B: 로그아웃 및 계정 캐시 정리
+        else 인증 유효 및 동기화 성공
+            A-->>B: 최신 상태와 서버 시각
+            B->>B: 화면 갱신 후 재시도 대기
+            opt 동일 세션 유지
+                B->>A: GET /events 재연결
+            end
+        end
+    else 로그아웃 또는 계정 변경
+        B->>E: 이전 계정 연결 종료
+        B->>B: 재연결 중지 및 이전 계정 캐시 정리
+    end
+```
+
+메뉴 이동만으로 연결을 다시 열지 않는다. 세션이 바뀌면 이전 계정의 사전 조회 결과도 새 계정에서 재사용하지 않는다. [fe #265](https://github.com/clockout-tf/haejwo-fe/pull/265)
 
 - SSE는 DB에서 확정된 상태의 변경 신호다. 화면의 진행 상태는 DB 기준이며 재연결·복귀 때 REST로 최신 상태·서버 시각을 조회하고 대표 탭에서 알림음을 관리한다(클래스 9절).
 - 발행 직전에 제외·부재·임박·수신자 간격·완료 조건을 검사한다. 자세한 정책은 BR-12~14 및 상태 전이 8절을 따른다. 이미지 실패 시에도 본문과 인증 링크는 유지한다.
@@ -889,9 +975,9 @@ sequenceDiagram
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
 | [`previewDeletion`](api.md#op-previewDeletion) | `POST /deletions/preview` |
-| [`previewOpsCompanyRetirement`](openapi.yaml#L12914) | `POST /ops/companies/{company_id}/retire-preview` |
-| [`retireOpsCompany`](openapi.yaml#L12994) | `POST /ops/companies/{company_id}/retire` |
-| [`getCompanyPurge`](openapi.yaml#L13076) | `GET /ops/companies/{company_id}/purge/{purge_id}` |
+| [`previewOpsCompanyRetirement`](openapi.yaml#L12920) | `POST /ops/companies/{company_id}/retire-preview` |
+| [`retireOpsCompany`](openapi.yaml#L13000) | `POST /ops/companies/{company_id}/retire` |
+| [`getCompanyPurge`](openapi.yaml#L13082) | `GET /ops/companies/{company_id}/purge/{purge_id}` |
 | [`exportTeamBackup`](api.md#op-exportTeamBackup) | `POST /deletions/{deletion_id}/teams/{org_id}/backup` |
 | [`confirmDeletion`](api.md#op-confirmDeletion) | `POST /deletions/{deletion_id}/confirm` |
 | [`getDeletion`](api.md#op-getDeletion) | `GET /deletions/{deletion_id}` |
@@ -976,7 +1062,7 @@ sequenceDiagram
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
 | [`listOpsTeams`](api.md#op-listOpsTeams) | `GET /ops/teams` |
-| [`recoverCompanyAdmin`](openapi.yaml#L12832) | `POST /ops/companies/{company_id}/recover-admin` |
+| [`recoverCompanyAdmin`](openapi.yaml#L12838) | `POST /ops/companies/{company_id}/recover-admin` |
 | [`listOpsTeamMembers`](api.md#op-listOpsTeamMembers) | `GET /ops/teams/{org_id}/members` |
 | [`lookupOpsUser`](api.md#op-lookupOpsUser) | `POST /ops/users/lookup` |
 | [`createOpsTeam`](api.md#op-createOpsTeam) | `POST /ops/teams` |
@@ -1019,6 +1105,43 @@ sequenceDiagram
 ```
 
 비로그인 방문자에게는 문의 이메일만 안내한다. 회원 세션은 운영 API에 사용할 수 없다. 전송 결과가 불명확하면 확인 없이 다시 발송하지 않는다.
+
+#### 관리자별 구성원 조회
+
+```mermaid
+sequenceDiagram
+    participant B as 회원 앱 관리 화면
+    participant A as 회원 API
+    participant D as PostgreSQL
+    alt 팀 관리
+        B->>A: GET /admin/organizations/{org_id}/members
+        A->>D: 팀 관리 권한 및 대상 소속 확인
+        A-->>B: 허용된 팀 구성원 또는 접근 오류
+    else 회사 관리
+        loop 첫 페이지 또는 다음 페이지 요청
+            B->>A: GET /admin/companies/{company_id}/members?limit=1000
+            A->>D: 활성 회사 관리자 권한과 회사 범위 확인
+            alt 권한 없음 또는 대상 없음
+                A-->>B: 403 또는 404
+                B->>B: 후속 조회 중단
+            else 커서 또는 페이지 크기 오류
+                A-->>B: 422 VALIDATION_ERROR
+                B->>B: 잘못된 요청 반복 중단
+            else 조회 성공
+                A-->>B: items 및 next_cursor
+                alt 다음 커서가 null
+                    B->>B: 마지막 페이지로 처리
+                else 이미 요청한 커서
+                    B->>B: 중복 커서 감지 및 추가 요청 차단
+                else 새 커서
+                    B->>B: 다음 요청의 cursor로 지정
+                end
+            end
+        end
+    end
+```
+
+[회사 구성원 조회](api.md#op-listCompanyMembers)의 기본값은 20명이고 회원 앱은 페이지당 최대 1,000명을 요청한다. 두 번째 페이지부터 `cursor`를 함께 보낸다. 이 한도는 [팀 구성원 조회](api.md#op-adminListTeamMembers)에 적용하지 않는다. [be #412](https://github.com/clockout-tf/haejwo-be/pull/412) [fe #263](https://github.com/clockout-tf/haejwo-fe/pull/263)
 
 ### 개인 양식과 팀 관리 조회
 
@@ -1187,24 +1310,72 @@ sequenceDiagram
 
 | 작업명(operationId) | HTTP 요청 |
 |---|---|
-| [`reassignCompanyWorkflow`](openapi.yaml#L14549) | `POST /admin/companies/{company_id}/workflows/{workflow_id}/reassign` |
-| [`resumeCompanyRun`](openapi.yaml#L2778) | `POST /runs/{run_id}/resume` |
-| [`reassignCompanySchedule`](openapi.yaml#L14635) | `POST /admin/companies/{company_id}/schedules/{schedule_id}/reassign` |
+| [`reassignCompanyWorkflow`](openapi.yaml#L14563) | `POST /admin/companies/{company_id}/workflows/{workflow_id}/reassign` |
+| [`resumeCompanyRun`](openapi.yaml#L2784) | `POST /runs/{run_id}/resume` |
+| [`reassignCompanySchedule`](openapi.yaml#L14649) | `POST /admin/companies/{company_id}/schedules/{schedule_id}/reassign` |
+
+### SQ-18 업무 이력 조회
+
+```mermaid
+sequenceDiagram
+    actor U as 사용자
+    participant B as 회원 앱
+    participant A as 회원 API
+    participant D as PostgreSQL
+    U->>B: 업무 이력 열기
+    B->>A: GET /workflows?projection=history&limit=20
+    A->>D: 허용된 업무 페이지와 보고서 열람 범위 조회
+    D-->>A: 업무 목록과 열람 가능한 보고서 요약 정보
+    A->>A: 열람할 수 없는 보고서의 history_summary 제외
+    A-->>B: 업무별 선택적 요약과 다음 커서
+    loop 표시 대상 업무별 처리
+        alt 요약 있음 · 기간 검색 없음 · 상세 닫힘
+            alt latest_approved_at 값 있음
+                B-->>U: 제목과 최근 승인 시각 표시
+            else latest_approved_at 값이 null
+                B-->>U: 제목과 승인 이력 없음 표시
+            end
+        else 기간 검색 또는 상세 펼치기 또는 요약 없음
+            opt 조회할 보고서 ID 있음
+                B->>A: 보고서 및 승인 이력 조회
+                A->>D: 요청별 열람 권한 재검사
+                alt 열람 허용
+                    A-->>B: 허용된 보고서와 승인 이력
+                    B-->>U: 기간 조건과 펼침 상태에 맞게 표시
+                else 열람 불가
+                    A-->>B: 접근 오류
+                    B->>B: 보호된 상세 정보 표시 안 함
+                end
+            end
+        end
+    end
+```
+
+`projection`을 생략하면 기존 목록 형식을 유지한다. 요약 필드가 없는 경우와 요약 안의 최근 승인 시각이 `null`인 경우를 구분한다. 목록에서 업무를 볼 수 있어도 보고서 열람 권한이 자동으로 부여되지는 않는다. [be #410](https://github.com/clockout-tf/haejwo-be/pull/410) [be #412](https://github.com/clockout-tf/haejwo-be/pull/412) [fe #263](https://github.com/clockout-tf/haejwo-fe/pull/263)
+
+**연결 HTTP 계약**
+
+| 작업명(operationId) | HTTP 요청 |
+|---|---|
+| [`listWorkflows`](api.md#op-listWorkflows) | `GET /workflows?projection=history&limit=20` |
+| [`getReport`](api.md#op-getReport) | `GET /reports/{report_id}` |
+| [`listApprovals`](api.md#op-listApprovals) | `GET /reports/{report_id}/approvals?limit=100` |
 
 ## 15. 추적 관계와 확인 사항
 
 | 시퀀스 | 시스템 구조 및 UC | 주요 계약 |
 |---|---|---|
-| SQ-01~02 | ARCH-01, DF-01, UC-00, UC-01-01~07 | 세션/통합 메인/일정·회차/슬롯 |
+| SQ-01~02 | ARCH-01, DF-01, UC-00, UC-01-01~07 | 세션/통합 메인·공용 양식 준비/일정·회차/슬롯 |
 | SQ-03 | ARCH-03 | DB Job/Redis/실행권/복구 |
-| SQ-04~06 | DF-01~03, UC-01-08~12, UC-02, UC-03, UC-04-01/02, UC-09-05 | 파일 예약, PC, 전사, AI 생성·검수 |
+| SQ-04~06 | DF-01~03, UC-01-08~12, UC-02, UC-03, UC-04-01/02, UC-09-05 | 파일 예약, PC, 전사·발화 구간 검증, AI 생성·검수 |
 | SQ-07~09 | DF-04, UC-04-03~22 | 편집·개인 완료·승인·발송·저장·수신 |
-| SQ-10~11 | DF-05, UC-05 | 증빙 규칙·독립 판정·SSE/채널 |
+| SQ-10~11 | DF-05, UC-05 | 증빙 규칙·독립 판정·SSE 세션 유지·복구/채널 |
 | SQ-12~13 | DF-06, UC-06, UC-09-01 | 백업·복원·보존·개인·팀·회사 삭제 |
-| SQ-14 | UC-07, UC-09-01 | 회사 관리자 복구·운영 권한·팀 소속 조회·정확 이메일 조회·팀 관리 |
+| SQ-14 | UC-07, UC-09-01 | 회사 관리자 복구·운영 권한·회사 구성원 페이지 조회·팀 소속 조회·정확 이메일 조회·팀 관리 |
 | SQ-15 | UC-08, AT-48~58 | 개인 전용 owner 확인·독립 승인·정책 재판정·외부 효과 차단 |
 | SQ-16 | DF-04, UC-04-11/13/16~19, AT-63 | 안전 WARN 요약·배정 검토자 확인·같은 전달 Job의 대기/재개 |
 | SQ-17 | UC-09-04/05, 상태 전이 §12.2 | 회사 업무 재배정·후임자 재개·예약 설정 초기화 |
+| SQ-18 | ARCH-02, UC-01-05 | 업무 이력 요약·보고서 열람 권한·기간 검색과 상세 조회 |
 
 원본 추적·가이드·설정·단어집은 같은 API/모듈 인가 및 트랜잭션 패턴을 사용한다. 실제 외부 API 지원·대표 탭 복구·장애 시험은 MVP 1차 구현 후 검증한다.
 
@@ -1213,6 +1384,7 @@ sequenceDiagram
 
 | 버전 | 날짜 | 변경 내용 |
 |---|---|---|
+| 1.20 | 2026-12-24 | SQ-01 공용 양식 준비, SQ-05 발화 보정, SQ-11 연결 복구, SQ-14 구성원 조회, SQ-18 업무 이력 조회 및 HTTP 계약 링크 갱신 |
 | 1.19 | 2026-12-21 | 수동·예약 실행, 업무 종료, 입력 보완, 개인 완료, 승인·전달·증빙, 회사 관리와 SQ-17 업무 인계 반영 |
 | 1.18 | 2026-12-18 | SQ-16 민감 WARN 확인, 전달 경계 재검사와 기존 Job의 대기/재개 순서 추가 |
 | 1.17 | 2026-12-17 | 백업 내부 S3 임시 저장·최종 권한 재검증·삭제 경합 순서 추가 |
